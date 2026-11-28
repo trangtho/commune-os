@@ -3,7 +3,7 @@
 <!--
 Trung tâm điều hành (không gian Dữ liệu số [D]): số liệu do lõi tính từ sổ ghi nhận và trạng thái hiện tại của các
 loại đối tượng có quy trình (GET /api/dieu-hanh → /rest/rpc/ops_summary), cùng biểu đồ riêng của các gói đơn vị
-đang dùng. Lõi lọc theo đơn vị của cán bộ (RLS). Tự cập nhật 15 giây một lần khi tab đang mở và khi quay lại tab.
+đang dùng. Lõi lọc theo đơn vị của cán bộ (RLS). Tự cập nhật khi có hồ sơ mới hoặc hồ sơ đổi bước (/api/live).
 -->
 <script setup lang="ts">
 import { Activity, AlertTriangle, CheckCircle2, Clock3, Inbox, RefreshCw, Timer } from 'lucide-vue-next'
@@ -26,7 +26,8 @@ const days = ref(30)
 const { data, pending, error, refresh } = await useFetch<{ days: number; summary: Summary; widgets: Widget[] }>('/api/dieu-hanh', {
   key: 'staff-ops', query: { days }, watch: [days],
 })
-useAutoRefresh(() => true)
+// Có thay đổi thì plugins/live-updates tải lại ngay (sự kiện từ /api/live); đây chỉ là dự phòng khi mất kết nối.
+useAutoRefresh(() => true, 60_000)
 
 const summary = computed(() => data.value?.summary)
 const totals = computed(() => summary.value?.totals ?? { new: 0, finished: 0, events: 0, open: 0, overdue: 0 })

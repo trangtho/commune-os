@@ -1,6 +1,6 @@
 // SPDX-FileCopyrightText: 2026 CommuneOS Contributors
 // SPDX-License-Identifier: Apache-2.0
-// PostgreSQL NOTIFY -> authenticated SSE -> selective Nuxt data refresh for staff.
+// Lõi (sổ ghi nhận, thông báo cán bộ) -> /api/live (SSE, máy chủ hỏi lõi qua cổng API) -> tải lại đúng dữ liệu đang xem.
 export default defineNuxtPlugin(() => {
   const router = useRouter()
   let source: EventSource | null = null
@@ -15,6 +15,7 @@ export default defineNuxtPlugin(() => {
     const route = router.currentRoute.value
     if (resource === 'applications') {
       const keys = ['staff-applications']
+      if (route.path.startsWith('/bao-cao')) keys.push('staff-ops')
       if (route.path.startsWith('/ho-so/') && typeof route.params.id === 'string')
         keys.push(`staff-application:${route.params.id}`)
       return keys
@@ -45,7 +46,8 @@ export default defineNuxtPlugin(() => {
   }
   function connect() {
     disconnect()
-    if (document.hidden || !navigator.onLine) return
+    // Trang đăng nhập chưa có phiên: không mở luồng (sẽ bị từ chối 401).
+    if (document.hidden || !navigator.onLine || router.currentRoute.value.path === '/dang-nhap') return
     const events = new EventSource('/api/live', { withCredentials: true })
     source = events
     events.addEventListener('status', (e) => {

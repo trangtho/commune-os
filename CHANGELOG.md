@@ -24,13 +24,21 @@ Mọi thay đổi đáng chú ý của dự án được ghi tại đây.
   mục `stats`.
 - Màn hình cán bộ: trang "Báo cáo" thành "Trung tâm điều hành": chọn 7/30/90 ngày, thẻ số liệu (mới, đã xong, đang xử
   lý, quá hạn, thời gian xử lý trung bình), biểu đồ mới và đã xong theo ngày, hồ sơ đang ở bước nào và đã kết thúc (bấm
-  vào mở danh sách hồ sơ đã lọc), biểu đồ của các gói; tự cập nhật 15 giây một lần và khi quay lại tab. Trước đây trang
+  vào mở danh sách hồ sơ đã lọc), biểu đồ của các gói; tự cập nhật trong vòng vài giây khi có thay đổi. Trước đây trang
   tải toàn bộ hồ sơ về trình duyệt để đếm, danh sách theo trạng thái, theo lĩnh vực hiển thị sai.
 - Bảng quản trị, trang Tổng quan: hoạt động toàn hệ thống 30 ngày (biểu đồ theo ngày, đơn vị hoạt động nhiều nhất).
 - Biểu đồ dùng chung (`packages/ui/TrendChart.vue`, `BarList.vue`, `ops-chart.ts`; SVG, không thêm thư viện), có bảng số
   liệu cho trình đọc màn hình; `packages/sync-shared.mjs` chép sang hai ứng dụng, `make test-architecture` kiểm tra các
   bản chép giống bản gốc. Kiểm thử: `make test-commune` (tính toán biểu đồ), `make test-platform`, `make test`,
   `make example-enterprise` (số liệu đúng đơn vị, khớp dữ liệu, không lộ sang đơn vị khác).
+
+### Sửa lỗi (2026-11-28)
+
+- Màn hình cán bộ không nhận cập nhật trực tiếp: plugin mở `EventSource('/api/live')` nhưng endpoint trả JSON nên trình
+  duyệt hủy kết nối (lỗi trong console), chỉ còn tự tải lại mỗi 15–60 giây. Nay `/api/live` là luồng sự kiện thật:
+  máy chủ của màn hình cán bộ hỏi lõi mỗi 5 giây dòng mới nhất của sổ ghi nhận và thông báo mới nhất (qua cổng API,
+  bằng token của cán bộ, không nối thẳng cơ sở dữ liệu), có thay đổi thì báo trình duyệt tải lại dữ liệu đang xem;
+  luồng tự đóng trước khi token hết hạn để phiên được làm mới.
 
 ### Thêm (bộ công cụ viết gói nghiệp vụ, 2026-11-28)
 
