@@ -5,11 +5,15 @@ SPDX-License-Identifier: Apache-2.0
 <script setup lang="ts">
 // Trang tổng quan: số đơn vị, gói nghiệp vụ, tình trạng sổ ghi nhận của từng đơn vị, lối tắt tới việc thường làm.
 // Chỉ đọc qua API lõi (cổng APISIX): GET /rest/tenants, /rest/modules, /rest/tenant_modules, POST /rest/rpc/verify_ledger;
-// có gói xã thì đọc thêm GET /rest/procedures.
+// có gói xã thì đọc thêm GET /rest/procedures. Hoạt động toàn hệ thống: POST /rest/rpc/ops_summary (quản trị hệ thống
+// thấy số bước đã ghi sổ của mọi đơn vị, không thấy dữ liệu nghiệp vụ của đơn vị).
 import { Activity, ArrowRight, Building2, Package, ShieldAlert, ShieldCheck } from "lucide-vue-next";
 import type { Tenant } from "~/types";
+import type { DailyPoint } from "~/utils/ops-chart";
 
 interface VerifyRow { tenant_code: string; entries: number; ok: boolean; broken_seq: number | null }
+interface OpsTenant { tenant_code: string; name: string; status: string; new: number; finished: number; events: number; last_at: string | null }
+interface OpsSummary { days: number; totals: { new: number; finished: number; events: number }; daily: DailyPoint[]; tenants: OpsTenant[] | null }
 
 const { api } = useApi();
 const { modules, load: loadModules, modulesOf, has, xaInstalled } = useModules();
@@ -18,6 +22,11 @@ const procedureCount = ref<number | null>(null);
 const ledger = ref<VerifyRow[]>([]);
 const error = ref<string | null>(null);
 const loading = ref(true);
+const ops = ref<OpsSummary | null>(null);
+const opsError = ref<string | null>(null);
+const opsTenants = computed(() =>
+  (ops.value?.tenants ?? []).filter((t) => t.events > 0).map((t) => ({ label: t.name, value: t.events, to: `/xa/${t.tenant_code}` })),
+);
 
 const activeCount = computed(() => tenants.value.filter((t) => t.status === "active").length);
 const entryCount = computed(() => ledger.value.reduce((n, r) => n + (r.entries || 0), 0));
@@ -25,6 +34,10 @@ const broken = computed(() => ledger.value.filter((r) => !r.ok));
 const tenantName = (code: string) => tenants.value.find((t) => t.code === code)?.name ?? code;
 
 onMounted(async () => {
+  // Số liệu điều hành lỗi không làm hỏng phần còn lại của trang.
+  api<OpsSummary>("/rpc/ops_summary", { method: "POST", body: { p_days: 30 } })
+    .then((r) => { ops.value = r; })
+    .catch((e) => { opsError.value = (e as Error).message; });
   try {
     const [t, l] = await Promise.all([
       api<Tenant[]>("/tenants"),
@@ -71,6 +84,24 @@ onMounted(async () => {
         <span><span class="block text-2xl font-bold">{{ loading ? "…" : broken.length ? `${broken.length} đơn vị` : "Nguyên vẹn" }}</span><span class="block text-sm text-slate-600">{{ broken.length ? "Sổ ghi nhận bị sửa" : `Sổ ghi nhận, ${entryCount} dòng` }}</span></span>
       </NuxtLink>
     </div>
+
+    <section class="rounded-xl border border-slate-200 bg-white p-4" aria-labelledby="ops-title">
+      <div class="mb-3 flex flex-wrap items-baseline justify-between gap-2">
+        <h2 id="ops-title" class="font-bold">Hoạt động toàn hệ thống, 30 ngày gần nhất</h2>
+        <p v-if="ops" class="text-sm text-slate-600">
+          {{ formatNumber(ops.totals.new) }} mới · {{ formatNumber(ops.totals.finished) }} đã xong · {{ formatNumber(ops.totals.events) }} bước ghi sổ
+        </p>
+      </div>
+      <p v-if="opsError" role="alert" class="text-sm text-red-700">Không tải được số liệu hoạt động: {{ opsError }}</p>
+      <div v-else-if="ops" class="grid gap-6 lg:grid-cols-3">
+        <div class="lg:col-span-2"><OpsTrendChart :daily="ops.daily" new-label="Mới gửi" finished-label="Đã xong" /></div>
+        <div>
+          <h3 class="mb-2 text-sm font-semibold text-slate-700">Đơn vị hoạt động nhiều nhất (số bước ghi sổ)</h3>
+          <OpsBarList :items="opsTenants.slice(0, 8)" color="#0f766e" empty="Chưa đơn vị nào có hoạt động." />
+        </div>
+      </div>
+      <p v-else class="text-sm text-slate-500">Đang tải…</p>
+    </section>
 
     <div class="overflow-hidden rounded-xl border border-slate-200 bg-white">
       <div class="flex items-center justify-between border-b border-slate-100 px-4 py-3">

@@ -13,7 +13,7 @@ không dùng bảng nào của gói nghiệp vụ xã. Chưa có giao diện; m�
 | --- | --- |
 | [`db/nghi-phep.sql`](db/nghi-phep.sql) | Bảng đơn nghỉ phép (schema `nghi_phep`), RLS theo đơn vị, API `api.leave_requests`, `api.leave_request_create`, `api.set_leave_request_status` |
 | [`bpmn/duyet-nghi-phep.bpmn20.xml`](bpmn/duyet-nghi-phep.bpmn20.xml) | Quy trình: nhân viên nộp đơn → trưởng phòng duyệt → giám đốc duyệt; không đồng ý ở bước nào cũng bắt buộc lý do |
-| [`module.json`](module.json) | Khai báo gói: tệp SQL, vai trò riêng `truong-phong`, loại đối tượng `leave-requests` cho dịch vụ điều phối và dịch vụ tệp của lõi, tài liệu tri thức |
+| [`module.json`](module.json) | Khai báo gói: tệp SQL, vai trò riêng `truong-phong`, loại đối tượng `leave-requests` cho dịch vụ điều phối và dịch vụ tệp của lõi, tài liệu tri thức, biểu đồ ngày nghỉ theo tháng (`stats`) |
 | [`kb/quy-che-nghi-phep.md`](kb/quy-che-nghi-phep.md) | Quy chế nghỉ phép mẫu, nạp vào kho tri thức của lõi khi cài gói; trợ lý AI trả lời nhân viên theo tài liệu này |
 | [`test.sh`](test.sh) | Kiểm thử qua cổng API |
 
@@ -26,7 +26,7 @@ make example-enterprise
 
 `make example-enterprise` chạy `test.sh`. Lần đầu,
 bài kiểm thử tạo qua API của lõi đơn vị `cong-ty-a` ("Công ty A"), giám đốc `giamdoc.cong-ty-a`, nhân viên
-`nhanvien.cong-ty-a` và trưởng phòng `truongphong.cong-ty-a` (vai trò `doanh-nghiep:truong-phong`), mật khẩu `DEMO_PASSWORD` (mặc định `Demo@2026!`); các lần sau dùng lại. Kết quả đúng: 17 dòng
+`nhanvien.cong-ty-a` và trưởng phòng `truongphong.cong-ty-a` (vai trò `doanh-nghiep:truong-phong`), mật khẩu `DEMO_PASSWORD` (mặc định `Demo@2026!`); các lần sau dùng lại. Kết quả đúng: 18 dòng
 `ĐẠT` và dòng cuối `KẾT QUẢ: ĐẠT`. Khi không cài gói xã, hoặc chưa `make demo`, mục cách ly với xã A báo `BỎ QUA`.
 Công ty A được tạo với `"modules": ["doanh-nghiep"]`: chỉ dùng gói này, không dùng chức năng của gói xã.
 
@@ -51,6 +51,8 @@ Bài kiểm thử đi đường thật Keycloak → APISIX → dịch vụ đi�
   thủ tục xã;
 - tắt gói cho Công ty A thì không thấy đơn, không nộp được; bật lại thấy lại đơn; không bật được gói chưa cài;
 - kho tri thức của lõi: quy chế của gói và tài liệu giám đốc nạp; nhân viên không nạp được; xã A không thấy;
+- Trung tâm điều hành của lõi (`/rest/rpc/ops_summary`): giám đốc thấy đơn nghỉ phép theo trạng thái; biểu đồ ngày nghỉ
+  đã duyệt của gói (`/rest/rpc/leave_stats_days_by_month`); cán bộ xã A không thấy của Công ty A;
 - trợ lý AI (khi có mô hình, không thì báo `BỎ QUA`): nhân viên hỏi quy chế thì trích quy chế của gói, hỏi quy định
   riêng thì trích tài liệu của Công ty A; cán bộ xã A không thấy.
 

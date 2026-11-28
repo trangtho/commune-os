@@ -149,15 +149,30 @@ COMMENT ON FUNCTION api.leave_request_create(date, date, text) IS
 COMMENT ON FUNCTION api.set_leave_request_status(text, text, text) IS
   'Ví dụ doanh nghiệp: đổi trạng thái đơn; chỉ dịch vụ điều phối gọi được. Bước 1 trưởng phòng (doanh-nghiep:truong-phong) hoặc giám đốc, bước 2 giám đốc.';
 
+-- Trung tâm điều hành (mục "stats" của module.json): số ngày nghỉ đã duyệt theo tháng bắt đầu nghỉ, trong p_days ngày
+-- gần nhất. Chạy bằng quyền người gọi trên api.leave_requests nên RLS quyết định thấy gì (giám đốc: cả đơn vị).
+CREATE OR REPLACE FUNCTION api.leave_stats_days_by_month(p_days int DEFAULT 30) RETURNS json
+LANGUAGE sql STABLE SET search_path = public AS $$
+  SELECT coalesce(json_agg(json_build_object('label', to_char(m, 'MM/YYYY'), 'value', n) ORDER BY m), '[]'::json)
+  FROM (SELECT date_trunc('month', r.from_date)::date AS m, sum(r.days) AS n
+        FROM api.leave_requests r
+        WHERE r.status = 'approved'
+          AND r.from_date >= (now() AT TIME ZONE public.ops_timezone())::date
+                             - (least(greatest(coalesce(p_days, 30), 1), 366) - 1)
+        GROUP BY 1) x
+$$;
+COMMENT ON FUNCTION api.leave_stats_days_by_month(int) IS
+  'Ví dụ doanh nghiệp, Trung tâm điều hành: số ngày nghỉ đã duyệt theo tháng trong p_days ngày gần nhất. Trả [{label, value}].';
+
 REVOKE ALL ON FUNCTION api.leave_request_create(date, date, text),
-  api.set_leave_request_status(text, text, text) FROM PUBLIC;
+  api.set_leave_request_status(text, text, text), api.leave_stats_days_by_month(int) FROM PUBLIC;
 DO $$ BEGIN
   IF EXISTS (SELECT FROM pg_roles WHERE rolname = 'commune-app') THEN
     GRANT USAGE ON SCHEMA nghi_phep TO "commune-app";
     GRANT SELECT ON nghi_phep.don TO "commune-app";
     GRANT SELECT ON api.leave_requests TO "commune-app";
     GRANT EXECUTE ON FUNCTION api.leave_request_create(date, date, text),
-      api.set_leave_request_status(text, text, text) TO "commune-app";
+      api.set_leave_request_status(text, text, text), api.leave_stats_days_by_month(int) TO "commune-app";
   END IF;
 END $$;
 

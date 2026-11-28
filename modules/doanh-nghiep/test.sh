@@ -244,6 +244,29 @@ xa_seen=0; [ -n "$TA" ] && xa_seen=$(kdocs "$TA" goi)
   ok "Kho tri thức của lõi: quy chế của gói ($g mục) và tài liệu giám đốc nạp ($u mục); nhân viên không nạp được (403); xã A không thấy; không gọi thẳng được hàm tìm kiếm (403)" ||
   fail "Kho tri thức: nạp $(code_of "$r"), mục của gói $g, của đơn vị $u, nhân viên nạp $c_nv, gọi thẳng $c_direct, xã A thấy $xa_seen"
 
+# 9a. Trung tâm điều hành của lõi: giám đốc thấy đơn nghỉ phép (trạng thái, đã duyệt) do lõi tính; biểu đồ riêng của gói
+#     (mục "stats") có số ngày nghỉ đã duyệt; cán bộ xã A không thấy loại đối tượng, biểu đồ của Công ty A.
+ops() { call POST "$1" "/rest/rpc/$2" "$3" | cut -f2-; }
+lr=$(ops "$LG" ops_summary '{"p_days":90}' | python3 -c 'import json,sys
+try:
+  d=json.load(sys.stdin); r=[x for x in d["resources"] if x["name"]=="leave-requests"][0]
+  print("%s|%s" % (d["tenant_code"], dict((s["status"], s["count"]) for s in r["by_status"]).get("approved", 0) > 0))
+except Exception: print("LOI")')
+wd=$(ops "$LG" leave_stats_days_by_month '{"p_days":90}' | python3 -c 'import json,sys
+try: print(sum(x["value"] for x in json.load(sys.stdin)) >= 3)
+except Exception: print("LOI")')
+xa_ops="khong-co-xa"
+if [ -n "$TA" ]; then
+  xa_ops=$(ops "$TA" ops_summary '{"p_days":90}' | python3 -c 'import json,sys
+try: print(any(x["module"]=="doanh-nghiep" for x in json.load(sys.stdin)["resources"]))
+except Exception: print("LOI")')$(ops "$TA" ops_widgets '{}' | python3 -c 'import json,sys
+try: print(any(w["module"]=="doanh-nghiep" for w in json.load(sys.stdin)))
+except Exception: print("LOI")')
+fi
+[ "$lr" = "cong-ty-a|True" ] && [ "$wd" = "True" ] && { [ "$xa_ops" = "FalseFalse" ] || [ "$xa_ops" = "khong-co-xa" ]; } &&
+  ok "Trung tâm điều hành của lõi: giám đốc thấy đơn nghỉ phép theo trạng thái; biểu đồ ngày nghỉ của gói; xã A không thấy của Công ty A" ||
+  fail "Trung tâm điều hành: giám đốc '$lr', biểu đồ ngày nghỉ '$wd', xã A thấy loại đối tượng/biểu đồ của Công ty A '$xa_ops'"
+
 # 9b. Trợ lý AI (chỉ khi dịch vụ AI chạy, có mô hình): trả lời từ đúng tài liệu của Công ty A, không lẫn sang đơn vị khác.
 if [ "$(curl -s "$GW/public/ai/ready" | python3 -c 'import json,sys; print(json.load(sys.stdin).get("ready", False))' 2>/dev/null)" = "True" ]; then
   srcs() { curl -s -m 120 -X POST -H "Authorization: Bearer $1" -H 'Content-Type: application/json' -d "{\"question\":\"$2\",\"select\":false}" "$GW/ai/ask" |

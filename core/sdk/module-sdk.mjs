@@ -28,7 +28,7 @@ const SEMVER_RE = /^\d+\.\d+\.\d+(-[0-9A-Za-z.-]+)?$/
 const SPDX_TAG = 'SPDX-' + 'License-Identifier:'
 const RESERVED = new Set(['core', 'api', 'public', 'lo-i', 'loi'])
 const KEYS = new Set(['name', 'title', 'version', 'description', 'db', 'identity', 'registration', 'publicRpc', 'files',
-  'attachments', 'knowledge', 'knowledgeProvider', 'roles', 'workflows', 'jobs'])
+  'attachments', 'knowledge', 'knowledgeProvider', 'roles', 'workflows', 'jobs', 'stats'])
 const IDENTITY_KEYS = new Set(['_comment', 'roles', 'clients', 'userProfileAttributes', 'confidentialClients'])
 
 const isObj = (v) => v !== null && typeof v === 'object' && !Array.isArray(v)
@@ -197,6 +197,19 @@ export function validateModule(dir, name) {
     if (!j?.name || !FN_RE.test(j.rpc || '') || !(j.everyMinutes > 0) || !ENV_RE.test(j.enabledBy || '')) {
       err(`"jobs": việc định kỳ "${j?.name}" khai báo sai (cần name, rpc, everyMinutes > 0, enabledBy là tên biến môi trường)`)
     } else needFn(j.rpc, `"jobs" ${j.name}`)
+  }
+
+  // stats (Trung tâm điều hành: core/db/init/12-dieu-hanh.sql, stats_widgets_sync)
+  if (m.stats !== undefined && !Array.isArray(m.stats)) err('"stats" phải là danh sách { rpc, title, unit }')
+  const statFns = new Set()
+  for (const st of m.stats || []) {
+    if (!isObj(st) || !FN_RE.test(st.rpc || '')) { err(`"stats": tên hàm "${st?.rpc}" không hợp lệ`); continue }
+    if (statFns.has(st.rpc)) err(`"stats": hàm ${st.rpc} khai báo hai lần`)
+    statFns.add(st.rpc)
+    if (typeof st.title !== 'string' || !st.title.trim() || st.title.length > 120) err(`"stats" ${st.rpc}: "title" bắt buộc, tối đa 120 ký tự`)
+    if (st.chart !== undefined && st.chart !== 'bar') err(`"stats" ${st.rpc}: "chart" hiện chỉ nhận "bar"`)
+    if (st.unit !== undefined && (typeof st.unit !== 'string' || st.unit.length > 20)) err(`"stats" ${st.rpc}: "unit" tối đa 20 ký tự`)
+    needFn(st.rpc, `"stats" ${st.rpc}`)
   }
 
   const docs = join(root, 'api-docs.yaml')

@@ -26,7 +26,7 @@ test('Tailwind + Nuxt configured',()=>{
  assert.ok(existsSync(resolve(dir,'assets/css/main.css')))
 })
 test('Admin API routes exist',()=>{
- for(const route of ['server/api/auth/login.post.ts','server/api/auth/logout.post.ts','server/api/auth/me.get.ts','server/api/applications/index.get.ts','server/api/applications/[id].get.ts','server/api/applications/[id]/status.patch.ts','server/api/applications/[id]/supplement.post.ts','server/api/procedures/index.get.ts','server/api/notifications/index.get.ts','server/api/staff/index.get.ts','server/api/staff/index.post.ts'])
+ for(const route of ['server/api/dieu-hanh.get.ts','server/api/auth/login.post.ts','server/api/auth/logout.post.ts','server/api/auth/me.get.ts','server/api/applications/index.get.ts','server/api/applications/[id].get.ts','server/api/applications/[id]/status.patch.ts','server/api/applications/[id]/supplement.post.ts','server/api/procedures/index.get.ts','server/api/notifications/index.get.ts','server/api/staff/index.get.ts','server/api/staff/index.post.ts'])
   assert.ok(existsSync(resolve(dir,route)),route)
 })
 test('No hardcoded secrets in source',()=>{

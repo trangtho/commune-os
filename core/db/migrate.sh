@@ -75,6 +75,11 @@ SQL
   psql -q -v ON_ERROR_STOP=1 -v m="$m" -v manifest="$(cat "$manifest")" >/dev/null <<'SQL'
 SELECT public.module_roles_sync(:'m', :'manifest'::json -> 'roles');
 SQL
+  # Loại đối tượng có quy trình (mục "workflows") và biểu đồ riêng (mục "stats") cho số liệu điều hành của lõi.
+  psql -q -v ON_ERROR_STOP=1 -v m="$m" -v manifest="$(cat "$manifest")" >/dev/null <<'SQL'
+SELECT public.workflow_registry_sync(:'m', :'manifest'::json -> 'workflows');
+SELECT public.stats_widgets_sync(:'m', :'manifest'::json -> 'stats');
+SQL
   psql -q -v ON_ERROR_STOP=1 -v manifest="$(cat "$manifest")" <<'SQL'
 INSERT INTO core_modules (name, title, version)
 VALUES (:'manifest'::json ->> 'name', :'manifest'::json ->> 'title', :'manifest'::json ->> 'version')
@@ -86,6 +91,8 @@ done
 list=$(echo "$MODULES" | tr ' ' '\n' | sed '/^$/d' | sed "s/.*/'&'/" | paste -sd, -)
 psql -q -v ON_ERROR_STOP=1 -c "DELETE FROM core_modules WHERE name NOT IN (${list:-''})"
 psql -q -v ON_ERROR_STOP=1 -c "DELETE FROM core_public_rpc WHERE module <> 'core' AND module NOT IN (${list:-''})"
+psql -q -v ON_ERROR_STOP=1 -c "DELETE FROM core_workflows WHERE module NOT IN (${list:-''})"
+psql -q -v ON_ERROR_STOP=1 -c "DELETE FROM core_stats_widgets WHERE module NOT IN (${list:-''})"
 
 for f in "$CORE_DIR"/9*; do [ -e "$f" ] && run "$f"; done
 psql -q -v ON_ERROR_STOP=1 -c "NOTIFY pgrst, 'reload schema'"
