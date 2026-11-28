@@ -25,7 +25,7 @@ vị và bật, tắt ở bảng quản trị (Đơn vị → chi tiết đơn v
 | --- | --- | --- | --- |
 | **H** (Con người) | Đăng nhập một lần (Keycloak); đơn vị, lãnh đạo, nhân viên, đổi mật khẩu tạm (dịch vụ `accounts`); vai trò trong token, gồm vai trò riêng do gói khai báo, lãnh đạo gán cho nhân viên | Cán bộ, lãnh đạo xã, công dân; hồ sơ cán bộ, giao việc, hai cấp duyệt ([QUAN_LY_NHAN_VIEN.md](QUAN_LY_NHAN_VIEN.md)) | Giám đốc (`leader`), nhân viên (`officer`), trưởng phòng (vai trò của gói `doanh-nghiep:truong-phong`) của Công ty A |
 | **P** (Quy trình) | Flowable + dịch vụ điều phối: mọi loại đối tượng chạy theo sơ đồ BPMN, chặn gọi thẳng hàm đổi trạng thái ([core/orchestrator](../core/orchestrator/README.md)) | Quy trình xử lý hồ sơ `xu-ly-ho-so`; danh mục thủ tục theo xã, gói thủ tục (`modules/xa/packs/`) | Quy trình `duyet-nghi-phep` |
-| **D** (Dữ liệu) | PostgreSQL + PostgREST, cách ly đơn vị bằng RLS; kho tệp S3 (SeaweedFS) và dịch vụ tệp; sổ ghi nhận hash-chain theo đơn vị (`public.ledger_record`) | Hồ sơ, giấy tờ, báo cáo điều hành (`apps/commune` → Báo cáo), sổ ghi nhận (`apps/admin` → Sổ ghi nhận) | Đơn nghỉ phép (schema `nghi_phep`), tệp đính kèm của đơn (giấy khám bệnh...), ghi sổ từng bước duyệt |
+| **D** (Dữ liệu) | PostgreSQL + PostgREST, cách ly đơn vị bằng RLS; kho tệp S3 (SeaweedFS) và dịch vụ tệp; sổ ghi nhận hash-chain theo đơn vị (`public.ledger_record`); số liệu điều hành tính từ sổ ghi nhận và quy trình của mọi gói (`api.ops_summary`: mới, đã xong theo ngày, trạng thái, quá hạn, thời gian xử lý; quản trị so sánh các đơn vị) | Hồ sơ, giấy tờ, Trung tâm điều hành (`apps/commune` → Điều hành: biểu đồ theo ngày, hồ sơ đang ở bước nào, theo lĩnh vực, tỷ lệ phải bổ sung), sổ ghi nhận (`apps/admin` → Sổ ghi nhận) | Đơn nghỉ phép (schema `nghi_phep`), tệp đính kèm của đơn (giấy khám bệnh...), ghi sổ từng bước duyệt; đơn theo trạng thái và biểu đồ ngày nghỉ theo tháng trên số liệu điều hành của lõi |
 | **I** (Trí tuệ) | AI chạy cục bộ (Ollama); `ai-gateway` che dữ liệu cá nhân, chỉ trích dẫn từ nguồn, gộp các nguồn tri thức; kho tri thức dùng chung (tài liệu của gói và của từng đơn vị), tìm kiếm lai toàn văn + ngữ nghĩa (RAG) ([core/ai](../core/ai/README.md)) | Nguồn tri thức riêng: thủ tục, câu hỏi thường gặp, hướng dẫn nghiệp vụ; trợ lý thủ tục cho người dân, trợ lý nghiệp vụ cho cán bộ | Quy chế nghỉ phép của gói, tài liệu riêng do giám đốc nạp; nhân viên hỏi trợ lý |
 
 ## Ranh giới trong mã nguồn
@@ -42,7 +42,7 @@ Lõi không biết gói nào tồn tại; mọi thứ riêng của gói nằm tr
 
 | Thành phần của lõi | Đọc mục | Gói xã khai báo |
 | --- | --- | --- |
-| `core/db/migrate.sh` | `db`, `knowledge`, `roles`, `publicRpc` | 42 tệp SQL; hàm khách gọi được (`procedure_catalog`...) |
+| `core/db/migrate.sh` | `db`, `knowledge`, `roles`, `publicRpc`, `workflows`, `stats` | 43 tệp SQL; hàm khách gọi được (`procedure_catalog`...); 4 biểu đồ trên Trung tâm điều hành |
 | Dịch vụ điều phối | `workflows`, `jobs` | Quy trình hồ sơ `/workflow/dossiers`; nhắc việc, rà soát lưu trữ |
 | Dịch vụ tệp | `attachments`, `files` | Giấy tờ hồ sơ, giấy tờ cán bộ, giấy tờ trong mã chuyển hồ sơ |
 | Dịch vụ tài khoản | `registration` | Công dân tự đăng ký (client `citizen-app`, vai trò `citizen`) |
@@ -101,7 +101,9 @@ Các bước khi tự viết, theo mẫu [modules/doanh-nghiep](../modules/doanh
    `roles` nếu gói cần vai trò riêng (`name`, `title`, `description`; dùng trong gói là `<gói>:<name>`);
    `knowledge` nếu có tài liệu nội bộ cho trợ lý AI (tệp Markdown, mỗi `## ...` là một mục; `audience` `staff` hoặc
    `public`); `knowledgeProvider` nếu gói có nguồn tri thức riêng ([core/ai](../core/ai/README.md#nguồn-tri-thức));
-   `files` nếu gói cần đường dẫn tệp riêng; `publicRpc` cho hàm khách chưa đăng nhập được gọi; `registration` và
+   `files` nếu gói cần đường dẫn tệp riêng; `publicRpc` cho hàm khách chưa đăng nhập được gọi; `stats` cho biểu đồ
+   riêng trên Trung tâm điều hành (`rpc`, `title`, `unit`; hàm `api.<rpc>(p_days int)` trả `[{label, value}]`, chạy bằng
+   quyền người gọi; số liệu chung đã có sẵn từ `workflows` và sổ ghi nhận, bước gửi ghi sổ hành động `submitted`); `registration` và
    `identity` nếu gói có người dùng bên ngoài tự đăng ký (như công dân của gói xã); `api-docs.yaml` cạnh `module.json`
    để trang tài liệu API hiện đường dẫn riêng của gói.
    Hàm đổi trạng thái phải kiểm tra `public.is_workflow_call()` để mọi bước đi qua sơ đồ.

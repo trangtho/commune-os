@@ -1,18 +1,116 @@
 <!-- SPDX-FileCopyrightText: 2026 CommuneOS Contributors -->
 <!-- SPDX-License-Identifier: Apache-2.0 -->
+<!--
+Trung tâm điều hành (không gian Dữ liệu số [D]): số liệu do lõi tính từ sổ ghi nhận và trạng thái hiện tại của các
+loại đối tượng có quy trình (GET /api/dieu-hanh → /rest/rpc/ops_summary), cùng biểu đồ riêng của các gói đơn vị
+đang dùng. Lõi lọc theo đơn vị của cán bộ (RLS). Tự cập nhật khi có hồ sơ mới hoặc hồ sơ đổi bước (/api/live).
+-->
 <script setup lang="ts">
-import { BarChart3,ClipboardList,Clock3,CheckCircle2,AlertCircle,FileText,ArrowRight } from 'lucide-vue-next'
-import type {Application,ApplicationStatus} from '~/types/models'
-const {data:cases}=await useFetch<Application[]>('/api/applications', {key:'staff-reports'})
-const {date}=useFormat()
-const byStatus=computed(()=>{const r:Record<string,number>={};for(const c of cases.value||[])r[c.status]=(r[c.status]||0)+1;return r})
-const byCategory=computed(()=>{const r:Record<string,number>={};for(const c of cases.value||[])r[c.category]=(r[c.category]||0)+1;return r})
-const statusEntries=computed(()=>Object.entries(byStatus))
-const categoryEntries=computed(()=>Object.entries(byCategory))
-const overdue=cases.value?.filter(c=>c.due_at&&new Date(c.due_at)<new Date()&&['submitted','processing','supplement'].includes(c.status)).length||0
+import { Activity, AlertTriangle, CheckCircle2, Clock3, Inbox, RefreshCw, Timer } from 'lucide-vue-next'
+import type { DailyPoint } from '~/utils/ops-chart'
+
+type StatusRow = { status: string; count: number; final: boolean }
+type Resource = {
+  module: string; name: string; label: string; total: number; open: number; overdue: number | null
+  avg_hours: number | null; finished_in_period: number; by_status: StatusRow[]
+}
+type Summary = {
+  generated_at: string; days: number; from: string; to: string; scope: string; tenant_code: string | null
+  totals: { new: number; finished: number; events: number; open: number; overdue: number }
+  daily: DailyPoint[]; resources: Resource[]
+}
+type Widget = { module: string; rpc: string; title: string; unit: string; items: { label: string; value: number }[]; error: string | null }
+
+const PERIODS = [{ days: 7, label: '7 ngày' }, { days: 30, label: '30 ngày' }, { days: 90, label: '90 ngày' }]
+const days = ref(30)
+const { data, pending, error, refresh } = await useFetch<{ days: number; summary: Summary; widgets: Widget[] }>('/api/dieu-hanh', {
+  key: 'staff-ops', query: { days }, watch: [days],
+})
+// Có thay đổi thì plugins/live-updates tải lại ngay (sự kiện từ /api/live); đây chỉ là dự phòng khi mất kết nối.
+useAutoRefresh(() => true, 60_000)
+
+const summary = computed(() => data.value?.summary)
+const totals = computed(() => summary.value?.totals ?? { new: 0, finished: 0, events: 0, open: 0, overdue: 0 })
+const resources = computed(() => summary.value?.resources ?? [])
+const avgHours = computed(() => {
+  const rows = resources.value.filter((r) => r.avg_hours !== null && r.finished_in_period > 0)
+  const n = rows.reduce((s, r) => s + r.finished_in_period, 0)
+  return n ? rows.reduce((s, r) => s + (r.avg_hours as number) * r.finished_in_period, 0) / n : null
+})
+const updatedAt = computed(() => summary.value?.generated_at
+  ? new Date(summary.value.generated_at).toLocaleTimeString('vi-VN', { hour: '2-digit', minute: '2-digit', second: '2-digit' })
+  : '')
+// Hồ sơ của gói xã mở được danh sách đã lọc ở trang Hồ sơ; loại đối tượng của gói khác chỉ hiện số.
+const statusLink = (r: Resource, status: string) => (r.name === 'dossiers' ? `/ho-so?status=${encodeURIComponent(status)}` : undefined)
+const openRows = (r: Resource) => r.by_status.filter((s) => !s.final).map((s) => ({ label: statusLabel(s.status), value: s.count, to: statusLink(r, s.status) }))
+const doneRows = (r: Resource) => r.by_status.filter((s) => s.final).map((s) => ({ label: statusLabel(s.status), value: s.count, to: statusLink(r, s.status) }))
 </script>
-<template><div class="space-y-4"><div><h2 class="text-xl font-black">Báo cáo thống kê</h2><p class="text-sm text-muted">Tổng quan tình trạng xử lý hồ sơ hành chính (dữ liệu mô phỏng).</p></div>
- <div class="staff-metric-grid grid gap-3"><MetricCard label="Tổng hồ sơ" :value="cases?.length||0" icon="files"/><MetricCard label="Đang xử lý" :value="byStatus.processing||0" icon="clock" tone="orange"/><MetricCard label="Cần bổ sung" :value="byStatus.supplement||0" icon="alert" tone="purple"/><MetricCard label="Quá hạn" :value="overdue" icon="alert" tone="red"/></div>
- <div class="staff-pair-grid grid gap-3"><section class="panel p-5"><h3 class="section-label"><ClipboardList :size="21" class="text-brand-600"/>Theo trạng thái</h3><div class="space-y-2"><div v-for="[k,v] of statusEntries" :key="k" class="flex items-center justify-between p-3 rounded-lg border border-[#dae7f7] bg-white"><span class="text-sm font-semibold">{{k==='draft'?'Bản nháp':k==='submitted'?'Đã tiếp nhận':k==='processing'?'Đang xử lý':k==='supplement'?'Cần bổ sung':k==='completed'?'Hoàn thành':'Từ chối'}}</span><span class="text-xl font-extrabold text-brand-700">{{v}}</span></div></div></section>
- <section class="panel p-5"><h3 class="section-label"><FileText :size="21" class="text-brand-600"/>Theo lĩnh vực</h3><div class="space-y-2"><div v-for="[k,v] of categoryEntries" :key="k" class="flex items-center justify-between p-3 rounded-lg border border-[#dae7f7] bg-white"><span class="text-sm font-semibold min-w-0 break-words">{{k}}</span><span class="text-xl font-extrabold text-brand-700">{{v}}</span></div></div></section></div>
- <div class="panel p-5"><h3 class="section-label"><AlertCircle :size="21" class="text-rose-600"/>Cảnh báo quá hạn</h3><p class="text-sm text-muted">Có <b class="text-rose-700">{{overdue}}</b> hồ sơ đã vượt quá hạn xử lý dự kiến và cần xử lý ưu tiên.</p><NuxtLink to="/ho-so?status=submitted" class="btn-outline mt-3">Xem hồ sơ đang chờ xử lý <ArrowRight :size="14" class="inline"/></NuxtLink></div></div></template>
+
+<template>
+  <div class="space-y-4">
+    <div class="flex flex-wrap items-end justify-between gap-3">
+      <div class="min-w-0">
+        <p class="text-sm text-muted">
+          Số liệu {{ summary?.tenant_code ? `của đơn vị ${summary.tenant_code}` : '' }} từ sổ ghi nhận và quy trình của các gói
+          nghiệp vụ, {{ summary ? `từ ${formatDay(summary.from)} đến ${formatDay(summary.to)}` : '' }}.
+        </p>
+      </div>
+      <div class="flex flex-wrap items-center gap-2">
+        <div class="inline-flex rounded-full border border-slate-200 bg-white p-0.5" role="group" aria-label="Khoảng thời gian">
+          <button v-for="p in PERIODS" :key="p.days" type="button" :aria-pressed="days === p.days"
+            :class="['rounded-full px-3 py-1 text-sm font-semibold transition', days === p.days ? 'bg-brand-700 text-white' : 'text-slate-700 hover:bg-slate-100']"
+            @click="days = p.days">{{ p.label }}</button>
+        </div>
+        <button type="button" class="btn-outline !px-3 !py-1.5 !text-xs" :disabled="pending" @click="refresh()">
+          <RefreshCw :size="14" :class="pending ? 'animate-spin' : ''" /> Cập nhật
+        </button>
+      </div>
+    </div>
+
+    <p v-if="error" class="rounded-lg border border-rose-200 bg-rose-50 p-3 text-sm text-rose-800" role="alert">
+      Không tải được số liệu điều hành: {{ error.statusMessage || error.message }}
+    </p>
+
+    <div class="grid grid-cols-2 gap-3 lg:grid-cols-3 xl:grid-cols-5" aria-live="polite">
+      <div class="stat-tile flex items-center gap-3"><span class="grid h-11 w-11 place-items-center rounded-xl bg-blue-50 text-blue-600"><Inbox :size="22" /></span>
+        <div><p class="text-xs font-bold text-slate-600">Mới trong {{ days }} ngày</p><p class="text-2xl font-extrabold tabular-nums">{{ formatNumber(totals.new) }}</p></div></div>
+      <div class="stat-tile flex items-center gap-3"><span class="grid h-11 w-11 place-items-center rounded-xl bg-green-50 text-green-600"><CheckCircle2 :size="22" /></span>
+        <div><p class="text-xs font-bold text-slate-600">Đã xong trong {{ days }} ngày</p><p class="text-2xl font-extrabold tabular-nums">{{ formatNumber(totals.finished) }}</p></div></div>
+      <NuxtLink to="/ho-so" class="stat-tile flex items-center gap-3 hover:border-brand-300"><span class="grid h-11 w-11 place-items-center rounded-xl bg-amber-50 text-amber-600"><Clock3 :size="22" /></span>
+        <div><p class="text-xs font-bold text-slate-600">Đang xử lý</p><p class="text-2xl font-extrabold tabular-nums">{{ formatNumber(totals.open) }}</p></div></NuxtLink>
+      <NuxtLink to="/ho-so?status=overdue" class="stat-tile flex items-center gap-3 hover:border-rose-300"><span class="grid h-11 w-11 place-items-center rounded-xl bg-rose-50 text-rose-600"><AlertTriangle :size="22" /></span>
+        <div><p class="text-xs font-bold text-slate-600">Đang quá hạn</p><p class="text-2xl font-extrabold tabular-nums" :class="totals.overdue ? 'text-rose-700' : ''">{{ formatNumber(totals.overdue) }}</p></div></NuxtLink>
+      <div class="stat-tile col-span-2 flex items-center gap-3 lg:col-span-1"><span class="grid h-11 w-11 place-items-center rounded-xl bg-violet-50 text-violet-600"><Timer :size="22" /></span>
+        <div><p class="text-xs font-bold text-slate-600">Thời gian xử lý trung bình</p><p class="text-2xl font-extrabold">{{ formatDuration(avgHours) }}</p></div></div>
+    </div>
+
+    <section class="panel p-5">
+      <div class="mb-2 flex flex-wrap items-baseline justify-between gap-2">
+        <h3 class="section-label !mb-0"><Activity :size="21" class="text-brand-600" />Mới và đã xong theo ngày</h3>
+        <p class="text-xs text-muted">{{ formatNumber(totals.events) }} bước đã ghi sổ · cập nhật lúc {{ updatedAt }}</p>
+      </div>
+      <OpsTrendChart :daily="summary?.daily || []" new-label="Mới gửi" finished-label="Đã xong" />
+    </section>
+
+    <section v-for="r in resources" :key="r.name" class="grid gap-3 lg:grid-cols-2">
+      <div class="panel p-5">
+        <h3 class="section-label"><Clock3 :size="21" class="text-amber-600" />{{ r.label }} đang ở bước nào</h3>
+        <OpsBarList :items="openRows(r)" color="#d97706" empty="Không có đối tượng nào đang chờ xử lý." />
+        <p v-if="r.overdue" class="mt-3 text-sm text-rose-700"><b>{{ r.overdue }}</b> đang quá hạn, cần ưu tiên.</p>
+      </div>
+      <div class="panel p-5">
+        <h3 class="section-label"><CheckCircle2 :size="21" class="text-green-600" />{{ r.label }} đã kết thúc</h3>
+        <OpsBarList :items="doneRows(r)" color="#16a34a" empty="Chưa có đối tượng nào kết thúc." />
+        <p class="mt-3 text-sm text-muted">Trong {{ days }} ngày: {{ r.finished_in_period }} đã xong, thời gian từ lúc gửi tới lúc xong trung bình {{ formatDuration(r.avg_hours) }}.</p>
+      </div>
+    </section>
+
+    <div v-if="data?.widgets?.length" class="grid gap-3 lg:grid-cols-2">
+      <section v-for="w in data.widgets" :key="`${w.module}:${w.rpc}`" class="panel p-5">
+        <h3 class="section-label">{{ w.title }}</h3>
+        <p v-if="w.error" class="text-sm text-rose-700" role="alert">{{ w.error }}</p>
+        <OpsBarList v-else :items="w.items" :unit="w.unit" />
+      </section>
+    </div>
+  </div>
+</template>

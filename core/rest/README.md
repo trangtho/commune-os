@@ -33,6 +33,7 @@ Mọi lời gọi cần header `Authorization: Bearer <token>`. Không có token
 | Kiểm tra sổ có bị sửa không | `POST /rest/rpc/verify_ledger` với `{}` hoặc `{"only_tenant":"cong-ty-a"}` |
 | Kho tri thức của đơn vị | `GET /rest/knowledge_documents`; lãnh đạo `POST /rest/rpc/knowledge_add`, `knowledge_remove` |
 | Nhật ký quản lý cán bộ (lãnh đạo) | `GET /rest/staff_audit` |
+| Số liệu điều hành (Trung tâm điều hành) | `POST /rest/rpc/ops_summary` với `{"p_days":30}`; biểu đồ riêng của các gói: `POST /rest/rpc/ops_widgets` rồi gọi từng hàm |
 | Đổi trạng thái đối tượng theo quy trình | Không gọi ở đây: dùng `POST /workflow/<loại>/<mã>/actions` (xem `core/orchestrator`) |
 | Tệp đính kèm | Không gọi ở đây: dùng `/files/<loại>/<mã>/attachments` (xem `core/files`); `attachment_*` chỉ nhận lời gọi từ dịch vụ tệp |
 

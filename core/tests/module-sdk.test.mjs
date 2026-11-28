@@ -85,6 +85,10 @@ test('module.json sai bị bắt đúng chỗ', () => {
   assert.match(broken((m) => { m.jobs = [{ name: 'x', rpc: 'leave_request_create', everyMinutes: 0, enabledBy: 'X' }] }), /"jobs"/)
   assert.match(broken((m) => { m.files = [{ method: 'DELETE', path: 'x', rpc: 'leave_request_create' }] }), /"files": khai báo sai/)
   assert.match(broken((m) => { m.knowledgeProvider = { search: 'a' } }), /đủ 4 hàm/)
+  assert.match(broken((m) => { m.stats = [{ rpc: 'ham_khong_co', title: 'X' }] }), /"stats" ham_khong_co: SQL của gói không tạo hàm/)
+  assert.match(broken((m) => { m.stats = [{ rpc: 'leave_stats_days_by_month' }] }), /"title" bắt buộc/)
+  assert.match(broken((m) => { m.stats = [{ rpc: 'leave_stats_days_by_month', title: 'X', chart: 'pie' }] }), /"chart"/)
+  assert.match(broken((m) => { m.stats = [m.stats[0], m.stats[0]] }), /khai báo hai lần/)
   assert.match(broken((m, root) => {
     m.identity = 'identity/realm.json'
     cpSync(join(MODULES, 'xa/identity/realm.json'), join(root, 'identity/realm.json'))

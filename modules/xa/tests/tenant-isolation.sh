@@ -367,6 +367,21 @@ else
   skip "Trợ lý AI chưa chạy hoặc chưa có mô hình (make up để tải); bỏ qua 5 kiểm tra AI"
 fi
 
+# Trung tâm điều hành: số liệu lõi tính cho cán bộ xã A khớp đúng hồ sơ xã A thấy được; xã B có số riêng; biểu đồ riêng
+# của gói xã (mục "stats") chạy được và khớp số quá hạn.
+ops() { curl -s -X POST -H "Authorization: Bearer $1" -H 'Content-Type: application/json' -d "$3" "$GW/rest/rpc/$2"; }
+cnt() { curl -s -H "Authorization: Bearer $1" "$GW/rest/dossiers?select=id,overdue" | python3 -c 'import json,sys; d=json.load(sys.stdin); print("%d|%d" % (len(d), sum(1 for x in d if x["overdue"])))'; }
+res() { ops "$1" ops_summary '{"p_days":90}' | python3 -c 'import json,sys
+d=json.load(sys.stdin); r=[x for x in d["resources"] if x["name"]=="dossiers"]
+print("%s|%d|%d" % (d["tenant_code"], r[0]["total"], r[0]["overdue"]) if r else d.get("tenant_code"))'; }
+sa=$(res "$TA"); sb=$(res "$TB"); ca=$(cnt "$TA"); cb=$(cnt "$TB")
+wa=$(ops "$TA" ops_widgets '{}' | python3 -c 'import json,sys; print(",".join(w["rpc"] for w in json.load(sys.stdin) if w["module"]=="xa"))')
+od=$(ops "$TA" xa_stats_overdue_by_category '{"p_days":30}' | python3 -c 'import json,sys; print(sum(x["value"] for x in json.load(sys.stdin)))')
+[ "$sa" = "xa-a|$ca" ] && [ "$sb" = "xa-b|$cb" ] && [ "$sa" != "xa-b|$cb" ] && [ "$od" = "$(echo "$ca" | cut -d'|' -f2)" ] &&
+  [ "$wa" = "xa_stats_by_category,xa_stats_top_procedures,xa_stats_supplement_rate,xa_stats_overdue_by_category" ] &&
+  ok "Trung tâm điều hành: số hồ sơ, quá hạn lõi tính cho xã A khớp hồ sơ xã A ($ca), xã B riêng ($cb); 4 biểu đồ của gói xã, quá hạn theo lĩnh vực khớp" ||
+  fail "Trung tâm điều hành: xã A '$sa' (thấy $ca), xã B '$sb' (thấy $cb), biểu đồ '$wa', quá hạn theo lĩnh vực $od"
+
 code=$(curl -s -o /dev/null -w '%{http_code}' -H "Authorization: Bearer ${TA}sai" "$GW/rest/dossiers")
 [ "$code" = "401" ] && ok "Token bị sửa → 401" || fail "Token bị sửa phải 401, nhận $code"
 

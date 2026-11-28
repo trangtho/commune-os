@@ -104,7 +104,7 @@ cd commune-os
 make secrets              # tạo .env từ .env.example, sinh ngẫu nhiên mọi mật khẩu; in mật khẩu quản trị hệ thống
 make up                   # dựng, khởi động toàn bộ dịch vụ, nạp schema và danh mục thủ tục; chờ tới khi mọi dịch vụ sẵn sàng
 make demo                 # (tùy chọn) 2 xã mẫu, lãnh đạo, cán bộ, công dân, hồ sơ mẫu, tạo qua API của lõi
-make test                 # chạy make demo rồi 54 kiểm tra qua gateway: cách ly xã, quy trình, tệp, tài khoản, công dân, AI (xem core/tests)
+make test                 # chạy make demo rồi 56 kiểm tra qua gateway: cách ly xã, quy trình, tệp, tài khoản, công dân, AI (xem core/tests)
 make test-citizen         # kiểm thử đơn vị Kênh người dân
 make test-sql             # mọi bài kiểm thử RLS, phân quyền bằng SQL (ROLLBACK)
 make e2e-citizen          # kiểm thử giao diện Kênh người dân bằng Playwright (chạy trong Docker, không cần cài trình duyệt)

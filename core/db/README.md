@@ -21,6 +21,7 @@ PostgreSQL 17. `init/` chỉ chứa phần **lõi dùng chung**, không có bả
 | `09-tep-dinh-kem.sql` | Tệp đính kèm dùng chung (`core_attachments`, `attachment_register`, `attachment_list`, `attachment_object`; chỉ dịch vụ tệp gọi) |
 | `10-tri-thuc.sql` | Kho tri thức dùng chung cho trợ lý AI (`core_knowledge`, `knowledge_documents`, `knowledge_add`, `knowledge_remove`; tìm kiếm, tạo vector chỉ cho `ai-gateway`); `knowledge_load_module_doc` nạp tài liệu của gói |
 | `11-vai-tro-goi.sql` | Vai trò do gói khai báo (`core_module_roles`, `api.module_roles`); `module_roles_sync` đồng bộ khi cài gói |
+| `12-dieu-hanh.sql` | Trung tâm điều hành (`api.ops_summary`, `api.ops_widgets`): số liệu tính từ sổ ghi nhận và bảng ảo các gói khai báo (`core_workflows`, `core_stats_widgets`; `workflow_registry_sync`, `stats_widgets_sync` đồng bộ khi cài gói); múi giờ trong `core_settings` |
 | `90-mo-ta-api.sql` | Mô tả tiếng Việt cho schema `api` và API của lõi (chạy sau mọi gói) |
 
 Bảng, API, dữ liệu mẫu và kiểm thử SQL của từng nghiệp vụ nằm trong gói: [`modules/xa/db/`](../../modules/xa/db/)

@@ -52,7 +52,10 @@ BEGIN
     ('core_knowledge_pending', 'Đoạn tri thức của lõi chưa có vector (chỉ ai-gateway gọi)', NULL),
     ('core_knowledge_store', 'Lưu vector cho đoạn tri thức của lõi (chỉ ai-gateway gọi)', NULL),
     ('core_knowledge_status', 'Tình trạng chỉ mục vector của kho tri thức lõi (chỉ ai-gateway gọi)', NULL),
-    ('module_roles', 'Vai trò do gói nghiệp vụ khai báo, gán được cho nhân viên', 'role: tên trong Keycloak và trong token ("<gói>:<vai trò>"). Người của đơn vị chỉ thấy vai trò của gói đơn vị đã bật. Lãnh đạo gán bằng PUT /accounts/staff/<id>/roles.')
+    ('module_roles', 'Vai trò do gói nghiệp vụ khai báo, gán được cho nhân viên', 'role: tên trong Keycloak và trong token ("<gói>:<vai trò>"). Người của đơn vị chỉ thấy vai trò của gói đơn vị đã bật. Lãnh đạo gán bằng PUT /accounts/staff/<id>/roles.'),
+    ('ops_summary', 'Trung tâm điều hành: số liệu của đơn vị người gọi (quản trị hệ thống: toàn hệ thống)',
+     'Thân {"p_days":30} (1–366). Tính từ sổ ghi nhận và bảng ảo các gói khai báo ở mục workflows: đối tượng mới, đã xong theo ngày; trạng thái hiện tại, quá hạn, thời gian xử lý của từng loại đối tượng; quản trị hệ thống: so sánh các đơn vị. Theo quyền người gọi (RLS).'),
+    ('ops_widgets', 'Biểu đồ riêng của các gói đơn vị đang dùng (mục stats trong module.json)', 'Mỗi dòng: module, rpc, title, chart, unit; gọi POST /rest/rpc/<rpc> {"p_days":30}, nhận [{label, value}].')
   ) AS t(name, summary, detail)
   LOOP
     IF to_regclass('api.' || quote_ident(item.name)) IS NOT NULL THEN

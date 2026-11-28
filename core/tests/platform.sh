@@ -126,6 +126,17 @@ c3=$(code -X PUT -H "Authorization: Bearer $LT" -H 'Content-Type: application/js
   ok "Vai trò của gói: /rest/module_roles đọc được; gán vai trò không thuộc gói đơn vị đã bật, vai trò của lõi bị từ chối (400)" ||
   fail "Vai trò của gói: danh sách $c1, vai trò lạ $c2, vai trò lõi $c3"
 
+# 5e. Trung tâm điều hành: số liệu do lõi tính theo quyền người gọi; khách không gọi được; lãnh đạo chỉ thấy đơn vị mình;
+#     quản trị hệ thống thấy so sánh các đơn vị nhưng không thấy dữ liệu nghiệp vụ; biểu đồ chỉ của gói đơn vị đang dùng.
+rpcj() { curl -s -X POST -H "Authorization: Bearer $1" -H 'Content-Type: application/json' -d "$3" "$GW/rest/rpc/$2"; }
+c0=$(code -X POST -H 'Content-Type: application/json' -d '{}' "$GW/rest/rpc/ops_summary")
+own=$(rpcj "$LT" ops_summary '{"p_days":30}' | jget '"%s|%s|%s|%s|%s" % (d["scope"], d["tenant_code"], d["tenants"], len(d["daily"]), d["totals"]["new"])')
+sys=$(rpcj "$QT" ops_summary '{"p_days":1000}' | jget '"%s|%s|%s|%s" % (d["scope"], d["days"], "'"$T"'" in [t["tenant_code"] for t in d["tenants"]], d["resources"])')
+wid=$(rpcj "$LT" ops_widgets '{}' | jget '",".join(sorted({w["module"] for w in d}))')
+[ "$c0" = "401" ] && [ "$own" = "tenant|$T|None|30|0" ] && [ "$sys" = "system|366|True|[]" ] && { [ "$wid" = "$M1" ] || [ -z "$wid" ]; } &&
+  ok "Trung tâm điều hành: khách bị chặn (401); lãnh đạo chỉ thấy đơn vị mình (30 ngày, đủ từng ngày); quản trị thấy so sánh các đơn vị, không thấy dữ liệu nghiệp vụ; biểu đồ chỉ của gói đơn vị dùng" ||
+  fail "Trung tâm điều hành: khách $c0, lãnh đạo '$own', quản trị '$sys', biểu đồ của gói '$wid' (đơn vị dùng '$M1')"
+
 # 6. Không cài gói xã thì lõi không có bảng, API nào của gói xã.
 case ",$MODULES," in
   *,xa,*) echo "  BỎ QUA  Lõi không chứa bảng của gói xã (gói xã đang được cài)" ;;

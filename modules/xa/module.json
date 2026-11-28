@@ -44,7 +44,7 @@
     "db/35-account-onboarding.sql",
     "db/36-workflow-expected-status.sql",
     "db/37-bat-goi-xa.sql",
-    "db/25-api-comments.sql"
+    "db/38-thong-ke.sql", "db/25-api-comments.sql"
   ],
   "identity": "identity/realm.json",
   "registration": {
@@ -104,6 +104,12 @@
     "store": "ai_store_embeddings",
     "status": "ai_index_status"
   },
+  "stats": [
+    { "rpc": "xa_stats_by_category", "title": "Hồ sơ nộp theo lĩnh vực" },
+    { "rpc": "xa_stats_top_procedures", "title": "Thủ tục nhiều hồ sơ nhất" },
+    { "rpc": "xa_stats_supplement_rate", "title": "Tỷ lệ phải bổ sung giấy tờ theo lĩnh vực", "unit": "%" },
+    { "rpc": "xa_stats_overdue_by_category", "title": "Hồ sơ đang quá hạn theo lĩnh vực" }
+  ],
   "workflows": [
     {
       "name": "dossiers",

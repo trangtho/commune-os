@@ -11,6 +11,35 @@ Mọi thay đổi đáng chú ý của dự án được ghi tại đây.
 
 ## [Chưa phát hành]
 
+### Thêm (Trung tâm điều hành, không gian Dữ liệu số [D], 2026-11-28)
+
+- Lõi tính số liệu điều hành cho mọi gói (`core/db/init/12-dieu-hanh.sql`, `POST /rest/rpc/ops_summary`): đối tượng mới
+  và đã xong theo từng ngày (7–366 ngày, múi giờ trong `core_settings`), trạng thái hiện tại, số đang quá hạn, thời gian
+  từ lúc gửi tới lúc xong của từng loại đối tượng có quy trình; quản trị hệ thống thấy so sánh các đơn vị (không thấy dữ
+  liệu nghiệp vụ). Nguồn là sổ ghi nhận và bảng ảo các gói khai báo ở `workflows` (`migrate.sh` đồng bộ vào
+  `core_workflows`), tính bằng quyền người gọi nên RLS vẫn áp dụng: lãnh đạo đơn vị chỉ thấy đơn vị mình.
+- Gói khai báo biểu đồ riêng ở mục mới `stats` của `module.json` (`api.ops_widgets` liệt kê theo gói đơn vị đang dùng).
+  Gói xã: hồ sơ theo lĩnh vực, thủ tục nhiều hồ sơ nhất, tỷ lệ phải bổ sung giấy tờ, hồ sơ quá hạn theo lĩnh vực
+  (`modules/xa/db/38-thong-ke.sql`); gói doanh nghiệp: ngày nghỉ đã duyệt theo tháng. `make module-validate` kiểm tra
+  mục `stats`.
+- Màn hình cán bộ: trang "Báo cáo" thành "Trung tâm điều hành": chọn 7/30/90 ngày, thẻ số liệu (mới, đã xong, đang xử
+  lý, quá hạn, thời gian xử lý trung bình), biểu đồ mới và đã xong theo ngày, hồ sơ đang ở bước nào và đã kết thúc (bấm
+  vào mở danh sách hồ sơ đã lọc), biểu đồ của các gói; tự cập nhật trong vòng vài giây khi có thay đổi. Trước đây trang
+  tải toàn bộ hồ sơ về trình duyệt để đếm, danh sách theo trạng thái, theo lĩnh vực hiển thị sai.
+- Bảng quản trị, trang Tổng quan: hoạt động toàn hệ thống 30 ngày (biểu đồ theo ngày, đơn vị hoạt động nhiều nhất).
+- Biểu đồ dùng chung (`packages/ui/TrendChart.vue`, `BarList.vue`, `ops-chart.ts`; SVG, không thêm thư viện), có bảng số
+  liệu cho trình đọc màn hình; `packages/sync-shared.mjs` chép sang hai ứng dụng, `make test-architecture` kiểm tra các
+  bản chép giống bản gốc. Kiểm thử: `make test-commune` (tính toán biểu đồ), `make test-platform`, `make test`,
+  `make example-enterprise` (số liệu đúng đơn vị, khớp dữ liệu, không lộ sang đơn vị khác).
+
+### Sửa lỗi (2026-11-28)
+
+- Màn hình cán bộ không nhận cập nhật trực tiếp: plugin mở `EventSource('/api/live')` nhưng endpoint trả JSON nên trình
+  duyệt hủy kết nối (lỗi trong console), chỉ còn tự tải lại mỗi 15–60 giây. Nay `/api/live` là luồng sự kiện thật:
+  máy chủ của màn hình cán bộ hỏi lõi mỗi 5 giây dòng mới nhất của sổ ghi nhận và thông báo mới nhất (qua cổng API,
+  bằng token của cán bộ, không nối thẳng cơ sở dữ liệu), có thay đổi thì báo trình duyệt tải lại dữ liệu đang xem;
+  luồng tự đóng trước khi token hết hạn để phiên được làm mới.
+
 ### Thêm (bộ công cụ viết gói nghiệp vụ, 2026-11-28)
 
 - `make module-create NAME=<tên-gói> [TITLE="..."]` (`core/sdk/module-sdk.mjs`): sinh khung gói chạy được ngay trên lõi:

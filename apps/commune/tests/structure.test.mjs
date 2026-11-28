@@ -26,7 +26,7 @@ test('Tailwind + Nuxt configured',()=>{
  assert.ok(existsSync(resolve(dir,'assets/css/main.css')))
 })
 test('Admin API routes exist',()=>{
- for(const route of ['server/api/auth/login.post.ts','server/api/auth/logout.post.ts','server/api/auth/me.get.ts','server/api/applications/index.get.ts','server/api/applications/[id].get.ts','server/api/applications/[id]/status.patch.ts','server/api/applications/[id]/supplement.post.ts','server/api/procedures/index.get.ts','server/api/notifications/index.get.ts','server/api/staff/index.get.ts','server/api/staff/index.post.ts'])
+ for(const route of ['server/api/dieu-hanh.get.ts','server/api/auth/login.post.ts','server/api/auth/logout.post.ts','server/api/auth/me.get.ts','server/api/applications/index.get.ts','server/api/applications/[id].get.ts','server/api/applications/[id]/status.patch.ts','server/api/applications/[id]/supplement.post.ts','server/api/procedures/index.get.ts','server/api/notifications/index.get.ts','server/api/staff/index.get.ts','server/api/staff/index.post.ts'])
   assert.ok(existsSync(resolve(dir,route)),route)
 })
 test('No hardcoded secrets in source',()=>{
@@ -43,4 +43,13 @@ test('Staff pages update automatically when other people change data (no F5)',()
  assert.match(auto,/refreshNuxtData\(\)/)
  assert.match(auto,/visibilityState !== 'visible'/)
  assert.match(auto,/clearInterval/)
+})
+test('Live updates are a real SSE stream fed by the core API, not a direct database connection',()=>{
+ const live=get('apps/commune/server/api/live.get.ts')
+ assert.match(live,/createEventStream\(event\)/)
+ assert.match(live,/readSession\(event\)/)
+ assert.match(live,/\/ledger\?select=seq&order=seq\.desc&limit=1/)
+ assert.match(live,/Authorization: `Bearer \$\{staff!?\.token\}`/)
+ assert.doesNotMatch(live,/from 'pg'|database/)
+ assert.match(get('apps/commune/plugins/live-updates.client.ts'),/new EventSource\('\/api\/live'/)
 })

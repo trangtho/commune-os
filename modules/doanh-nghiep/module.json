@@ -12,6 +12,9 @@
   "attachments": [
     { "resource": "leave-requests", "view": "leave_requests", "label": "Đơn nghỉ phép", "uploadStatuses": ["submitted"] }
   ],
+  "stats": [
+    { "rpc": "leave_stats_days_by_month", "title": "Ngày nghỉ đã duyệt theo tháng", "unit": "ngày" }
+  ],
   "workflows": [
     {
       "name": "leave-requests",

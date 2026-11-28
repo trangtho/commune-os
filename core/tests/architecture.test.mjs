@@ -36,6 +36,27 @@ test('All copies of shared source are in sync', () => {
     assert.match(read(`apps/${app}/nuxt.config.ts`),/shared-tokens.css/)
   }
   for (const app of ['commune','admin']) assert.equal(read(`apps/${app}/server/utils/portal-session.ts`),read('packages/auth/portal-session.ts'))
+  // Biểu đồ của Trung tâm điều hành: một bản gốc trong packages/ui (node packages/sync-shared.mjs để chép lại).
+  for (const [utils, components] of [['apps/commune/utils', 'apps/commune/components/ops'], ['apps/admin/app/utils', 'apps/admin/app/components/ops']]) {
+    assert.equal(read(`${utils}/ops-chart.ts`), read('packages/ui/ops-chart.ts'))
+    for (const f of ['TrendChart.vue', 'BarList.vue']) assert.equal(read(`${components}/${f}`), read(`packages/ui/${f}`), f)
+  }
+})
+test('Operations dashboard reads numbers computed by the core, not raw records', () => {
+  // Lõi tính số liệu (RLS theo đơn vị); ứng dụng chỉ hiển thị.
+  const sql = read('core/db/init/12-dieu-hanh.sql')
+  assert.match(sql, /FUNCTION api\.ops_summary\(p_days int/)
+  assert.match(sql, /FUNCTION api\.ops_widgets\(\)/)
+  assert.match(read('core/db/migrate.sh'), /workflow_registry_sync[\s\S]*stats_widgets_sync/)
+  const server = read('apps/commune/server/api/dieu-hanh.get.ts')
+  assert.match(server, /coreRpc<.+>\(event, 'ops_summary'/)
+  assert.match(server, /'ops_widgets'/)
+  const page = read('apps/commune/pages/bao-cao/index.vue')
+  assert.match(page, /useFetch<.+>\('\/api\/dieu-hanh'/)
+  assert.doesNotMatch(page, /\/api\/applications/)
+  assert.match(page, /useAutoRefresh\(/)
+  assert.match(read('apps/admin/app/pages/index.vue'), /\/rpc\/ops_summary/)
+  for (const m of ['xa', 'doanh-nghiep']) assert.ok(JSON.parse(read(`modules/${m}/module.json`)).stats.length > 0, m)
 })
 test('Encrypted tokens roundtrip, cannot cross scopes or be tampered', () => {
   const secret = 'x'.repeat(32)
