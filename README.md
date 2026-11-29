@@ -257,7 +257,13 @@ Hiện trạng cần biết (chi tiết trong [docs/CITIZEN_SETUP.md](docs/CITIZ
 - Kết quả giải quyết là phiếu mô phỏng, chưa ký số.
 
 Không nhập, tải lên hoặc đưa vào kho mã bất kỳ dữ liệu cá nhân thật nào.
-Không đưa bản demo ra Internet khi `DEMO_MODE=true`.
+Không đưa bản demo ra Internet khi `DEMO_MODE=true`. Đặt `DEMO_MODE=false` để ẩn gợi ý tài khoản mẫu trên các portal.
+Riêng Admin Portal chỉ hiển thị thông tin đăng nhập khi chủ động đặt `ADMIN_DEMO_HINT_ENABLED=true`,
+`ADMIN_DEMO_HINT_USERNAME` và `ADMIN_DEMO_HINT_PASSWORD` trong `.env` cho tài khoản quản trị thử nghiệm,
+trên localhost không dùng reverse proxy. Không tự lấy mật khẩu `COMMUNEOS_ADMIN_PASSWORD` để hiển thị,
+không dùng thông tin quản trị thật hoặc tái sử dụng mật khẩu ở môi trường khác. Các biến gợi ý chỉ hiển thị,
+không tạo hay đổi tài khoản. Cấu hình này không phải cơ chế bảo vệ khi công khai máy chủ; luôn tắt khi triển khai thật.
+Sau khi đổi cấu hình, dựng lại các portal theo tệp Compose đang sử dụng (giữ overlay monitoring nếu đã bật).
 
 Nếu trang báo "Không tải được thủ tục từ PostgreSQL": `make repair-db`, `make doctor`,
 rồi mở `http://localhost:3000/api/health`. Không xóa volume có dữ liệu cần giữ.
@@ -272,3 +278,7 @@ Cập nhật thời gian thực: [docs/REALTIME_CITIZEN.md](docs/REALTIME_CITIZE
 ## Đội phát triển
 
 Danh sách người đóng góp: [Contributors](https://github.com/trangtho/commune-os/graphs/contributors).
+
+### Monitoring, IT/OT mô phỏng và dữ liệu lạnh (tùy chọn)
+
+Gói `quan-ly-thiet-bi` sinh bằng SDK và hai overlay Docker Compose cung cấp Prometheus/Grafana, MQTT/Digital Twin mô phỏng, Workflow cảnh báo, pipeline Parquet trên SeaweedFS và DuckDB. Xem [hướng dẫn triển khai, nghiệm thu và giới hạn](docs/MONITORING_ITOT_COLD.md). Không cần thiết bị vật lý; không bắt buộc chạy khi dùng Core Only.

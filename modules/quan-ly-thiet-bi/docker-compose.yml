@@ -1,0 +1,100 @@
+# SPDX-FileCopyrightText: 2026 CommuneOS Contributors
+# SPDX-License-Identifier: Apache-2.0
+services:
+  iot-db-setup:
+    image: postgres:17
+    restart: 'no'
+    depends_on:
+      db-setup:
+        condition: service_completed_successfully
+    environment:
+      PGHOST: db
+      PGDATABASE: ${POSTGRES_DB}
+      PGUSER: ${POSTGRES_USER}
+      PGPASSWORD: ${POSTGRES_PASSWORD}
+      IOT_DB_PASSWORD: ${IOT_DB_PASSWORD:-}
+      IOT_SIM_DB_PASSWORD: ${IOT_SIM_DB_PASSWORD:-}
+      IOT_HOT_DAYS: ${IOT_HOT_DAYS:-7}
+      IOT_TENANT: ${IOT_TENANT:-quan-ly-thiet-bi-thu}
+    volumes:
+      - ./modules/quan-ly-thiet-bi/runtime/setup.sql:/setup.sql:ro
+    command: ['sh','-ec','test "$${#IOT_DB_PASSWORD}" -ge 32; test "$${#IOT_SIM_DB_PASSWORD}" -ge 32; psql -v ON_ERROR_STOP=1 -f /setup.sql']
+  mqtt:
+    image: eclipse-mosquitto:2.0.22
+    restart: unless-stopped
+    user: '0:0'
+    environment:
+      IOT_TENANT: ${IOT_TENANT:-quan-ly-thiet-bi-thu}
+      IOT_SIM_PASSWORD: ${IOT_SIM_PASSWORD:-}
+      IOT_INGEST_PASSWORD: ${IOT_INGEST_PASSWORD:-}
+    volumes:
+      - ./modules/quan-ly-thiet-bi/runtime/mqtt.sh:/setup.sh:ro
+      - mqtt-data:/mosquitto/data
+    entrypoint: ['/bin/sh','/setup.sh']
+    healthcheck:
+      test: ['CMD-SHELL', 'mosquitto_pub -h 127.0.0.1 -u simulator -P "$${IOT_SIM_PASSWORD}" -t "communeos/$${IOT_TENANT}/health" -m ready -q 1']
+      interval: 5s
+      timeout: 4s
+      retries: 20
+  iot-worker:
+    networks: [default, iot-archive-internal]
+    build: ./modules/quan-ly-thiet-bi/runtime
+    restart: unless-stopped
+    depends_on:
+      iot-db-setup:
+        condition: service_completed_successfully
+      mqtt:
+        condition: service_healthy
+    environment:
+      IOT_TENANT: ${IOT_TENANT:-quan-ly-thiet-bi-thu}
+      POSTGRES_DB: ${POSTGRES_DB}
+      IOT_DB_PASSWORD: ${IOT_DB_PASSWORD:-}
+      IOT_INGEST_PASSWORD: ${IOT_INGEST_PASSWORD:-}
+      IOT_WORKFLOW_USER: ${IOT_WORKFLOW_USER:-}
+      IOT_WORKFLOW_PASSWORD: ${IOT_WORKFLOW_PASSWORD:-}
+      IOT_HOT_DAYS: ${IOT_HOT_DAYS:-7}
+      IOT_ARCHIVE_BATCH: ${IOT_ARCHIVE_BATCH:-1000}
+      S3_ACCESS_KEY: ${IOT_ARCHIVE_ACCESS_KEY:-}
+      S3_SECRET_KEY: ${IOT_ARCHIVE_SECRET_KEY:-}
+    healthcheck:
+      test: ['CMD','python','-c','import urllib.request; s=urllib.request.urlopen("http://127.0.0.1:9108/metrics",timeout=3).read(); assert b"communeos_iot_mqtt_connected 1.0" in s']
+      interval: 5s
+      timeout: 4s
+      retries: 20
+  iot-simulator:
+    build: ./modules/quan-ly-thiet-bi/runtime
+    restart: unless-stopped
+    command: ['python','simulator.py','normal']
+    depends_on:
+      mqtt:
+        condition: service_healthy
+      iot-worker:
+        condition: service_healthy
+    environment:
+      IOT_TENANT: ${IOT_TENANT:-quan-ly-thiet-bi-thu}
+      IOT_SIM_PASSWORD: ${IOT_SIM_PASSWORD:-}
+      POSTGRES_DB: ${POSTGRES_DB}
+      IOT_SIM_DB_PASSWORD: ${IOT_SIM_DB_PASSWORD:-}
+  iot-cold-storage:
+    networks: [iot-archive-internal]
+    image: chrislusf/seaweedfs:4.53
+    restart: unless-stopped
+    command: server -dir=/data -s3
+    environment:
+      AWS_ACCESS_KEY_ID: ${IOT_ARCHIVE_ACCESS_KEY:-}
+      AWS_SECRET_ACCESS_KEY: ${IOT_ARCHIVE_SECRET_KEY:-}
+    volumes:
+      - iot-cold-data:/data
+    healthcheck:
+      test: ['CMD-SHELL', 'curl -fsS -o /dev/null http://127.0.0.1:8333/healthz']
+      interval: 10s
+      timeout: 5s
+      retries: 30
+networks:
+  iot-archive-internal:
+    internal: true
+volumes:
+  iot-cold-data:
+    labels: {communeos.backup.required: "true"}
+  mqtt-data:
+    labels: {communeos.backup.required: "true"}

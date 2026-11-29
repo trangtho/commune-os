@@ -17,12 +17,14 @@ export default defineNuxtConfig({
     // Chỉ dùng phía máy chủ Nuxt (server/api/dang-nhap.post.ts).
     keycloakUrl: process.env.KEYCLOAK_URL || "http://localhost:8080",
     gatewayUrl,
+    monitoringUrl: "",
     sessionSecret: process.env.SESSION_SECRET || "",
     public: {
       // Địa chỉ trình duyệt mở được: màn hình cán bộ xã và trang quản trị Keycloak.
       // Ghi đè lúc chạy bằng NUXT_PUBLIC_COMMUNE_URL, NUXT_PUBLIC_KEYCLOAK_PUBLIC_URL (docker-compose.yml). communeUrl để
       // trống thì trang tự suy ra từ địa chỉ đang mở (useCommuneUrl).
       communeUrl: "",
+      grafanaUrl: "",
       keycloakPublicUrl: "http://localhost:8080",
     },
   },

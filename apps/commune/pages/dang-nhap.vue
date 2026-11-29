@@ -4,7 +4,7 @@
 import { LogIn, LockKeyhole, ShieldCheck, House } from "lucide-vue-next";
 definePageMeta({ layout: "blank" });
 const route = useRoute();
-const demoMode = useRuntimeConfig().public.demoMode;
+const demoMode = String(useRuntimeConfig().public.demoMode) === "true";
 const username = ref("");
 const password = ref("");
 const loading = ref(false);
@@ -85,17 +85,22 @@ async function login() {
           /></span>
           <h2 class="text-2xl font-black">Đăng nhập Cán bộ</h2>
           <p class="mt-1 text-sm text-muted">
-            Môi trường trình diễn với tài khoản mẫu
+            {{ demoMode ? "Môi trường trình diễn với tài khoản mẫu" : "Đăng nhập bằng tài khoản được cấp" }}
           </p>
         </div>
         <div
           v-if="demoMode"
-          class="rounded-lg border border-brand-200 bg-brand-50 p-3 text-sm text-brand-800"
+          class="rounded-lg border border-blue-200 bg-blue-50 p-3 text-sm text-brand-800"
         >
-          <b>Tài khoản demo (sau khi chạy <code>make demo</code>)</b>
+          <b>Thông tin đăng nhập demo</b>
+          <p class="mt-2 font-semibold">Nghiệp vụ xã (sau <code>make demo</code>)</p>
           <p>Cán bộ xử lý: <code>canbo.xa-a / canbo.xa-b</code></p>
           <p>Lãnh đạo xã: <code>lanhdao.xa-a / lanhdao.xa-b</code></p>
-          <p>Mật khẩu: <code>Demo@2026!</code></p>
+          <p class="mt-2 border-t border-blue-200 pt-2 font-semibold">Quản lý thiết bị IT/OT</p>
+          <p>Cán bộ: <code class="break-all">nhanvien.quan-ly-thiet-bi-thu</code></p>
+          <p>Lãnh đạo: <code class="break-all">lanhdao.quan-ly-thiet-bi-thu</code></p>
+          <p class="mt-1 text-xs">Sau khi chạy <code>make iot-portal-demo</code>.</p>
+          <p class="mt-2">Mật khẩu demo mặc định: <code>Demo@2026!</code></p>
           <p class="mt-1 text-xs">Không sử dụng dữ liệu cá nhân thật. Tài khoản thật do quản trị hệ thống và lãnh đạo xã cấp.</p>
         </div>
         <div>

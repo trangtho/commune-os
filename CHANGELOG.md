@@ -11,6 +11,18 @@ Mọi thay đổi đáng chú ý của dự án được ghi tại đây.
 
 ## [Chưa phát hành]
 
+### Thêm (Monitoring, IT/OT mô phỏng và dữ liệu lạnh)
+
+- Overlay Prometheus/Grafana với dashboard provision, PostgreSQL exporter riêng và health probe; mục Giám sát hệ thống trên Admin Portal.
+- Gói `quan-ly-thiet-bi` sinh bằng SDK: MQTT, cảm biến mô phỏng, trạng thái số, chống trùng, cảnh báo vào Workflow và sổ ghi nhận; trang cán bộ theo đơn vị.
+- Worker chuyển tự động telemetry lịch sử sang Parquet trên SeaweedFS, xác minh dữ liệu và SHA-256 trước khi cập nhật catalog và xóa bản nóng; truy vấn DuckDB có giới hạn.
+- Lệnh `make extensions-configure`, `monitoring-up`, `iot-up`, `iot-sql-test`, `iot-smoke`, `iot-history`; không bắt buộc các overlay khi chạy Core Only.
+- Chuẩn hóa tích hợp theo main: giữ gói IT/OT độc lập, BFF Kênh cán bộ kiểm tra cả hai gói, bổ sung đặc tả API và lệnh demo/kiểm thử giao diện riêng.
+- V3: BPMN nhiều bước của module, hàng đợi khởi tạo sự cố, trạng thái thiết bị thống nhất, scenario/stress có seed, archive theo ngày UTC, đọc lịch sử tuần tự có giới hạn, cảnh báo và health probes có freshness, CI incident smoke.
+- V2: registry thiết bị và điều khiển web, threshold/cooldown/heartbeat, Warm aggregates, job archive có retry/commit kiểm soát, kho lạnh riêng, phân tích lạnh bất đồng bộ, Alertmanager và CI tích hợp.
+- Chi tiết, giới hạn demo và tiêu chí nghiệm thu: [docs/MONITORING_ITOT_COLD.md](docs/MONITORING_ITOT_COLD.md).
+
+
 ### Thêm (Trung tâm điều hành, không gian Dữ liệu số [D], 2026-11-28)
 
 - Lõi tính số liệu điều hành cho mọi gói (`core/db/init/12-dieu-hanh.sql`, `POST /rest/rpc/ops_summary`): đối tượng mới

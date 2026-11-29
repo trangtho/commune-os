@@ -6,6 +6,9 @@ SPDX-License-Identifier: Apache-2.0
 definePageMeta({ layout: false });
 
 const { login } = useAuth();
+const { data: demoHint } = await useFetch<{ username: string; password: string } | null>(
+  "/api/demo-login", { server: false, cache: "no-store" },
+);
 const username = ref("");
 const password = ref("");
 // Mã xác thực 6 số từ ứng dụng (FreeOTP, Google Authenticator) khi tài khoản đã bật xác thực hai lớp.
@@ -30,6 +33,13 @@ async function submit() {
     >
       <p class="text-lg font-bold">CommuneOS</p>
       <h1 class="mt-1 text-slate-600">Đăng nhập quản trị hệ thống</h1>
+
+      <div v-if="demoHint" class="mt-4 rounded-lg border border-blue-200 bg-blue-50 p-3 text-sm text-brand-800">
+        <b>Thông tin đăng nhập demo</b>
+        <p>Tên đăng nhập: <code class="break-all">{{ demoHint.username }}</code></p>
+        <p>Mật khẩu: <code class="break-all">{{ demoHint.password }}</code></p>
+        <p class="mt-1 text-xs">Chỉ dùng tài khoản thử nghiệm trên máy phát triển. Không sử dụng dữ liệu thật.</p>
+      </div>
 
       <label for="username" class="mt-5 block text-sm font-medium"
         >Tên đăng nhập</label

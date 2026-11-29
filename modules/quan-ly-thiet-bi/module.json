@@ -1,0 +1,50 @@
+{
+  "name": "quan-ly-thiet-bi",
+  "title": "Giám sát hạ tầng thông minh mô phỏng",
+  "version": "0.3.0",
+  "db": [
+    "db/01-quan-ly-thiet-bi.sql",
+    "db/02-telemetry.sql",
+    "db/03-lifecycle.sql"
+  ],
+  "knowledge": [
+    {
+      "file": "kb/huong-dan.md",
+      "audience": "staff"
+    }
+  ],
+  "attachments": [
+    {
+      "resource": "quan-ly-thiet-bi",
+      "view": "quan_ly_thiet_bi_items",
+      "label": "Giám sát hạ tầng thông minh mô phỏng",
+      "uploadStatuses": [
+        "submitted"
+      ]
+    }
+  ],
+  "workflows": [
+    {
+      "name": "quan-ly-thiet-bi",
+      "label": "Giám sát hạ tầng thông minh mô phỏng",
+      "processKey": "quan-ly-thiet-bi-duyet",
+      "view": "quan_ly_thiet_bi_items",
+      "statusRpc": "quan_ly_thiet_bi_item_status",
+      "idParam": "item_id",
+      "final": [
+        "approved",
+        "rejected"
+      ],
+      "variables": {
+        "tenant": "tenant_code"
+      }
+    }
+  ],
+  "stats": [
+    {
+      "rpc": "iot_stats_by_kind",
+      "title": "Thiết bị mô phỏng theo loại (hiện tại)",
+      "unit": "thiết bị"
+    }
+  ]
+}

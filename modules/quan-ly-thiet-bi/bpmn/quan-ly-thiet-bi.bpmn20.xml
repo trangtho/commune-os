@@ -1,0 +1,30 @@
+<!-- SPDX-FileCopyrightText: 2026 CommuneOS Contributors
+SPDX-License-Identifier: Apache-2.0 -->
+<definitions xmlns="http://www.omg.org/spec/BPMN/20100524/MODEL" xmlns:flowable="http://flowable.org/bpmn" targetNamespace="https://github.com/trangtho/commune-os">
+<process id="quan-ly-thiet-bi-duyet" name="Xử lý sự cố hạ tầng mô phỏng" isExecutable="true">
+<startEvent id="detected" name="Phát hiện sự cố"/>
+<sequenceFlow id="start" sourceRef="detected" targetRef="submitted"/>
+<userTask id="submitted" name="Cán bộ tiếp nhận" flowable:candidateGroups="officer"/>
+<sequenceFlow id="s1" sourceRef="submitted" targetRef="g1"/>
+<exclusiveGateway id="g1"/>
+<sequenceFlow id="cancel1" sourceRef="g1" targetRef="rejected"><conditionExpression>${action == 'rejected'}</conditionExpression></sequenceFlow>
+<sequenceFlow id="f1" sourceRef="g1" targetRef="acknowledged"><conditionExpression>${action == 'acknowledged'}</conditionExpression></sequenceFlow>
+<userTask id="acknowledged" name="Lãnh đạo phân công" flowable:candidateGroups="leader"/>
+<sequenceFlow id="s2" sourceRef="acknowledged" targetRef="g2"/>
+<exclusiveGateway id="g2"/>
+<sequenceFlow id="cancel2" sourceRef="g2" targetRef="rejected"><conditionExpression>${action == 'rejected'}</conditionExpression></sequenceFlow>
+<sequenceFlow id="f2" sourceRef="g2" targetRef="assigned"><conditionExpression>${action == 'assigned'}</conditionExpression></sequenceFlow>
+<userTask id="assigned" name="Cán bộ khắc phục" flowable:candidateGroups="officer"/>
+<sequenceFlow id="s3" sourceRef="assigned" targetRef="g3"/>
+<exclusiveGateway id="g3"/>
+<sequenceFlow id="cancel3" sourceRef="g3" targetRef="rejected"><conditionExpression>${action == 'rejected'}</conditionExpression></sequenceFlow>
+<sequenceFlow id="f3" sourceRef="g3" targetRef="resolved"><conditionExpression>${action == 'resolved'}</conditionExpression></sequenceFlow>
+<userTask id="resolved" name="Lãnh đạo xác minh" flowable:candidateGroups="leader"/>
+<sequenceFlow id="s4" sourceRef="resolved" targetRef="g4"/>
+<exclusiveGateway id="g4"/>
+<sequenceFlow id="f4" sourceRef="g4" targetRef="approved"><conditionExpression>${action == 'approved'}</conditionExpression></sequenceFlow>
+<sequenceFlow id="f5" sourceRef="g4" targetRef="rejected"><conditionExpression>${action == 'rejected'}</conditionExpression></sequenceFlow>
+<endEvent id="approved" name="Hoàn tất"/>
+<endEvent id="rejected" name="Không xác nhận"/>
+</process>
+</definitions>

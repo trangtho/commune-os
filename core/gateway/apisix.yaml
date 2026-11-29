@@ -1,6 +1,11 @@
 # SPDX-FileCopyrightText: 2026 CommuneOS Contributors
 # SPDX-License-Identifier: Apache-2.0
 
+global_rules:
+  - id: 1
+    plugins:
+      prometheus: {}
+
 routes:
   - id: ping
     uri: /api/ping

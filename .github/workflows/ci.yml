@@ -13,6 +13,74 @@ permissions:
   contents: read
 
 jobs:
+  extensions-unit:
+    name: Monitoring / IT-OT — kiểm thử đơn vị
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - run: make iot-test
+      - run: make test-extensions-architecture
+      - run: node core/sdk/module-sdk.mjs validate
+      - run: python3 -m py_compile modules/quan-ly-thiet-bi/runtime/*.py core/monitoring/configure.py
+      - run: sh -n modules/quan-ly-thiet-bi/runtime/mqtt.sh modules/quan-ly-thiet-bi/runtime/smoke.sh
+
+  extensions-integration:
+    name: Monitoring / IT-OT / Cold Data — ${{ matrix.modules }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    strategy:
+      fail-fast: false
+      matrix:
+        modules: ['quan-ly-thiet-bi', 'xa,quan-ly-thiet-bi']
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - name: Configure isolated demo project
+        run: |
+          make secrets > /dev/null
+          sed -i 's/^COMMUNEOS_MODULES=.*/COMMUNEOS_MODULES=${{ matrix.modules }}/' .env
+          sed -i 's/^PORTAL_ALLOW_LOCAL_HTTP=.*/PORTAL_ALLOW_LOCAL_HTTP=true/' .env
+          make extensions-configure
+          printf '\nIOT_WORKFLOW_USER=nhanvien.quan-ly-thiet-bi-thu\nIOT_WORKFLOW_PASSWORD=Demo@2026!\n' >> .env
+          docker compose -f docker-compose.yml -f modules/quan-ly-thiet-bi/docker-compose.yml config -q
+          make monitoring-test
+      - name: Build core and three portals from source
+        run: |
+          docker compose up -d --build db db-setup identity identity-setup rest-keys rest gateway api-docs workflow-engine orchestrator storage files accounts citizen commune admin
+          sh core/tests/wait-ready.sh 900
+      - name: SDK workflow, SQL isolation and monitoring
+        run: |
+          if [ '${{ matrix.modules }}' = 'xa,quan-ly-thiet-bi' ]; then
+            make iot-portal-demo
+          else
+            make iot-sdk-test
+          fi
+          make iot-sql-test
+          make monitoring-up
+          make iot-up
+          make iot-smoke
+          sh modules/quan-ly-thiet-bi/runtime/incident-smoke.sh
+          make iot-history
+          make iot-verify-archives
+          sh modules/quan-ly-thiet-bi/runtime/failure-smoke.sh
+          sh core/monitoring/smoke.sh
+      - name: Kiểm thử tích hợp Kênh cán bộ xã (chỉ khi cài gói xã)
+        if: matrix.modules == 'xa,quan-ly-thiet-bi'
+        run: make iot-portal-smoke
+      - name: Print extension logs on failure
+        if: failure()
+        run: |
+          docker compose -f docker-compose.yml -f modules/quan-ly-thiet-bi/docker-compose.yml -f core/monitoring/docker-compose.yml ps -a || true
+          docker compose -f docker-compose.yml -f modules/quan-ly-thiet-bi/docker-compose.yml -f core/monitoring/docker-compose.yml logs --no-color --tail=80 iot-db-setup iot-worker iot-simulator mqtt iot-cold-storage prometheus grafana postgres-exporter monitor-db-setup || true
+
   giay-phep:
     name: Giấy phép (REUSE)
     runs-on: ubuntu-latest

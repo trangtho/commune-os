@@ -13,6 +13,11 @@ dữ liệu cách ly theo đơn vị, quy trình BPMN, lưu trữ tệp, sổ gh
   dân, thủ tục, hồ sơ, cán bộ xử lý, cùng ba ứng dụng `apps/citizen`, `apps/commune`, `apps/admin`.
 - **Gói doanh nghiệp** ([modules/doanh-nghiep](../modules/doanh-nghiep/README.md)): "Công ty A" duyệt đơn nghỉ
   phép trên cùng lõi, không sửa mã của lõi. Chạy `make example-enterprise`.
+- **Gói giám sát thiết bị mô phỏng** ([modules/quan-ly-thiet-bi](../modules/quan-ly-thiet-bi/README.md)): MQTT,
+  trạng thái số, cảnh báo vào quy trình của lõi, lịch sử nóng/ấm/lạnh. Gói chạy độc lập qua API (`make iot-sdk-test`);
+  để dùng trang `/thiet-bi` trong ứng dụng của gói xã, đơn vị phải bật cả `xa` và `quan-ly-thiet-bi`
+  (`make iot-portal-demo`). Không đổi điều kiện đăng nhập Kênh cán bộ xã. Monitoring là tiện ích vận hành tùy chọn,
+  không phải gói nghiệp vụ. Xem [hướng dẫn](MONITORING_ITOT_COLD.md).
 
 Lõi cài và chạy được khi không có gói nghiệp vụ nào (`COMMUNEOS_MODULES=` rỗng); gói nào được nạp do biến
 `COMMUNEOS_MODULES` quyết định, thêm gói vào lõi đang chạy chỉ cần sửa biến rồi `make up`. Mỗi đơn vị chỉ dùng

@@ -473,7 +473,7 @@ services:
       PGUSER: communeos_app
       PGPASSWORD: ${POSTGRES_APP_PASSWORD}
       SESSION_SECRET: ${SESSION_SECRET}
-      DEMO_MODE: ${DEMO_MODE:-true}
+      NUXT_PUBLIC_DEMO_MODE: ${DEMO_MODE:-true}
       STORAGE_DIR: /app/storage
       # Nuxt runtimeConfig: ghi đè giá trị mặc định lúc chạy container.
       # Chuyển từ docker-compose.override.yml vào cấu hình chính.
@@ -567,6 +567,7 @@ services:
       NUXT_SESSION_SECRET: ${SESSION_SECRET}
       PORTAL_ALLOW_LOCAL_HTTP: ${PORTAL_ALLOW_LOCAL_HTTP:-false}
       PORTAL_PUBLIC_ORIGIN: ${COMMUNE_PORTAL_PUBLIC_ORIGIN:-}
+      NUXT_PUBLIC_DEMO_MODE: ${DEMO_MODE:-true}
       NUXT_KEYCLOAK_URL: http://identity:8080
       NUXT_GATEWAY_URL: http://gateway:9080
     ports:
@@ -598,6 +599,14 @@ services:
       NUXT_SESSION_SECRET: ${SESSION_SECRET}
       PORTAL_ALLOW_LOCAL_HTTP: ${PORTAL_ALLOW_LOCAL_HTTP:-false}
       PORTAL_PUBLIC_ORIGIN: ${ADMIN_PORTAL_PUBLIC_ORIGIN:-}
+      # Thông tin hiển thị demo riêng, KHÔNG lấy tự động mật khẩu quản trị của lõi.
+      DEMO_MODE: ${DEMO_MODE:-true}
+      ADMIN_DEMO_HINT_ENABLED: ${ADMIN_DEMO_HINT_ENABLED:-false}
+      ADMIN_DEMO_HINT_USERNAME: ${ADMIN_DEMO_HINT_USERNAME:-}
+      ADMIN_DEMO_HINT_PASSWORD: ${ADMIN_DEMO_HINT_PASSWORD:-}
+      PORTAL_BIND_ADDRESS: ${PORTAL_BIND_ADDRESS:-127.0.0.1}
+      COMMUNEOS_DOMAIN: ${COMMUNEOS_DOMAIN:-localhost}
+      COMPOSE_PROFILES: ${COMPOSE_PROFILES:-}
       # Liên kết trên trang chi tiết đơn vị. COMMUNE_PUBLIC_URL để trống thì trang tự suy ra từ địa chỉ đang mở.
       NUXT_PUBLIC_KEYCLOAK_PUBLIC_URL: ${KEYCLOAK_PUBLIC_URL:-http://${COMMUNEOS_DOMAIN:-localhost}:8080}
       NUXT_PUBLIC_COMMUNE_URL: ${COMMUNE_PUBLIC_URL:-}

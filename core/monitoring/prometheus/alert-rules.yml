@@ -1,0 +1,43 @@
+# SPDX-FileCopyrightText: 2026 CommuneOS Contributors
+# SPDX-License-Identifier: Apache-2.0
+groups:
+  - name: communeos
+    rules:
+      - alert: CoreServiceUnavailable
+        expr: probe_success{job="core-probe"} == 0
+        for: 30s
+        labels: {severity: critical}
+        annotations: {summary: 'Core health probe failed: {{ $labels.instance }}'}
+      - alert: MetricsTargetUnavailable
+        expr: up{job=~"apisix|keycloak|postgres"} == 0
+        for: 1m
+        labels: {severity: warning}
+        annotations: {summary: 'Metrics scrape failed: {{ $labels.job }}'}
+      - alert: IoTArchiveErrors
+        expr: increase(communeos_archive_jobs_total{result="error"}[5m]) > 0
+        labels: {severity: warning}
+        annotations: {summary: 'IoT archive worker reported failures'}
+      - alert: CoreProbeMissing
+        expr: absent(up{job="core-probe"}) or up{job="core-probe"} == 0
+        for: 1m
+        labels: {severity: critical}
+        annotations: {summary: 'Core probe collection unavailable'}
+      - alert: DatabaseExporterCannotConnect
+        expr: pg_up == 0
+        for: 1m
+        labels: {severity: critical}
+        annotations: {summary: 'PostgreSQL exporter cannot connect'}
+      - alert: IoTMqttDisconnected
+        expr: communeos_iot_mqtt_connected == 0
+        for: 1m
+        labels: {severity: warning}
+        annotations: {summary: 'IoT worker not subscribed to MQTT'}
+      - alert: GatewayErrorRatioHigh
+        expr: (sum(rate(apisix_http_status{code=~"5.."}[5m])) / clamp_min(sum(rate(apisix_http_status[5m])), 0.001)) > 0.05 and sum(rate(apisix_http_status[5m])) > 0.1
+        for: 2m
+        labels: {severity: warning}
+        annotations: {summary: 'Gateway 5xx ratio exceeds demo threshold'}
+      - alert: IoTIngestErrors
+        expr: increase(communeos_iot_events_total{result="error"}[5m]) > 0
+        labels: {severity: warning}
+        annotations: {summary: 'IoT ingestion failed; inspect retry metrics'}

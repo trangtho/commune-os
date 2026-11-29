@@ -1,0 +1,45 @@
+<!-- SPDX-FileCopyrightText: 2026 CommuneOS Contributors -->
+<!-- SPDX-License-Identifier: Apache-2.0 -->
+<script setup lang="ts">
+import { Activity, ExternalLink, RefreshCw } from 'lucide-vue-next'
+const config=useRuntimeConfig()
+const grafana=computed(()=>{
+  try { const u=new URL(config.public.grafanaUrl); return ['http:','https:'].includes(u.protocol) && !u.username && !u.password ? u.href : '' } catch { return '' }
+})
+const {data,refresh,pending,error}=useFetch<{enabled:boolean;state?:string;values:Record<string,number|null>;services?:{name:string;state:string}[];alerts?:{name:string;severity:string;job:string}[]|null;checkedAt?:string}>('/api/giam-sat')
+const fmt=(key:string)=>{const v=data.value?.values?.[key];return v==null?'—':v.toLocaleString('vi-VN',{maximumFractionDigits:2})}
+let timer:ReturnType<typeof setInterval>|undefined
+onMounted(()=>{timer=setInterval(()=>{void refresh()},15000)})
+onBeforeUnmount(()=>{if(timer)clearInterval(timer)})
+</script>
+<template>
+  <section class="space-y-5">
+    <header class="flex flex-wrap items-center justify-between gap-3">
+      <div><h1 class="text-2xl font-bold text-brand-800">Giám sát hệ thống</h1><p class="mt-1 text-sm text-slate-600">Chỉ số vận hành thực tế từ Prometheus; phân tích chuyên sâu bằng Grafana.</p></div>
+      <button class="rounded-lg border px-3 py-2 text-sm font-semibold" :disabled="pending" @click="refresh()"><RefreshCw class="inline h-4 w-4"/> Làm mới</button>
+    </header>
+    <p v-if="error" role="alert" class="rounded-lg bg-red-50 p-3 text-sm text-red-700">Không tải được dữ liệu giám sát.</p>
+    <p v-else-if="data && !data.enabled" class="rounded-lg bg-amber-50 p-3 text-sm text-amber-800">Monitoring chưa được bật. Xem tài liệu hoặc chạy make monitoring-up.</p>
+    <p v-if="data?.enabled && data.state!=='available'" class="rounded-lg bg-amber-50 p-3 text-sm text-amber-800">Dữ liệu giám sát thiếu hoặc chưa sẵn sàng ({{data.state}}). Không thể kết luận dịch vụ đang khỏe.</p>
+    <div class="grid gap-3 sm:grid-cols-2 xl:grid-cols-3">
+      <div v-for="item in [{label:'Dịch vụ lõi phản hồi',value:fmt('up')+' / '+fmt('total')},{label:'Request / giây',value:fmt('requests')},{label:'API p95 (ms)',value:fmt('latency')},{label:'Telemetry nóng',value:fmt('hot')},{label:'Telemetry lạnh',value:fmt('cold')},{label:'CPU Linux host/VM (%)',value:fmt('cpu')},{label:'RAM Linux host/VM (%)',value:fmt('ram')},{label:'Cảnh báo đang hoạt động',value:fmt('alerts')}]" :key="item.label" class="rounded-xl border bg-white p-4">
+        <p class="text-sm text-slate-600">{{item.label}}</p><p class="mt-2 text-2xl font-bold text-brand-800">{{item.value}}</p>
+      </div>
+    </div>
+    <div v-if="data?.enabled" class="rounded-xl border bg-white p-4 space-y-2">
+      <h2 class="font-bold">Trạng thái từng dịch vụ lõi</h2>
+      <div v-for="svc in data.services||[]" :key="svc.name" class="flex justify-between border-b py-2 text-sm"><span>{{svc.name}}</span><b :class="svc.state==='healthy'?'text-green-700':svc.state==='unhealthy'?'text-red-700':'text-slate-500'">{{svc.state==='healthy'?'Hoạt động':svc.state==='unhealthy'?'Không phản hồi':'Chưa xác định'}}</b></div>
+      <p class="text-xs text-slate-500">Kiểm tra lúc {{data.checkedAt ? new Date(data.checkedAt).toLocaleString('vi-VN') : '—'}}. Mẫu health probe quá 60 giây được xem là chưa xác định.</p>
+      <h2 class="font-bold pt-2">Cảnh báo đang hoạt động</h2>
+      <p v-if="data.alerts==null" class="text-sm text-slate-500">Không lấy được cảnh báo.</p><p v-else-if="!data.alerts.length" class="text-sm">Không có cảnh báo firing tại lần truy vấn này.</p>
+      <div v-for="(a,i) in data.alerts||[]" :key="i" class="flex flex-wrap justify-between gap-2 text-sm"><span>{{a.name}} {{a.job}}</span><b>{{a.severity}}</b></div>
+    </div>
+    <div class="rounded-xl border bg-white p-5 space-y-3">
+      <h2 class="font-bold text-lg"><Activity class="inline h-5 w-5"/> Grafana Dashboard</h2>
+      <p class="text-sm text-slate-600">Giám sát hạ tầng, Gateway, PostgreSQL, IT/OT và dữ liệu lạnh. Grafana sử dụng đăng nhập quản trị riêng; không chuyển token CommuneOS.</p>
+      <a v-if="grafana && data?.enabled" :href="grafana" target="_blank" rel="noopener noreferrer" class="inline-flex gap-2 items-center rounded-lg bg-brand-700 px-4 py-2 font-semibold text-white">Mở Grafana Dashboard <ExternalLink class="h-4 w-4"/></a>
+      <p v-else class="text-sm text-slate-500">Chưa cấu hình đường dẫn Grafana.</p>
+    </div>
+    <p class="text-xs text-slate-500">Dấu —: chưa có mẫu metrics hoặc dịch vụ không truy cập được. Tự làm mới mỗi 15 giây.</p>
+  </section>
+</template>

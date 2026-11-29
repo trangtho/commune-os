@@ -16,6 +16,23 @@ echo "Kiểm tra mã băm của bản sao lưu..."
 (cd "$SRC" && sha256sum -c --quiet SHA256SUMS) || { echo "Bản sao lưu bị hỏng hoặc bị sửa, dừng lại."; exit 1; }
 sed 's/^/  /' "$SRC/MANIFEST.txt"
 
+# Before any destructive operation, require the same explicit extension volume contract.
+EXTRA_BACKUP_VOLUMES=${EXTRA_BACKUP_VOLUMES:-}
+EXPECTED=$(sed -n 's/^Extra volumes: //p' "$SRC/MANIFEST.txt")
+[ "$EXPECTED" = "$EXTRA_BACKUP_VOLUMES" ] || { echo 'Backup extension volume contract differs; refusing restore.' >&2; exit 1; }
+PROJECT=$($COMPOSE config --format json | python3 -c 'import json,sys; print(json.load(sys.stdin)["name"])')
+REQUIRED=$(docker volume ls -q --filter "label=com.docker.compose.project=$PROJECT" --filter label=communeos.backup.required=true)
+if [ -n "$REQUIRED" ] && [ -z "$EXTRA_BACKUP_VOLUMES" ]; then echo 'Optional storage detected: use the extension restore target.' >&2; exit 1; fi
+for entry in $EXTRA_BACKUP_VOLUMES; do
+  svc=${entry%%:*}; rest=${entry#*:}; mount=${rest%%:*}; filename=${rest#*:}
+  case "$filename" in */*|*..*|'') exit 1;; esac
+  [ -f "$SRC/$filename" ] || { echo "Missing $filename" >&2; exit 1; }
+  id=$($COMPOSE ps -aq "$svc")
+  [ -n "$id" ] || { echo "Missing $svc; initialize the same installation first" >&2; exit 1; }
+  vol=$(docker inspect -f "{{range .Mounts}}{{if eq .Destination \"$mount\"}}{{.Name}}{{end}}{{end}}" "$id")
+  [ -n "$vol" ] || { echo "Missing volume $svc:$mount" >&2; exit 1; }
+done
+
 if [ "${CONFIRM:-}" != "co" ]; then
   printf 'Khôi phục sẽ GHI ĐÈ toàn bộ dữ liệu hiện tại. Gõ "co" để tiếp tục: '
   read -r answer
@@ -51,6 +68,10 @@ restore_volume() { # restore_volume <dịch vụ> <thư mục trong container> <
   echo "  Đã khôi phục volume $vol"
 }
 restore_volume storage /data storage-data.tgz
+for entry in $EXTRA_BACKUP_VOLUMES; do
+  svc=${entry%%:*}; rest=${entry#*:}; mount=${rest%%:*}; filename=${rest#*:}
+  restore_volume "$svc" "$mount" "$filename"
+done
 # Thư mục tệp riêng của ứng dụng (<dịch vụ>-app-storage.tgz); bản sao lưu cũ dùng tên citizen-uploads.tgz.
 for f in "$SRC"/*-app-storage.tgz; do
   [ -e "$f" ] || continue
