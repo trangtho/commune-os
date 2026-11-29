@@ -2,7 +2,7 @@
 // SPDX-License-Identifier: Apache-2.0
 import { test } from 'node:test'
 import assert from 'node:assert/strict'
-import { existsSync, readFileSync, mkdtempSync, writeFileSync, rmSync, statSync } from 'node:fs'
+import { existsSync, readFileSync, mkdtempSync, writeFileSync, rmSync, statSync, mkdirSync, copyFileSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { fileURLToPath } from 'node:url'
@@ -147,6 +147,44 @@ test('check-env chỉ chặn bí mật theo profile đang dùng, cả trên loca
   const result = spawnSync('sh', [join(root, 'core/ops/check-env.sh'), file], { env, encoding: 'utf8' })
   assert.equal(result.status, 1)
   assert.match(result.stdout, /GRAFANA_ADMIN_PASSWORD/)
+}))
+
+test('make check-env bỏ qua biến escape của container, giữ kiểm tra biến Compose bắt buộc', t => withTemp(t, dir => {
+  // Dùng đúng Makefile và tệp Compose như CI, không chỉ gọi check-env.sh.
+  for (const file of ['Makefile', 'docker-compose.yml', '.env.example',
+    'core/ops/check-env.sh', 'core/ops/secrets.sh', 'core/identity/check-admin-env.sh']) {
+    const dest = join(dir, file)
+    mkdirSync(join(dest, '..'), { recursive: true })
+    copyFileSync(join(root, file), dest)
+  }
+  writeFileSync(join(dir, 'docker'), '#!/bin/sh\nexit 0\n', { mode: 0o700 })
+  const env = { ...shellEnv, PATH: `${dir}:${process.env.PATH}`, COMPOSE: 'docker compose' }
+  delete env.COMPOSE_PROFILES
+  delete env.COMMUNEOS_MODULES
+  const make = (...args) => spawnSync('make', args, { cwd: dir, env, encoding: 'utf8' })
+  const file = join(dir, '.env')
+  writeFileSync(file, read('.env.example').replace(/^#COMPOSE_PROFILES=https$/m, 'COMPOSE_PROFILES=https')
+    .replace(/^COMMUNEOS_MODULES=.*$/m, 'COMMUNEOS_MODULES='))
+  assert.equal(make('secrets').status, 0)
+  const configured = readFileSync(file, 'utf8')
+  assert.doesNotMatch(configured, /^IOT_TENANT=/m)
+  const coreOnly = make('check-env')
+  assert.equal(coreOnly.status, 0, coreOnly.stdout + coreOnly.stderr)
+
+  // Không cần IOT_TENANT khi bật iot: Compose có giá trị mặc định.
+  const iot = configured.replace(/^COMMUNEOS_MODULES=.*$/m, 'COMMUNEOS_MODULES=quan-ly-thiet-bi')
+  writeFileSync(file, iot)
+  assert.equal(make('check-env', 'EXTRA_PROFILES=monitoring,iot').status, 0)
+  // Bí mật mở rộng vẫn bắt buộc khi bật profile.
+  writeFileSync(file, iot.replace(/^IOT_SIM_PASSWORD=.*$/m, 'IOT_SIM_PASSWORD='))
+  const missingIot = make('check-env', 'EXTRA_PROFILES=iot')
+  assert.equal(missingIot.status, 2)
+  assert.match(missingIot.stdout, /IOT_SIM_PASSWORD/)
+  // Biến nội suy thực sự của Compose vẫn bị chặn nếu thiếu.
+  writeFileSync(file, configured.replace(/^POSTGRES_DB=.*$/m, 'POSTGRES_DB='))
+  const missingCore = make('check-env')
+  assert.equal(missingCore.status, 2)
+  assert.match(missingCore.stdout, /POSTGRES_DB/)
 }))
 
 test('make secrets sinh đủ tám bí mật, không thay giá trị mạnh và giữ quyền tệp', t => withTemp(t, dir => {

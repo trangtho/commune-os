@@ -9,7 +9,8 @@ help: ## Liệt kê lệnh
 	@echo "Thiếu .env. Chạy cp .env.example .env và đổi các mật khẩu trước." && exit 1
 check-env: .env ## Kiểm tra .env có đủ biến bắt buộc (biến docker-compose.yml dùng mà không có giá trị mặc định)
 	@# .env tạo từ bản cũ có thể thiếu biến mới thêm; để trống thì dịch vụ vẫn chạy nhưng đăng nhập, gọi API lỗi khó hiểu.
-	@missing=""; for k in $$(grep -oE '[$$][{][A-Z_]+[}]' docker-compose.yml | tr -d '$$' | tr -d '{}' | sort -u); do \
+	@# Bỏ cặp dấu đô la escape trước khi tìm biến nội suy; shell trong container xử lý các biến đã escape.
+	@missing=""; for k in $$(sed 's/[$$][$$]/ /g' docker-compose.yml | grep -oE '[$$][{][A-Z_]+[}]' | tr -d '$$' | tr -d '{}' | sort -u); do \
 	  grep -qE "^$$k=.+" .env || missing="$$missing $$k"; done; \
 	if [ -n "$$missing" ]; then \
 	  echo "Tệp .env thiếu hoặc để trống các biến bắt buộc:$$missing"; \
