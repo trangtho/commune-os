@@ -3,6 +3,7 @@
 import { test } from 'node:test'
 import assert from 'node:assert/strict'
 import { existsSync, readFileSync } from 'node:fs'
+import { spawnSync } from 'node:child_process'
 const read = p => readFileSync(new URL('../../'+p, import.meta.url), 'utf8')
 const mod = 'modules/quan-ly-thiet-bi/'
 test('Gói IT/OT khai báo qua SDK, lõi không chứa nghiệp vụ riêng', () => {
@@ -55,4 +56,28 @@ test('Compose mở rộng đặt đúng phạm vi, giữ cấu hình lõi độc
   assert.match(read('Makefile'), /IOT = \$\(COMPOSE\) -f docker-compose\.yml -f modules\/quan-ly-thiet-bi\/docker-compose\.yml/)
   assert.match(read(monitoring), /\.\/core\/monitoring\/prometheus:/)
   assert.match(read(iot), /build: \.\/modules\/quan-ly-thiet-bi\/runtime/)
+})
+
+// Thực thi đúng đoạn chọn dịch vụ trong workflow với Compose giả lập,
+// không cần Docker, không khởi động container trong kiểm thử đơn vị.
+test('CI chọn portal theo gói xa, giữ healthcheck cho dịch vụ được dựng', () => {
+  const ci = read('.github/workflows/ci.yml')
+  const start = ci.indexOf('      - name: Dựng lõi và portal tương ứng với các gói đã cài\n')
+  assert.ok(start >= 0)
+  const end = ci.indexOf('      - name:', start + 1)
+  assert.ok(end > start)
+  const step = ci.slice(start, end)
+  assert.match(step, /INSTALLED_MODULES: \$\{\{ matrix\.modules \}\}/)
+  const script = step.split('        run: |\n')[1].split('\n').map(line => line.replace(/^          /, '')).join('\n')
+  const mock = `docker() { printf '%s\\n' "$@"; }
+sh() { printf '%s\\n' "$@"; }
+`
+  for (const [modules, portals] of [['quan-ly-thiet-bi', []], ['xa,quan-ly-thiet-bi', ['citizen', 'commune']]]) {
+    const result = spawnSync('sh', ['-ec', mock + script], { encoding: 'utf8', env: {...process.env, INSTALLED_MODULES: modules} })
+    assert.equal(result.status, 0, result.stderr)
+    const args = result.stdout.trim().split('\n')
+    assert.deepEqual(args, ['compose', 'up', '-d', '--build', 'db', 'db-setup', 'identity', 'identity-setup', 'rest-keys', 'rest', 'gateway', 'api-docs', 'workflow-engine', 'orchestrator', 'storage', 'files', 'accounts', 'admin', ...portals, 'core/tests/wait-ready.sh', '900'])
+  }
+  assert.match(ci, /if: matrix\.modules == 'quan-ly-thiet-bi'/)
+  assert.match(ci, /if: matrix\.modules == 'xa,quan-ly-thiet-bi'/)
 })

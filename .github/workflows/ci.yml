@@ -52,10 +52,28 @@ jobs:
           printf '\nIOT_WORKFLOW_USER=nhanvien.quan-ly-thiet-bi-thu\nIOT_WORKFLOW_PASSWORD=Demo@2026!\n' >> .env
           docker compose -f docker-compose.yml -f modules/quan-ly-thiet-bi/docker-compose.yml config -q
           make monitoring-test
-      - name: Build core and three portals from source
+      - name: Dựng lõi và portal tương ứng với các gói đã cài
+        env:
+          INSTALLED_MODULES: ${{ matrix.modules }}
         run: |
-          docker compose up -d --build db db-setup identity identity-setup rest-keys rest gateway api-docs workflow-engine orchestrator storage files accounts citizen commune admin
+          set -- db db-setup identity identity-setup rest-keys rest gateway api-docs workflow-engine orchestrator storage files accounts admin
+          # Kênh công dân và Kênh cán bộ xã cần procedure_catalog của gói xa.
+          # Không khởi động chúng ở nhánh kiểm thử IT/OT độc lập.
+          case ",$INSTALLED_MODULES," in
+            *,xa,*) set -- "$@" citizen commune ;;
+          esac
+          docker compose up -d --build "$@"
           sh core/tests/wait-ready.sh 900
+      - name: Kiểm tra IT/OT độc lập không cần gói xã hay portal xã
+        if: matrix.modules == 'quan-ly-thiet-bi'
+        run: |
+          curl -fsS http://localhost:3001/api/health
+          test "$(curl -sS -o /dev/null -w '%{http_code}' -X POST -H 'Content-Type: application/json' -d '{}' http://localhost:9080/public/rpc/procedure_catalog)" = 404
+          services=$(docker compose ps -a --services)
+          if printf '%s\n' "$services" | grep -Eq '^(citizen|commune)$'; then
+            echo 'Không được dựng portal xã khi chỉ cài IT/OT.'
+            exit 1
+          fi
       - name: SDK workflow, SQL isolation and monitoring
         run: |
           if [ '${{ matrix.modules }}' = 'xa,quan-ly-thiet-bi' ]; then
@@ -79,6 +97,7 @@ jobs:
         if: failure()
         run: |
           docker compose -f docker-compose.yml -f modules/quan-ly-thiet-bi/docker-compose.yml -f core/monitoring/docker-compose.yml ps -a || true
+          docker compose logs --no-color --tail=80 db-setup identity-setup rest-keys rest gateway accounts orchestrator citizen commune admin || true
           docker compose -f docker-compose.yml -f modules/quan-ly-thiet-bi/docker-compose.yml -f core/monitoring/docker-compose.yml logs --no-color --tail=80 iot-db-setup iot-worker iot-simulator mqtt iot-cold-storage prometheus grafana postgres-exporter monitor-db-setup || true
 
   giay-phep:

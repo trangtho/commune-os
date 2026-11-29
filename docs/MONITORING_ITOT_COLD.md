@@ -67,6 +67,13 @@ sh core/monitoring/smoke.sh
 
 Chỉ chạy script SDK/incident-smoke/failure-smoke trên tenant/môi trường demo; failure-smoke chủ động dừng kho lạnh. CI có job integration riêng cài module, build portal, kiểm thử SQL, SDK, MQTT/Parquet/DuckDB, lỗi kho lạnh, Grafana provision và không anonymous. CI đã được cấu hình, **chưa có kết quả chạy trên GitHub Actions**. Khi chạy, kiểm tra thêm: quyền DB worker không DELETE/INSERT trực tiếp; cán bộ không sửa config; tenant khác không truy vấn lịch sử; tài khoản archive không đọc được kho hồ sơ; thay đổi manual qua UI và nhận sự kiện MQTT; mất broker/reconnect, offline alert, duplicate/out-of-order; kiểm thử BPMN thật; core-only không cần overlay; đo benchmark thực; backup/restore trên bản thử.
 
+### Hai cấu hình kiểm thử tích hợp trong CI
+
+- `COMMUNEOS_MODULES=quan-ly-thiet-bi`: dựng lõi và Admin Portal, không dựng Kênh công dân/Kênh cán bộ xã; kiểm tra Admin healthy, RPC `procedure_catalog` trả 404, rồi chạy `make iot-sdk-test` và các kiểm thử runtime.
+- `COMMUNEOS_MODULES=xa,quan-ly-thiet-bi`: dựng cả ba portal, chạy `make iot-portal-demo` và `make iot-portal-smoke` cùng các kiểm thử runtime.
+
+Hai portal xã phụ thuộc API `procedure_catalog` của gói `xa`. Không bỏ healthcheck hoặc kéo dài timeout để chạy portal khi thiếu gói. Job CI in thêm log lõi và portal khi thất bại. Đây là cách chọn dịch vụ cho môi trường CI mới, không dừng hoặc xóa container/volume trên máy người dùng.
+
 ## 7. Phạm vi đánh giá
 
 Đáp ứng hướng thiết kế nguyên lý (i), (ii), hỗ trợ (iii) mức module và giám sát lớp 7. Không có điểm cố định cho mỗi công nghệ. Bốn nguyên lý đầy đủ, Zero Trust/GitOps toàn hệ thống, PoF, security hardening, dependency/SBOM và demo còn phải nghiệm thu. Không tuyên bố 10/10 hoặc production-ready khi chưa có bằng chứng runtime. V3 không sửa module xã/doanh nghiệp hoặc SDK gốc; vẫn giữ ba portal.
