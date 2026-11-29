@@ -72,7 +72,7 @@ Docker ở lần chạy đầu. Mô hình chạy trên máy chủ của đơn v�
 Đổi mô hình qua `.env` thì người triển khai tự kiểm tra giấy phép của mô hình đó; chỉ dùng mô hình
 có giấy phép mở (Apache-2.0, MIT).
 
-## Monitoring / IT-OT tùy chọn (overlay)
+## Monitoring / IT-OT tùy chọn (profile)
 
 | Thành phần | Phiên bản ghim | Giấy phép dự án | Nguồn / vai trò |
 | --- | --- | --- | --- |

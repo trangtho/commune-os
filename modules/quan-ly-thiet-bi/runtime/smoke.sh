@@ -4,7 +4,7 @@
 # Demo tenant only. Publish through real MQTT, assert verified Parquet and dedup after archival.
 set -eu
 COMPOSE=${COMPOSE:-docker compose}
-compose() { $COMPOSE -f docker-compose.yml -f modules/quan-ly-thiet-bi/docker-compose.yml "$@"; }
+compose() { $COMPOSE --profile iot "$@"; }
 ID=$(python3 -c 'import uuid; print(uuid.uuid4())')
 HOT=$(compose exec -T iot-worker python service.py hot-days)
 [ "$HOT" -lt 365 ] || { echo 'Smoke needs IOT_HOT_DAYS < 365'; exit 1; }

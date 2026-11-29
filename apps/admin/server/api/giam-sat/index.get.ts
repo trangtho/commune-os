@@ -37,6 +37,9 @@ export default defineEventHandler(async event => {
     const result=await query(expression); const raw=result?.length===1?Number(result[0].value[1]):NaN
     return [key,Number.isFinite(raw)?raw:null] as const
   })),query('ALERTS{alertstate="firing"}')])
+  if (samples === null && alertSamples === null && entries.every(([, value]) => value === null)) {
+    return { enabled: false, state: 'unavailable', values: {}, services: [], alerts: null }
+  }
   const detail=services.map(([name,target])=>{
     const sample=samples?.find(s=>s.metric?.instance===target)
     return {name,state:sample?.value[1]==='1'?'healthy':sample?.value[1]==='0'?'unhealthy':'unknown'}

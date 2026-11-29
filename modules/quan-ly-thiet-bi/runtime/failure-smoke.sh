@@ -4,7 +4,7 @@
 # Demo tenant only: storage failure must not delete the source row; restore and verify retry.
 set -eu
 COMPOSE=${COMPOSE:-docker compose}
-compose() { $COMPOSE -f docker-compose.yml -f modules/quan-ly-thiet-bi/docker-compose.yml "$@"; }
+compose() { $COMPOSE --profile iot "$@"; }
 ID=$(python3 -c 'import uuid; print(uuid.uuid4())')
 HOT=$(compose exec -T iot-worker python service.py hot-days)
 [ "$HOT" -lt 365 ]

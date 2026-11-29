@@ -17,7 +17,7 @@ dữ liệu cách ly theo đơn vị, quy trình BPMN, lưu trữ tệp, sổ gh
   trạng thái số, cảnh báo vào quy trình của lõi, lịch sử nóng/ấm/lạnh. Gói chạy độc lập qua API (`make iot-sdk-test`);
   để dùng trang `/thiet-bi` trong ứng dụng của gói xã, đơn vị phải bật cả `xa` và `quan-ly-thiet-bi`
   (`make iot-portal-demo`). Không đổi điều kiện đăng nhập Kênh cán bộ xã. Monitoring là tiện ích vận hành tùy chọn,
-  không phải gói nghiệp vụ. Xem [hướng dẫn](MONITORING_ITOT_COLD.md).
+  không phải gói nghiệp vụ. Xem [hướng dẫn vận hành](../core/ops/README.md).
 
 Lõi cài và chạy được khi không có gói nghiệp vụ nào (`COMMUNEOS_MODULES=` rỗng); gói nào được nạp do biến
 `COMMUNEOS_MODULES` quyết định, thêm gói vào lõi đang chạy chỉ cần sửa biến rồi `make up`. Mỗi đơn vị chỉ dùng

@@ -14,13 +14,13 @@ check-env: .env ## Kiểm tra .env có đủ biến bắt buộc (biến docker-
 	if [ -n "$$missing" ]; then \
 	  echo "Tệp .env thiếu hoặc để trống các biến bắt buộc:$$missing"; \
 	  echo "Chép các dòng tương ứng từ .env.example sang .env (đổi giá trị bí mật), rồi chạy lại."; exit 1; fi
-	@sh core/ops/check-env.sh .env
+	@EXTRA_PROFILES="$(EXTRA_PROFILES)" sh core/ops/check-env.sh .env
 up: check-env ## Dựng và khởi động toàn bộ dịch vụ, tự nạp schema, danh mục thủ tục và mô hình AI (lần đầu); dữ liệu mẫu: make demo
 	$(COMPOSE) up -d --build
 	@# Cổng API và các dịch vụ Node của lõi chạy thẳng mã nguồn gắn từ core/ vào container: sau git pull, compose
 	@# thấy cấu hình không đổi nên không khởi động lại, container vẫn chạy mã cũ (thiếu API mới, đăng nhập, nộp hồ sơ lỗi).
 	$(COMPOSE) up -d --force-recreate --no-deps gateway orchestrator accounts files ai-gateway
-	@sh core/tests/wait-ready.sh 900
+	@COMPOSE="$(COMPOSE)" sh core/tests/wait-ready.sh 900
 
 secrets: ## Sinh ngẫu nhiên mọi bí mật còn để giá trị mẫu trong .env (chưa có .env thì tạo từ .env.example); chạy trước make up
 	@sh core/ops/secrets.sh .env
@@ -30,7 +30,7 @@ https-ca: ## Chép chứng chỉ gốc của proxy HTTPS (CA nội bộ, khi dù
 	@echo "Đã chép communeos-https-ca.crt. Cài vào mục 'Trusted Root Certification Authorities' trên máy cán bộ (xem core/ops/README.md)."
 
 ready: ## Chờ mọi dịch vụ sẵn sàng (healthcheck đạt, các bước khởi tạo đã xong); báo dịch vụ lỗi nếu có
-	@sh core/tests/wait-ready.sh 900
+	@COMPOSE="$(COMPOSE)" sh core/tests/wait-ready.sh 900
 
 demo: check-env ## Tạo 2 xã mẫu, lãnh đạo, cán bộ, công dân và hồ sơ mẫu qua API của lõi (chạy lại được; mật khẩu DEMO_PASSWORD, mặc định Demo@2026!)
 	$(COMPOSE) exec -T db sh -c 'psql -1 -q -v ON_ERROR_STOP=1 -U "$$POSTGRES_USER" -d "$$POSTGRES_DB" -f -' < modules/xa/demo/expanded-catalog.sql
@@ -164,23 +164,22 @@ doctor: .env ## Xem tình trạng kết nối, role, bảng và số lượng th
 	@$(COMPOSE) exec -T db sh -c 'psql -v ON_ERROR_STOP=1 -U "$$POSTGRES_USER" -d "$$POSTGRES_DB"' < modules/xa/db/tests/diagnose.sql
 	@echo 'API health: curl -i http://localhost:3000/api/health'
 
-# Optional extensions: never use `down -v` or `--remove-orphans` on the main project.
-MONITORING = $(COMPOSE) -f docker-compose.yml -f core/monitoring/docker-compose.yml
-IOT = $(COMPOSE) -f docker-compose.yml -f modules/quan-ly-thiet-bi/docker-compose.yml
-.PHONY: extensions-configure monitoring-up monitoring-down monitoring-status iot-up iot-down iot-status iot-incident iot-resume iot-backfill iot-archive iot-history iot-test
-extensions-configure: .env ## Sinh biến bí mật còn thiếu cho monitoring/IT-OT, không sửa biến cũ
-	python3 core/monitoring/configure.py
-monitoring-up: extensions-configure ## Bật Prometheus/Grafana; cập nhật Admin Portal
+# Dịch vụ tùy chọn dùng profile; không xóa volume khi dừng.
+MONITORING = $(COMPOSE) --profile monitoring
+IOT = $(COMPOSE) --profile iot
+.PHONY: monitoring-up monitoring-down monitoring-status iot-up iot-down iot-status iot-incident iot-resume iot-backfill iot-archive iot-history iot-test
+monitoring-up: ## Bật Prometheus/Grafana (chạy make secrets trước)
+	@$(MAKE) check-env EXTRA_PROFILES=monitoring
 	$(MONITORING) up -d --build admin identity gateway prometheus grafana blackbox postgres-exporter alertmanager
 	$(MONITORING) restart gateway
-monitoring-down: ## Dừng monitoring, không xóa volume; Grafana link tắt sau khi dựng lại admin
-	$(MONITORING) stop grafana prometheus blackbox postgres-exporter alertmanager
-	$(COMPOSE) up -d --no-deps admin
+monitoring-down: ## Dừng monitoring, giữ volume và cấu hình lõi
+	$(MONITORING) --profile linux-metrics stop grafana prometheus blackbox postgres-exporter alertmanager node-exporter
 monitoring-status: ## Tình trạng dịch vụ monitoring
 	$(MONITORING) ps grafana prometheus blackbox postgres-exporter alertmanager
 
 # First install module with main and enable it for IOT_TENANT via Admin Portal.
-iot-up: extensions-configure ## Bật broker MQTT, worker và thiết bị ảo (sau khi cài/bật gói)
+iot-up: ## Bật broker MQTT, worker và thiết bị ảo (sau khi cài/bật gói và make secrets)
+	@$(MAKE) check-env EXTRA_PROFILES=iot
 	$(IOT) up -d --build iot-cold-storage iot-worker iot-simulator
 	iot_status=$$($(IOT) ps -q iot-worker); test -n "$$iot_status"
 iot-down: ## Dừng IT/OT, giữ dữ liệu và bản lưu trữ

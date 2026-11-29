@@ -2,7 +2,10 @@
 // SPDX-License-Identifier: Apache-2.0
 import { test } from 'node:test'
 import assert from 'node:assert/strict'
-import { existsSync, readFileSync } from 'node:fs'
+import { existsSync, readFileSync, mkdtempSync, writeFileSync, rmSync, statSync } from 'node:fs'
+import { tmpdir } from 'node:os'
+import { join } from 'node:path'
+import { fileURLToPath } from 'node:url'
 import { spawnSync } from 'node:child_process'
 const read = p => readFileSync(new URL('../../'+p, import.meta.url), 'utf8')
 const mod = 'modules/quan-ly-thiet-bi/'
@@ -14,7 +17,7 @@ test('Gói IT/OT khai báo qua SDK, lõi không chứa nghiệp vụ riêng', ()
     const sql = read(mod+file)
     assert.doesNotMatch(sql, /\b(?:xa|nghi_phep)\s*\./)
   }
-  for (const file of ['core/orchestrator/server.mjs','core/accounts/server.mjs','core/files/server.mjs','core/db/migrate.sh','core/gateway/apisix.yaml','core/identity/realm/communeos-realm.json','docker-compose.yml']) {
+  for (const file of ['core/orchestrator/server.mjs','core/accounts/server.mjs','core/files/server.mjs','core/db/migrate.sh','core/gateway/apisix.yaml','core/identity/realm/communeos-realm.json']) {
     assert.doesNotMatch(read(file), /quan-ly-thiet-bi|quan_ly_thiet_bi|iot_snapshot/, file)
   }
 })
@@ -41,21 +44,34 @@ test('Gói chạy độc lập qua API, demo giao diện là lựa chọn rõ r�
   assert.match(read(mod+'api-docs.yaml'), /tokenUrl: \/docs\/token/)
 })
 
-// Compose overlays dùng docker-compose.yml ở gốc làm tệp đầu tiên: đường dẫn tương đối
-// trong cả hai overlay được tính từ thư mục dự án, không phải thư mục chứa overlay.
-test('Compose mở rộng đặt đúng phạm vi, giữ cấu hình lõi độc lập', () => {
+// Compose chỉ chứa dây nối triển khai; các dịch vụ nghiệp vụ đều dùng profile iot.
+test('Profile tùy chọn không thay đổi cấu hình lõi', () => {
   const root = new URL('../../', import.meta.url)
-  const monitoring = 'core/monitoring/docker-compose.yml'
-  const iot = mod+'docker-compose.yml'
-  assert.ok(existsSync(new URL(monitoring, root)))
-  assert.ok(existsSync(new URL(iot, root)))
-  for (const name of ['iot', 'monitoring']) {
-    assert.equal(existsSync(new URL(`docker-compose.${name}.yml`, root)), false)
+  const compose = read('docker-compose.yml')
+  const service = name => {
+    const start = compose.indexOf(`\n  ${name}:\n`)
+    assert.ok(start >= 0, name)
+    return compose.slice(start + 1).split(/\n(?=  [a-z][a-z0-9-]*:|[a-z][a-z0-9-]*:)/)[0]
   }
-  assert.match(read('Makefile'), /MONITORING = \$\(COMPOSE\) -f docker-compose\.yml -f core\/monitoring\/docker-compose\.yml/)
-  assert.match(read('Makefile'), /IOT = \$\(COMPOSE\) -f docker-compose\.yml -f modules\/quan-ly-thiet-bi\/docker-compose\.yml/)
-  assert.match(read(monitoring), /\.\/core\/monitoring\/prometheus:/)
-  assert.match(read(iot), /build: \.\/modules\/quan-ly-thiet-bi\/runtime/)
+  for (const name of ['monitor-db-setup', 'postgres-exporter', 'blackbox', 'prometheus', 'alertmanager', 'grafana']) {
+    assert.match(service(name), /profiles: \[monitoring\]/)
+  }
+  for (const name of ['iot-db-setup', 'mqtt', 'iot-worker', 'iot-simulator', 'iot-cold-storage']) {
+    assert.match(service(name), /profiles: \[iot\]/)
+  }
+  assert.match(service('node-exporter'), /profiles: \[linux-metrics\]/)
+  assert.match(service('identity'), /KC_METRICS_ENABLED: "true"/)
+  assert.match(service('admin'), /NUXT_MONITORING_URL: http:\/\/prometheus:9090/)
+  for (const name of ['identity', 'admin']) {
+    assert.doesNotMatch(service(name), /profiles:|depends_on:[\s\S]*?^      (prometheus|grafana|iot-worker):/m)
+  }
+  for (const file of ['core/monitoring/docker-compose.yml', mod+'docker-compose.yml', 'core/monitoring/configure.py']) {
+    assert.equal(existsSync(new URL(file, root)), false, file)
+  }
+  assert.match(read('Makefile'), /MONITORING = \$\(COMPOSE\) --profile monitoring/)
+  assert.match(read('Makefile'), /IOT = \$\(COMPOSE\) --profile iot/)
+  assert.match(service('iot-worker'), /build: \.\/modules\/quan-ly-thiet-bi\/runtime/)
+  assert.match(service('prometheus'), /\.\/core\/monitoring\/prometheus:/)
 })
 
 // Thực thi đúng đoạn chọn dịch vụ trong workflow với Compose giả lập,
@@ -81,3 +97,107 @@ sh() { printf '%s\\n' "$@"; }
   assert.match(ci, /if: matrix\.modules == 'quan-ly-thiet-bi'/)
   assert.match(ci, /if: matrix\.modules == 'xa,quan-ly-thiet-bi'/)
 })
+
+const root = fileURLToPath(new URL('../../', import.meta.url))
+const monitoringSecrets = ['GRAFANA_ADMIN_PASSWORD', 'MONITOR_DB_PASSWORD']
+const iotSecrets = ['IOT_DB_PASSWORD', 'IOT_SIM_DB_PASSWORD', 'IOT_SIM_PASSWORD',
+  'IOT_INGEST_PASSWORD', 'IOT_ARCHIVE_ACCESS_KEY', 'IOT_ARCHIVE_SECRET_KEY']
+const extensionSecrets = [...monitoringSecrets, ...iotSecrets]
+const fixture = read('.env.example').replace(/^COMMUNEOS_ADMIN_PASSWORD=.*$/m, 'COMMUNEOS_ADMIN_PASSWORD=TestAccount123!')
+  .replace(/^COMMUNEOS_MODULES=.*$/m, 'COMMUNEOS_MODULES=xa,quan-ly-thiet-bi')
+const shellEnv = { ...process.env, COMPOSE_PROFILES: '', EXTRA_PROFILES: '', COMMUNEOS_MODULES: 'xa,quan-ly-thiet-bi' }
+const shell = (script, args, env = {}) => spawnSync('sh', [join(root, script), ...args], {
+  cwd: root, env: { ...shellEnv, ...env }, encoding: 'utf8',
+})
+function withTemp(t, callback) {
+  const dir = mkdtempSync(join(tmpdir(), 'communeos-ops-'))
+  t.after(() => rmSync(dir, { recursive: true, force: true }))
+  callback(dir)
+}
+function envWith(keys) {
+  return extensionSecrets.reduce((text, key) => text.replace(new RegExp(`^${key}=.*$`, 'm'),
+    `${key}=${keys.includes(key) ? 'a'.repeat(48) : ''}`), fixture)
+}
+
+test('check-env chỉ chặn bí mật theo profile đang dùng, cả trên localhost', t => withTemp(t, dir => {
+  const file = join(dir, '.env')
+  const check = (keys, profile, extra = '', modules = 'xa,quan-ly-thiet-bi') => {
+    writeFileSync(file, envWith(keys))
+    return shell('core/ops/check-env.sh', [file], {
+      COMPOSE_PROFILES: profile, EXTRA_PROFILES: extra, COMMUNEOS_MODULES: modules,
+    })
+  }
+  assert.equal(check([], '').status, 0)
+  assert.equal(check(monitoringSecrets, 'monitoring').status, 0)
+  assert.equal(check(iotSecrets, 'iot').status, 0)
+  assert.equal(check(extensionSecrets, 'monitoring,iot').status, 0)
+  for (const key of extensionSecrets) {
+    const profile = monitoringSecrets.includes(key) ? 'monitoring' : 'iot'
+    const result = check(extensionSecrets.filter(k => k !== key), '', profile)
+    assert.equal(result.status, 1, key)
+    assert.ok(result.stdout.includes(key), key)
+  }
+  assert.equal(check(extensionSecrets, 'iot', '', 'xa').status, 1)
+  writeFileSync(file, envWith(extensionSecrets).replace(/^GRAFANA_ADMIN_PASSWORD=.*$/m,
+    'GRAFANA_ADMIN_PASSWORD=short'))
+  assert.equal(shell('core/ops/check-env.sh', [file], { EXTRA_PROFILES: 'monitoring' }).status, 1)
+  // Không cần biến môi trường export: profile trong .env cũng được nhận diện.
+  writeFileSync(file, envWith([]) + '\nCOMPOSE_PROFILES=monitoring\n')
+  const env = { ...shellEnv }; delete env.COMPOSE_PROFILES
+  const result = spawnSync('sh', [join(root, 'core/ops/check-env.sh'), file], { env, encoding: 'utf8' })
+  assert.equal(result.status, 1)
+  assert.match(result.stdout, /GRAFANA_ADMIN_PASSWORD/)
+}))
+
+test('make secrets sinh đủ tám bí mật, không thay giá trị mạnh và giữ quyền tệp', t => withTemp(t, dir => {
+  const file = join(dir, '.env')
+  // Giả lập Compose và volume; không chạm Docker hay .env của người phát triển.
+  writeFileSync(join(dir, 'docker'), `#!/bin/sh
+case "$1 $2" in
+  'compose config') printf 'name: communeos-test\n' ;;
+  'volume ls') [ "\${TEST_INSTALLED:-0}" = 1 ] && printf 'communeos-test_db-data\n' ;;
+esac
+exit 0
+`, { mode: 0o700 })
+  const env = { PATH: `${dir}:${process.env.PATH}`, COMPOSE: 'docker compose' }
+  writeFileSync(file, envWith([monitoringSecrets[0]]))
+  const first = shell('core/ops/secrets.sh', [file], env)
+  assert.equal(first.status, 0, first.stderr)
+  const output = readFileSync(file, 'utf8')
+  for (const key of extensionSecrets) {
+    assert.match(output, new RegExp(`^${key}=[a-f0-9]{48}$`, 'm'))
+  }
+  assert.match(output, new RegExp(`^${monitoringSecrets[0]}=${'a'.repeat(48)}$`, 'm'))
+  assert.equal(statSync(file).mode & 0o777, 0o600)
+  assert.equal(shell('core/ops/secrets.sh', [file], env).status, 0)
+  assert.equal(readFileSync(file, 'utf8'), output)
+  // Bản cài đã có dữ liệu: giữ bí mật đang dùng, nhưng bổ sung khóa mới còn thiếu.
+  writeFileSync(file, output.replace(/^GRAFANA_ADMIN_PASSWORD=.*$/m, 'GRAFANA_ADMIN_PASSWORD=old-value')
+    .replace(/^IOT_SIM_PASSWORD=.*$/m, 'IOT_SIM_PASSWORD='))
+  assert.equal(shell('core/ops/secrets.sh', [file], { ...env, TEST_INSTALLED: '1' }).status, 0)
+  const upgraded = readFileSync(file, 'utf8')
+  assert.match(upgraded, /^GRAFANA_ADMIN_PASSWORD=old-value$/m)
+  assert.match(upgraded, /^IOT_SIM_PASSWORD=[a-f0-9]{48}$/m)
+}))
+
+test('wait-ready bỏ qua orphan/profile tắt, nhưng không bỏ qua init lỗi', t => withTemp(t, dir => {
+  const mock = join(dir, 'compose')
+  writeFileSync(mock, `#!/bin/sh
+case "$1" in
+  config) printf '%s\n' "$TEST_SERVICES" ;;
+  ps) printf '%s\n' "$TEST_STATUS" ;;
+  *) exit 1 ;;
+esac
+`, { mode: 0o700 })
+  const services = 'db\nmonitor-db-setup\niot-db-setup\nprometheus'
+  const healthy = 'db|running|healthy|0\nmonitor-db-setup|exited||0\niot-db-setup|exited||0\nprometheus|running|healthy|0'
+  const check = (status, active = services) => shell('core/tests/wait-ready.sh', ['0'], {
+    COMPOSE: mock, TEST_SERVICES: active, TEST_STATUS: status,
+  })
+  assert.equal(check(healthy + '\nold-service|exited||1').status, 0)
+  assert.equal(check(healthy.replace('iot-db-setup|exited||0', 'iot-db-setup|exited||1')).status, 1)
+  assert.equal(check(healthy.replace('monitor-db-setup|exited||0', 'monitor-db-setup|created||0')).status, 1)
+  assert.equal(check(healthy.replace('prometheus|running|healthy|0', 'prometheus|running|unhealthy|0')).status, 1)
+  assert.equal(check('db|running|healthy|0\niot-worker|exited||0', 'db').status, 0)
+  assert.equal(check('old-service|exited||0', 'db').status, 1)
+}))

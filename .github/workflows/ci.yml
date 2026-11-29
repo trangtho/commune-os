@@ -27,7 +27,7 @@ jobs:
       - run: make iot-test
       - run: make test-extensions-architecture
       - run: node core/sdk/module-sdk.mjs validate
-      - run: python3 -m py_compile modules/quan-ly-thiet-bi/runtime/*.py core/monitoring/configure.py
+      - run: python3 -m py_compile modules/quan-ly-thiet-bi/runtime/*.py
       - run: sh -n modules/quan-ly-thiet-bi/runtime/mqtt.sh modules/quan-ly-thiet-bi/runtime/smoke.sh
 
   extensions-integration:
@@ -48,10 +48,23 @@ jobs:
           make secrets > /dev/null
           sed -i 's/^COMMUNEOS_MODULES=.*/COMMUNEOS_MODULES=${{ matrix.modules }}/' .env
           sed -i 's/^PORTAL_ALLOW_LOCAL_HTTP=.*/PORTAL_ALLOW_LOCAL_HTTP=true/' .env
-          make extensions-configure
+          make check-env EXTRA_PROFILES=monitoring,iot
           printf '\nIOT_WORKFLOW_USER=nhanvien.quan-ly-thiet-bi-thu\nIOT_WORKFLOW_PASSWORD=Demo@2026!\n' >> .env
-          docker compose -f docker-compose.yml -f modules/quan-ly-thiet-bi/docker-compose.yml config -q
+          docker compose --profile monitoring --profile iot config -q
           make monitoring-test
+          python3 - <<'PYCODE'
+          import json, subprocess
+          def config(*args):
+              return json.loads(subprocess.check_output(['docker', 'compose', *args, 'config', '--format', 'json']))
+          base = config()['services']
+          full = config('--profile', 'monitoring', '--profile', 'iot')['services']
+          assert 'prometheus' not in base and 'iot-worker' not in base
+          assert 'prometheus' in full and 'iot-worker' in full
+          for name in ('admin', 'identity'):
+              assert base[name] == full[name], name
+          assert base['identity']['environment']['KC_METRICS_ENABLED'] == 'true'
+          assert base['admin']['environment']['NUXT_MONITORING_URL'] == 'http://prometheus:9090'
+          PYCODE
       - name: Dựng lõi và portal tương ứng với các gói đã cài
         env:
           INSTALLED_MODULES: ${{ matrix.modules }}
@@ -83,22 +96,25 @@ jobs:
           fi
           make iot-sql-test
           make monitoring-up
+          # Dựng lại theo cấu hình gốc, không truyền profile monitoring. Không được mất metrics.
+          docker compose up -d --force-recreate --no-deps admin identity
+          sh core/tests/wait-ready.sh 900
           make iot-up
           make iot-smoke
           sh modules/quan-ly-thiet-bi/runtime/incident-smoke.sh
           make iot-history
           make iot-verify-archives
           sh modules/quan-ly-thiet-bi/runtime/failure-smoke.sh
-          sh core/monitoring/smoke.sh
+          MONITORING_EXPECT_IOT=1 sh core/monitoring/smoke.sh
       - name: Kiểm thử tích hợp Kênh cán bộ xã (chỉ khi cài gói xã)
         if: matrix.modules == 'xa,quan-ly-thiet-bi'
         run: make iot-portal-smoke
       - name: Print extension logs on failure
         if: failure()
         run: |
-          docker compose -f docker-compose.yml -f modules/quan-ly-thiet-bi/docker-compose.yml -f core/monitoring/docker-compose.yml ps -a || true
+          docker compose --profile monitoring --profile iot ps -a || true
           docker compose logs --no-color --tail=80 db-setup identity-setup rest-keys rest gateway accounts orchestrator citizen commune admin || true
-          docker compose -f docker-compose.yml -f modules/quan-ly-thiet-bi/docker-compose.yml -f core/monitoring/docker-compose.yml logs --no-color --tail=80 iot-db-setup iot-worker iot-simulator mqtt iot-cold-storage prometheus grafana postgres-exporter monitor-db-setup || true
+          docker compose --profile monitoring --profile iot logs --no-color --tail=80 iot-db-setup iot-worker iot-simulator mqtt iot-cold-storage prometheus grafana postgres-exporter monitor-db-setup || true
 
   giay-phep:
     name: Giấy phép (REUSE)

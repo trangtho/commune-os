@@ -3,15 +3,30 @@
 # SPDX-License-Identifier: Apache-2.0
 set -eu
 COMPOSE=${COMPOSE:-docker compose}
-compose() { $COMPOSE -f docker-compose.yml -f core/monitoring/docker-compose.yml "$@"; }
-# Run inside admin (internal DNS; no public Prometheus port). Verify the exporter can access pg_monitor.
-for n in $(seq 1 30); do
- if compose exec -T admin node -e 'fetch("http://prometheus:9090/api/v1/query?query=pg_up").then(r=>r.json()).then(j=>{if(!j.data?.result?.some(r=>r.value[1]==="1"))process.exit(1)}).catch(()=>process.exit(1))'; then break; fi
- [ "$n" != 30 ] || exit 1
- sleep 5
-done
-compose exec -T admin node -e 'fetch("http://prometheus:9090/api/v1/query?query=up%7Bjob%3D%22apisix%22%7D").then(r=>r.json()).then(j=>{if(!j.data?.result?.some(r=>r.value[1]==="1"))process.exit(1)})'
-compose exec -T admin node -e 'fetch("http://prometheus:9090/api/v1/query?query=communeos_iot_mqtt_connected").then(r=>r.json()).then(j=>{if(!j.data?.result?.some(r=>r.value[1]==="1"))process.exit(1)})'
+compose() { $COMPOSE --profile monitoring "$@"; }
+# Truy vấn trong mạng Docker, chờ scrape của mọi nguồn bắt buộc.
+query_up() {
+  compose exec -T admin node -e '
+    const url = new URL("http://prometheus:9090/api/v1/query");
+    url.searchParams.set("query", process.argv[1]);
+    fetch(url).then(r=>r.json()).then(j=>{
+      if (!j.data?.result?.some(r=>r.value[1]==="1")) process.exit(1);
+    }).catch(()=>process.exit(1));' "$1"
+}
+wait_metric() {
+  for n in $(seq 1 30); do
+    if query_up "$1"; then return 0; fi
+    sleep 5
+  done
+  echo "Không thu được metric: $1" >&2
+  return 1
+}
+wait_metric 'pg_up'
+wait_metric 'up{job="apisix"}'
+wait_metric 'up{job="keycloak"}'
+if [ "${MONITORING_EXPECT_IOT:-0}" = 1 ]; then
+  wait_metric 'communeos_iot_mqtt_connected'
+fi
 port=$(sed -n 's/^GRAFANA_PORT=//p' .env | tail -1); port=${port:-3300}
 pass=$(sed -n 's/^GRAFANA_ADMIN_PASSWORD=//p' .env | tail -1)
 [ -n "$pass" ]

@@ -19,7 +19,7 @@ onBeforeUnmount(()=>{if(timer)clearInterval(timer)})
       <button class="rounded-lg border px-3 py-2 text-sm font-semibold" :disabled="pending" @click="refresh()"><RefreshCw class="inline h-4 w-4"/> Làm mới</button>
     </header>
     <p v-if="error" role="alert" class="rounded-lg bg-red-50 p-3 text-sm text-red-700">Không tải được dữ liệu giám sát.</p>
-    <p v-else-if="data && !data.enabled" class="rounded-lg bg-amber-50 p-3 text-sm text-amber-800">Monitoring chưa được bật. Xem tài liệu hoặc chạy make monitoring-up.</p>
+    <p v-else-if="data && !data.enabled" class="rounded-lg bg-amber-50 p-3 text-sm text-amber-800">Không kết nối được Prometheus. Kiểm tra profile monitoring hoặc chạy make monitoring-up.</p>
     <p v-if="data?.enabled && data.state!=='available'" class="rounded-lg bg-amber-50 p-3 text-sm text-amber-800">Dữ liệu giám sát thiếu hoặc chưa sẵn sàng ({{data.state}}). Không thể kết luận dịch vụ đang khỏe.</p>
     <div class="grid gap-3 sm:grid-cols-2 xl:grid-cols-3">
       <div v-for="item in [{label:'Dịch vụ lõi phản hồi',value:fmt('up')+' / '+fmt('total')},{label:'Request / giây',value:fmt('requests')},{label:'API p95 (ms)',value:fmt('latency')},{label:'Telemetry nóng',value:fmt('hot')},{label:'Telemetry lạnh',value:fmt('cold')},{label:'CPU Linux host/VM (%)',value:fmt('cpu')},{label:'RAM Linux host/VM (%)',value:fmt('ram')},{label:'Cảnh báo đang hoạt động',value:fmt('alerts')}]" :key="item.label" class="rounded-xl border bg-white p-4">

@@ -11,17 +11,16 @@ Mọi thay đổi đáng chú ý của dự án được ghi tại đây.
 
 ## [Chưa phát hành]
 
-### Thêm (Monitoring, IT/OT mô phỏng và dữ liệu lạnh)
+### Thêm (Giám sát hệ thống, IT/OT mô phỏng và vòng đời dữ liệu)
 
-- Overlay Prometheus/Grafana với dashboard provision, PostgreSQL exporter riêng và health probe; mục Giám sát hệ thống trên Admin Portal.
-- Gói `quan-ly-thiet-bi` sinh bằng SDK: MQTT, cảm biến mô phỏng, trạng thái số, chống trùng, cảnh báo vào Workflow và sổ ghi nhận; trang cán bộ theo đơn vị.
-- Worker chuyển tự động telemetry lịch sử sang Parquet trên SeaweedFS, xác minh dữ liệu và SHA-256 trước khi cập nhật catalog và xóa bản nóng; truy vấn DuckDB có giới hạn.
-- Lệnh `make extensions-configure`, `monitoring-up`, `iot-up`, `iot-sql-test`, `iot-smoke`, `iot-history`; không bắt buộc các overlay khi chạy Core Only.
-- Chuẩn hóa tích hợp theo main: giữ gói IT/OT độc lập, BFF Kênh cán bộ kiểm tra cả hai gói, bổ sung đặc tả API và lệnh demo/kiểm thử giao diện riêng.
-- V3: BPMN nhiều bước của module, hàng đợi khởi tạo sự cố, trạng thái thiết bị thống nhất, scenario/stress có seed, archive theo ngày UTC, đọc lịch sử tuần tự có giới hạn, cảnh báo và health probes có freshness, CI incident smoke.
-- V2: registry thiết bị và điều khiển web, threshold/cooldown/heartbeat, Warm aggregates, job archive có retry/commit kiểm soát, kho lạnh riêng, phân tích lạnh bất đồng bộ, Alertmanager và CI tích hợp.
-- Chi tiết, giới hạn demo và tiêu chí nghiệm thu: [docs/MONITORING_ITOT_COLD.md](docs/MONITORING_ITOT_COLD.md).
-
+- Giám sát dịch vụ lõi bằng Prometheus, Grafana, Alertmanager và các exporter; trang Giám sát hệ thống trong bảng
+  quản trị. Profile `monitoring` độc lập với các gói nghiệp vụ.
+- Gói `quan-ly-thiet-bi`: MQTT, registry cảm biến mô phỏng, Digital Twin, ngưỡng và cảnh báo mất kết nối; quy trình
+  xử lý sự cố BPMN, phân quyền theo đơn vị và sổ ghi nhận. Profile `iot` cung cấp runtime tùy chọn.
+- Tổng hợp telemetry theo giờ; chuyển dữ liệu lịch sử sang Parquet trên SeaweedFS, kiểm tra SHA-256 và dữ liệu trước
+  khi xóa bản nóng; retry, nhật ký chuyển tầng, truy vấn DuckDB có giới hạn và sao lưu nhất quán.
+- Tích hợp bí mật vào `make secrets`, kiểm tra theo profile bằng `make check-env`; kiểm thử độc lập qua API và tích hợp
+  Kênh cán bộ xã. Hướng dẫn: [vận hành](core/ops/README.md) và [gói thiết bị](modules/quan-ly-thiet-bi/README.md).
 
 ### Thêm (Trung tâm điều hành, không gian Dữ liệu số [D], 2026-11-28)
 

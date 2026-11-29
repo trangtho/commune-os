@@ -9,6 +9,7 @@
 # bằng giá trị cũ (POSTGRES_PASSWORD, KEYCLOAK_ADMIN_PASSWORD, FLOWABLE_ADMIN_PASSWORD, S3_SECRET_KEY); script chỉ
 # báo lại. Các bí mật khác được áp lại ở lần make up kế tiếp.
 set -eu
+umask 077
 ENV_FILE="${1:-.env}"
 COMPOSE="${COMPOSE:-docker compose}"
 
@@ -16,6 +17,7 @@ if [ ! -f "$ENV_FILE" ]; then
   cp .env.example "$ENV_FILE"
   echo "Đã tạo $ENV_FILE từ .env.example."
 fi
+chmod 600 "$ENV_FILE"
 
 rand() { # rand <số byte> → chuỗi hex
   if command -v openssl >/dev/null 2>&1; then openssl rand -hex "$1"
@@ -29,7 +31,7 @@ weak() { # weak <tên> <độ dài tối thiểu>
 }
 BACKUP=""
 set_val() { # set_val <tên> <giá trị>: sửa dòng đã có, chưa có thì thêm cuối tệp (lần sửa đầu: sao lưu .env)
-  if [ -z "$BACKUP" ]; then BACKUP="$ENV_FILE.bak-$(date +%Y%m%d-%H%M%S)"; cp "$ENV_FILE" "$BACKUP"; fi
+  if [ -z "$BACKUP" ]; then BACKUP="$ENV_FILE.bak-$(date +%Y%m%d-%H%M%S)"; cp "$ENV_FILE" "$BACKUP"; chmod 600 "$BACKUP"; fi
   if grep -qE "^$1=" "$ENV_FILE"; then
     sed -i.tmp "s|^$1=.*|$1=$2|" "$ENV_FILE" && rm -f "$ENV_FILE.tmp"
   else
@@ -49,11 +51,20 @@ changed=""; kept=""
 for item in POSTGRES_PASSWORD:12:24:init KEYCLOAK_ADMIN_PASSWORD:12:24:init FLOWABLE_ADMIN_PASSWORD:12:24:init \
             S3_SECRET_KEY:16:24:init POSTGRES_APP_PASSWORD:12:24:run POSTGRES_REST_PASSWORD:12:24:run \
             WORKFLOW_TOKEN:32:32:run FILES_SERVICE_TOKEN:16:24:run KEYCLOAK_ACCOUNTS_SECRET:16:24:run \
-            CITIZEN_KEYCLOAK_SECRET:16:24:run SESSION_SECRET:32:32:run; do
+            CITIZEN_KEYCLOAK_SECRET:16:24:run SESSION_SECRET:32:32:run \
+            GRAFANA_ADMIN_PASSWORD:32:24:extension MONITOR_DB_PASSWORD:32:24:extension \
+            IOT_DB_PASSWORD:32:24:extension IOT_SIM_DB_PASSWORD:32:24:extension \
+            IOT_SIM_PASSWORD:32:24:extension IOT_INGEST_PASSWORD:32:24:extension \
+            IOT_ARCHIVE_ACCESS_KEY:32:24:extension IOT_ARCHIVE_SECRET_KEY:32:24:extension; do
   name=$(echo "$item" | cut -d: -f1); min=$(echo "$item" | cut -d: -f2)
   bytes=$(echo "$item" | cut -d: -f3); kind=$(echo "$item" | cut -d: -f4)
   weak "$name" "$min" || continue
   if [ "$kind" = init ] && [ "$INSTALLED" = true ]; then kept="$kept $name"; continue; fi
+  # Không thay bí mật tùy chọn đã có trên bản cài đang dùng dữ liệu. Giá trị thiếu
+  # được sinh khi nâng cấp bản cài lõi cũ chưa có các dịch vụ này.
+  if [ "$kind" = extension ] && [ "$INSTALLED" = true ] && [ -n "$(val "$name")" ]; then
+    kept="$kept $name"; continue
+  fi
   set_val "$name" "$(rand "$bytes")"; changed="$changed $name"
 done
 
@@ -67,7 +78,7 @@ fi
 
 # Bật HTTPS (COMPOSE_PROFILES có https): Keycloak và ba ứng dụng đi qua proxy; địa chỉ công khai theo cổng của proxy
 # (core/ops/Caddyfile). Ứng dụng so khớp Origin của trình duyệt với *_PORTAL_PUBLIC_ORIGIN để chặn gọi chéo trang.
-case ",$(val COMPOSE_PROFILES)," in *,https,*)
+case ",${COMPOSE_PROFILES-$(val COMPOSE_PROFILES)}," in *,https,*|*,\*,*)
   domain=$(val COMMUNEOS_DOMAIN); domain=${domain:-localhost}
   for pair in KEYCLOAK_PUBLIC_URL=https://$domain:8446 CITIZEN_PORTAL_PUBLIC_ORIGIN=https://$domain \
               COMMUNE_PORTAL_PUBLIC_ORIGIN=https://$domain:8443 ADMIN_PORTAL_PUBLIC_ORIGIN=https://$domain:8444; do
@@ -86,7 +97,7 @@ if [ -n "${admin_pass:-}" ]; then
 fi
 if [ -n "$kept" ]; then
   echo "Máy đã có dữ liệu nên giữ nguyên:$kept"
-  echo "Các bí mật này chỉ dùng lúc khởi tạo; đổi theo hướng dẫn trong core/ops/README.md."
+  echo "Đổi bí mật đã dùng trên bản cài hiện có theo hướng dẫn trong core/ops/README.md."
 fi
 [ -n "$changed" ] && echo "Áp dụng: make up"
 exit 0
