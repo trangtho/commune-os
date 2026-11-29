@@ -71,3 +71,24 @@ Docker ở lần chạy đầu. Mô hình chạy trên máy chủ của đơn v�
 
 Đổi mô hình qua `.env` thì người triển khai tự kiểm tra giấy phép của mô hình đó; chỉ dùng mô hình
 có giấy phép mở (Apache-2.0, MIT).
+
+## Monitoring / IT-OT tùy chọn (profile)
+
+| Thành phần | Phiên bản ghim | Giấy phép dự án | Nguồn / vai trò |
+| --- | --- | --- | --- |
+| Prometheus | 3.4.2 | Apache-2.0 | `prom/prometheus`, metrics |
+| Grafana OSS | 12.0.2 | AGPL-3.0-only | `grafana/grafana`, dashboard độc lập |
+| Alertmanager | 0.28.1 | Apache-2.0 | `prom/alertmanager`, định tuyến cảnh báo nội bộ |
+| Node Exporter | 1.9.1 | Apache-2.0 | `prom/node-exporter`, tùy chọn metrics Linux host/VM |
+| Blackbox Exporter | 0.26.0 | Apache-2.0 | `prom/blackbox-exporter`, health probe |
+| PostgreSQL Exporter | 0.17.1 | Apache-2.0 | `prometheuscommunity/postgres-exporter`, pg_monitor |
+| Eclipse Mosquitto | 2.0.22 | EPL-2.0 OR EDL-1.0 | `eclipse-mosquitto`, MQTT broker |
+| Python | 3.12-slim | PSF-2.0 | `python`, worker/simulator |
+| paho-mqtt | 2.1.0 | EPL-2.0 OR EDL-1.0 | PyPI, MQTT |
+| psycopg (binary) | 3.2.9 | LGPL-3.0-only | PyPI, driver PostgreSQL |
+| boto3 | 1.39.3 | Apache-2.0 | PyPI, S3 |
+| pyarrow | 20.0.0 | Apache-2.0 | PyPI, Parquet |
+| duckdb | 1.3.2 | MIT | PyPI, truy vấn lịch sử |
+| prometheus-client | 0.22.1 | Apache-2.0 | PyPI, metrics worker |
+
+Các giấy phép ở trên là thông tin ở cấp dự án, chưa phải kiểm toán toàn bộ ảnh/container/wheel hoặc dependency bắc cầu. Trước phát hành dự thi phải xác minh bản thực tải, giấy phép, digest và SBOM; không sao chép mã nguồn Grafana vào CommuneOS. Grafana chạy như dịch vụ độc lập, không chỉnh sửa mã Grafana. Các bản phân phối của bên thứ ba phải tuân thủ giấy phép tương ứng.

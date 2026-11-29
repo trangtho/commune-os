@@ -15,13 +15,26 @@ START=$(date +%s)
 
 while :; do
   # Mỗi dòng: dịch vụ|trạng thái|sức khỏe|mã thoát
-  status=$($COMPOSE ps -a --format '{{.Service}}|{{.State}}|{{.Health}}|{{.ExitCode}}' 2>/dev/null)
+  services=$($COMPOSE config --services) || exit 1
+  raw_status=$($COMPOSE ps -a --format '{{.Service}}|{{.State}}|{{.Health}}|{{.ExitCode}}') || exit 1
+  status=$(
+    printf '%s\n' "$raw_status" |
+    while IFS='|' read -r svc state health exitcode; do
+      if printf '%s\n' "$services" | grep -Fxq -- "$svc"; then
+        printf '%s|%s|%s|%s\n' "$svc" "$state" "$health" "$exitcode"
+      fi
+    done
+  )
+  if [ -z "$status" ]; then
+    echo "Khong tim thay dich vu hop le."
+    exit 1
+  fi
   failed=$(echo "$status" | awk -F'|' '
-    ($1=="db-setup" || $1=="identity-setup" || $1=="rest-keys") && $2=="exited" && $4!="0" { print $1 " kết thúc lỗi (mã " $4 ")" }
-    $1!="db-setup" && $1!="identity-setup" && $1!="rest-keys" && $1!="ai-models" && ($2=="exited" || $2=="dead") { print $1 " đã dừng" }')
+    ($1 ~ /^(db-setup|identity-setup|rest-keys|monitor-db-setup|iot-db-setup)$/) && (($2=="exited" && $4!="0") || $2=="dead") { print $1 " kết thúc lỗi (mã " $4 ")" }
+    $1 !~ /^(db-setup|identity-setup|rest-keys|monitor-db-setup|iot-db-setup)$/ && $1!="ai-models" && ($2=="exited" || $2=="dead") { print $1 " đã dừng" }')
   waiting=$(echo "$status" | awk -F'|' '
     $1=="ai-models" { next }
-    ($1=="db-setup" || $1=="identity-setup" || $1=="rest-keys") { if ($2!="exited") print $1; next }
+    ($1 ~ /^(db-setup|identity-setup|rest-keys|monitor-db-setup|iot-db-setup)$/) { if ($2!="exited") print $1; next }
     $2=="running" && $3!="" && $3!="healthy" { print $1 " (" $3 ")" }
     $2=="created" || $2=="restarting" { print $1 " (" $2 ")" }')
   if [ -n "$failed" ]; then

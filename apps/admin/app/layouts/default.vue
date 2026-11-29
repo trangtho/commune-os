@@ -3,7 +3,7 @@ SPDX-FileCopyrightText: 2026 CommuneOS Contributors
 SPDX-License-Identifier: Apache-2.0
 -->
 <script setup lang="ts">
-import { Activity, Building2, LayoutDashboard, LogOut, Package, ScrollText } from "lucide-vue-next";
+import { Activity, BarChart3, Building2, LayoutDashboard, LogOut, Package, ScrollText } from "lucide-vue-next";
 
 const { username, logout } = useAuth();
 const route = useRoute();
@@ -17,6 +17,7 @@ const menu = computed(() => [
   ...(xaInstalled.value ? [{ to: "/thu-tuc", label: "Danh mục thủ tục", icon: Package }] : []),
   { to: "/so-cai", label: "Sổ ghi nhận", icon: ScrollText },
   { to: "/tinh-trang", label: "Tình trạng hệ thống", icon: Activity },
+  { to: "/giam-sat", label: "Giám sát hệ thống", icon: BarChart3 },
 ]);
 const isActive = (to: string) => (to === "/" ? route.path === "/" : route.path === to || route.path.startsWith(`${to}/`));
 </script>

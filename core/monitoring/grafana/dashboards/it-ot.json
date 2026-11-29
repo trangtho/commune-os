@@ -1,0 +1,116 @@
+{
+  "uid": "communeos-it-ot",
+  "title": "CommuneOS — IT/OT mô phỏng (tùy chọn)",
+  "schemaVersion": 39,
+  "version": 1,
+  "refresh": "15s",
+  "time": {
+    "from": "now-1h",
+    "to": "now"
+  },
+  "panels": [
+    {
+      "id": 1,
+      "title": "MQTT connected",
+      "type": "stat",
+      "datasource": {
+        "type": "prometheus",
+        "uid": "communeos-prometheus"
+      },
+      "gridPos": {
+        "x": 0,
+        "y": 0,
+        "w": 12,
+        "h": 8
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "expr": "communeos_iot_mqtt_connected",
+          "legendFormat": "{{instance}} {{result}}"
+        }
+      ],
+      "options": {
+        "reduceOptions": {
+          "calcs": [
+            "lastNotNull"
+          ],
+          "values": false
+        }
+      }
+    },
+    {
+      "id": 2,
+      "title": "Events/giây",
+      "type": "timeseries",
+      "datasource": {
+        "type": "prometheus",
+        "uid": "communeos-prometheus"
+      },
+      "gridPos": {
+        "x": 12,
+        "y": 0,
+        "w": 12,
+        "h": 8
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "expr": "sum by(result)(rate(communeos_iot_events_total[1m]))",
+          "legendFormat": "{{instance}} {{result}}"
+        }
+      ],
+      "options": {}
+    },
+    {
+      "id": 3,
+      "title": "Ingestion p95 (giây)",
+      "type": "timeseries",
+      "datasource": {
+        "type": "prometheus",
+        "uid": "communeos-prometheus"
+      },
+      "gridPos": {
+        "x": 0,
+        "y": 8,
+        "w": 12,
+        "h": 8
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "expr": "histogram_quantile(0.95,sum by(le)(rate(communeos_iot_ingest_seconds_bucket[5m])))",
+          "legendFormat": "{{instance}} {{result}}"
+        }
+      ],
+      "options": {}
+    },
+    {
+      "id": 4,
+      "title": "Workflow sync",
+      "type": "timeseries",
+      "datasource": {
+        "type": "prometheus",
+        "uid": "communeos-prometheus"
+      },
+      "gridPos": {
+        "x": 12,
+        "y": 8,
+        "w": 12,
+        "h": 8
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "expr": "sum by(result)(communeos_iot_workflow_sync_total)",
+          "legendFormat": "{{instance}} {{result}}"
+        }
+      ],
+      "options": {}
+    }
+  ],
+  "tags": [
+    "communeos"
+  ],
+  "editable": false
+}

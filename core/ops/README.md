@@ -85,7 +85,54 @@ Chứng chỉ và CA nằm trong volume `https-data`; sao lưu volume này để
 ## Cập nhật phiên bản
 
 ```bash
-make backup      # sao lưu cơ sở dữ liệu và kho tệp
+make backup      # nếu đã có kho IoT, dùng make iot-backup thay thế
 git pull
 make up          # check-env báo nếu .env thiếu biến mới; migration chạy lại được; chờ dịch vụ sẵn sàng
 ```
+
+## Giám sát hệ thống (tùy chọn)
+
+Prometheus thu thập metrics APISIX, Keycloak, PostgreSQL và health probe của các dịch vụ lõi. Grafana cung cấp
+năm dashboard (Infrastructure, Gateway, Database, IT/OT, Lifecycle); Alertmanager nhận cảnh báo nội bộ. Không
+bật gửi cảnh báo ra ngoài mặc định. Các số liệu IT/OT và Node Exporter chỉ có khi dịch vụ tương ứng đang chạy.
+
+Bật profile `monitoring` trong `COMPOSE_PROFILES` ở `.env` (giữ các profile khác, ví dụ `https,monitoring`), rồi:
+
+```bash
+make secrets          # bản cài mới hoặc khi thiếu bí mật
+make check-env
+make up
+make monitoring-test  # kiểm tra cấu hình Prometheus và Alertmanager
+make monitoring-status
+sh core/monitoring/smoke.sh
+```
+
+Trên hệ thống đã chạy có thể dùng `make monitoring-up` để bật riêng các dịch vụ giám sát; lệnh kiểm tra bí mật
+trước khi khởi động, không tự sửa `.env`. Cấu hình Keycloak và Admin Portal ổn định với mọi profile; cổng metrics
+9000 của Keycloak chỉ ở mạng Docker. Trang `/giam-sat` của bảng quản trị cần quyền `sys_admin`, truy vấn Prometheus
+nội bộ, phân biệt dịch vụ lỗi với dữ liệu chưa sẵn sàng. Mẫu probe quá 60 giây không được coi là còn hợp lệ.
+
+Grafana mặc định ở `http://localhost:3300`, chỉ bind 127.0.0.1; tài khoản `monitoring-admin`, mật khẩu
+`GRAFANA_ADMIN_PASSWORD` trong `.env`. Grafana không cho truy cập ẩn danh hay tự đăng ký, chưa dùng SSO Keycloak.
+Mật khẩu từ biến môi trường chỉ áp dụng khi khởi tạo volume Grafana; đổi trên hệ thống đang chạy qua giao diện
+quản trị Grafana và cập nhật `.env` tương ứng. Không mở cổng HTTP ra ngoài; nếu cần truy cập từ xa, dùng kênh
+quản trị bảo mật và cấu hình `GRAFANA_PUBLIC_URL` phù hợp.
+
+- `make monitoring-linux-up`: thêm Node Exporter; CPU/RAM là chỉ số Linux host/VM, không phải macOS trực tiếp.
+- `make monitoring-down`: dừng dịch vụ giám sát và exporter Linux, giữ volume. Bỏ `monitoring` và `linux-metrics`
+  khỏi `COMPOSE_PROFILES` nếu muốn lần `make up` sau không khởi động lại chúng.
+- Khi cần kiểm tra cả metrics MQTT, chạy `MONITORING_EXPECT_IOT=1 sh core/monitoring/smoke.sh` sau `make iot-up`.
+- Prometheus giữ metrics tối đa 7 ngày hoặc 1 GB. Không thu thập đầy đủ tài nguyên từng container mặc định.
+
+### Bí mật của các profile
+
+`make secrets` sinh cả tám bí mật bổ sung trong cùng `.env`: `GRAFANA_ADMIN_PASSWORD`, `MONITOR_DB_PASSWORD`,
+`IOT_DB_PASSWORD`, `IOT_SIM_DB_PASSWORD`, `IOT_SIM_PASSWORD`, `IOT_INGEST_PASSWORD`, `IOT_ARCHIVE_ACCESS_KEY`,
+`IOT_ARCHIVE_SECRET_KEY`. Mỗi giá trị phải ít nhất 32 ký tự khi bật profile tương ứng; `make check-env` chặn
+bí mật thiếu hoặc yếu kể cả trên localhost. Không cần công cụ sinh bí mật riêng. Không cần các bí mật này khi chỉ
+chạy lõi. Giá trị đủ mạnh đang dùng được giữ nguyên; trên bản cài đã có dữ liệu, bí mật mở rộng đã có nhưng yếu
+cần được thay thủ công và đồng bộ với dịch vụ tương ứng (không tự xoay khóa). Giữ `.env` và bản sao ở quyền 0600.
+
+Không xóa volume, không đổi tên Compose project khi nâng cấp. Nếu đã dùng kho lạnh IoT, dùng `make iot-backup`
+và `make iot-restore` theo [README của gói](../../modules/quan-ly-thiet-bi/README.md). Không sao lưu mật khẩu
+hay metrics Grafana/Prometheus bằng các lệnh sao lưu dữ liệu nghiệp vụ.

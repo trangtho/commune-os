@@ -18,8 +18,9 @@ sh "$DIR/../identity/check-admin-env.sh" "$ENV_FILE" || exit 1
 
 DOMAIN=$(val COMMUNEOS_DOMAIN); DOMAIN=${DOMAIN:-localhost}
 BIND=$(val PORTAL_BIND_ADDRESS); BIND=${BIND:-127.0.0.1}
-PROFILES=$(val COMPOSE_PROFILES)
-HTTPS=false; case ",$PROFILES," in *,https,*) HTTPS=true ;; esac
+PROFILES=${COMPOSE_PROFILES-$(val COMPOSE_PROFILES)}
+[ -z "${EXTRA_PROFILES:-}" ] || PROFILES="${PROFILES:+$PROFILES,}$EXTRA_PROFILES"
+HTTPS=false; case ",$PROFILES," in *,https,*|*,\*,*) HTTPS=true ;; esac
 SERVER=false
 { [ "$DOMAIN" != localhost ] && [ "$DOMAIN" != 127.0.0.1 ]; } && SERVER=true
 [ "$BIND" != 127.0.0.1 ] && SERVER=true
@@ -44,6 +45,35 @@ if [ -n "$weak" ]; then
     exit 1
   fi
   echo "Cảnh báo: .env còn bí mật mẫu ($weak ). Chỉ dùng trên máy phát triển; máy chủ thật: make secrets."
+fi
+
+# Profile tùy chọn luôn cần bí mật đủ mạnh, kể cả localhost.
+required=""
+case ",$PROFILES," in *,monitoring,*|*,\*,*)
+  required="GRAFANA_ADMIN_PASSWORD MONITOR_DB_PASSWORD" ;;
+esac
+case ",$PROFILES," in *,iot,*|*,\*,*)
+  required="$required IOT_DB_PASSWORD IOT_SIM_DB_PASSWORD IOT_SIM_PASSWORD IOT_INGEST_PASSWORD
+    IOT_ARCHIVE_ACCESS_KEY IOT_ARCHIVE_SECRET_KEY"
+  modules=${COMMUNEOS_MODULES-$(val COMMUNEOS_MODULES)}
+  case ",$modules," in *,quan-ly-thiet-bi,*) ;; *)
+    echo "Profile iot cần gói quan-ly-thiet-bi trong COMMUNEOS_MODULES."
+    exit 1 ;;
+  esac
+  ;;
+esac
+bad=""
+for name in $required; do
+  v=$(val "$name")
+  case "$v" in
+    ''|doi-*|THAY_BANG*|changeme*|change-me*|secret*|password*|12345*) bad="$bad $name" ;;
+    *) [ "${#v}" -lt 32 ] && bad="$bad $name" ;;
+  esac
+done
+if [ -n "$bad" ]; then
+  echo "Profile tùy chọn thiếu bí mật hoặc bí mật quá ngắn:$bad"
+  echo "Chạy make secrets; với bí mật đã dùng, xem core/ops/README.md."
+  exit 1
 fi
 
 if [ "$HTTPS" = true ]; then

@@ -1,7 +1,7 @@
 <!-- SPDX-FileCopyrightText: 2026 CommuneOS Contributors -->
 <!-- SPDX-License-Identifier: Apache-2.0 -->
 <script setup lang="ts">
-import { Home,FolderOpen,Search,Bell,UserRound,ChevronDown,Menu,X,LogOut,LogIn,ClipboardList,Users,BarChart3,ListChecks } from 'lucide-vue-next'
+import { Home,FolderOpen,Search,Bell,UserRound,ChevronDown,Menu,X,LogOut,LogIn,ClipboardList,Users,BarChart3,ListChecks,Activity } from 'lucide-vue-next'
 import type { Application,ApplicationStatus,Notice,Staff } from '~/types/models'
 const route=useRoute();const showMobile=ref(false);const showAccount=ref(false)
 function closeMenus(){showMobile.value=false;showAccount.value=false}
@@ -23,12 +23,14 @@ watch(()=>auth.value?.authenticated,(loggedIn)=>{
 // Tự cập nhật mọi trang (phê duyệt, hồ sơ cá nhân, nhân viên, việc được giao, thông báo...) khi người khác thay đổi.
 useAutoRefresh(()=>Boolean(auth.value?.authenticated))
 // Menu trái; hồ sơ cá nhân và đăng xuất nằm trong menu tài khoản.
-const nav=[{to:'/',name:'Tổng quan',icon:Home},{to:'/ho-so',name:'Hồ sơ',icon:FolderOpen},{to:'/viec-duoc-giao',name:'Việc được giao',icon:ListChecks,countKey:'tasks'},{to:'/thu-tuc',name:'Thủ tục',icon:ClipboardList},{to:'/thong-bao',name:'Thông báo',icon:Bell},{to:'/bao-cao',name:'Điều hành',icon:BarChart3},{to:'/tai-khoan',name:'Nhân viên',icon:Users,leaderOnly:true}]
+const {data:iotEnabled,refresh:refreshIotEnabled,clear:clearIotEnabled}=await useFetch<{enabled:boolean}>('/api/iot/enabled',{key:'iot-enabled',immediate:Boolean(auth.value?.authenticated),default:()=>({enabled:false})})
+watch(()=>auth.value?.authenticated,(loggedIn)=>{if(loggedIn)void refreshIotEnabled();else clearIotEnabled()})
+const nav=[{to:'/',name:'Tổng quan',icon:Home},{to:'/ho-so',name:'Hồ sơ',icon:FolderOpen},{to:'/viec-duoc-giao',name:'Việc được giao',icon:ListChecks,countKey:'tasks'},{to:'/thu-tuc',name:'Thủ tục',icon:ClipboardList},{to:'/thong-bao',name:'Thông báo',icon:Bell},{to:'/bao-cao',name:'Điều hành',icon:BarChart3},{to:'/thiet-bi',name:'Thiết bị mô phỏng',icon:Activity,iotOnly:true},{to:'/tai-khoan',name:'Nhân viên',icon:Users,leaderOnly:true}]
 // Menu Nhân viên chỉ hiện với lãnh đạo xã; quyền thật do dịch vụ tài khoản của lõi kiểm tra.
-const menu=computed(()=>nav.filter(item=>!item.leaderOnly||auth.value?.role==='admin'))
+const menu=computed(()=>nav.filter(item=>(!item.leaderOnly||auth.value?.role==='admin')&&(!item.iotOnly||(auth.value?.authenticated && iotEnabled.value?.enabled))))
 const header=computed(()=>({
   '/':'Tổng quan hoạt động','/ho-so':'Quản lý hồ sơ hành chính','/thu-tuc':'Danh mục thủ tục hành chính',
-  '/thong-bao':'Thông báo & công khai','/bao-cao':'Trung tâm điều hành','/tai-khoan':'Quản lý nhân viên','/ho-so-ca-nhan':'Hồ sơ cá nhân','/viec-duoc-giao':'Việc được giao'
+  '/thong-bao':'Thông báo & công khai','/bao-cao':'Trung tâm điều hành','/thiet-bi':'Giám sát thiết bị mô phỏng','/tai-khoan':'Quản lý nhân viên','/ho-so-ca-nhan':'Hồ sơ cá nhân','/viec-duoc-giao':'Việc được giao'
 })[route.path]||(route.path.startsWith('/tai-khoan/')?'Quản lý nhân viên':route.path.startsWith('/ho-so/')?'Chi tiết hồ sơ':route.path.startsWith('/thu-tuc/')?'Chi tiết thủ tục':'Bảng quản trị cán bộ'))
 const roleLabel=computed(()=>auth.value?.role==='admin'?'Lãnh đạo xã':'Cán bộ xử lý')
 // Ô tìm nhanh theo mã hồ sơ ở đầu trang.

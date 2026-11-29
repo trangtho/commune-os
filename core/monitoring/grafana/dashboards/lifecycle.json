@@ -1,0 +1,123 @@
+{
+  "uid": "communeos-lifecycle",
+  "title": "CommuneOS — Data Lifecycle (tùy chọn)",
+  "schemaVersion": 39,
+  "version": 1,
+  "refresh": "15s",
+  "time": {
+    "from": "now-1h",
+    "to": "now"
+  },
+  "panels": [
+    {
+      "id": 1,
+      "title": "Hot rows",
+      "type": "stat",
+      "datasource": {
+        "type": "prometheus",
+        "uid": "communeos-prometheus"
+      },
+      "gridPos": {
+        "x": 0,
+        "y": 0,
+        "w": 12,
+        "h": 8
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "expr": "communeos_iot_hot_rows",
+          "legendFormat": "{{instance}} {{result}}"
+        }
+      ],
+      "options": {
+        "reduceOptions": {
+          "calcs": [
+            "lastNotNull"
+          ],
+          "values": false
+        }
+      }
+    },
+    {
+      "id": 2,
+      "title": "Cold rows",
+      "type": "stat",
+      "datasource": {
+        "type": "prometheus",
+        "uid": "communeos-prometheus"
+      },
+      "gridPos": {
+        "x": 12,
+        "y": 0,
+        "w": 12,
+        "h": 8
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "expr": "communeos_iot_cold_rows",
+          "legendFormat": "{{instance}} {{result}}"
+        }
+      ],
+      "options": {
+        "reduceOptions": {
+          "calcs": [
+            "lastNotNull"
+          ],
+          "values": false
+        }
+      }
+    },
+    {
+      "id": 3,
+      "title": "Archive jobs",
+      "type": "timeseries",
+      "datasource": {
+        "type": "prometheus",
+        "uid": "communeos-prometheus"
+      },
+      "gridPos": {
+        "x": 0,
+        "y": 8,
+        "w": 12,
+        "h": 8
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "expr": "sum by(result)(communeos_archive_jobs_total)",
+          "legendFormat": "{{instance}} {{result}}"
+        }
+      ],
+      "options": {}
+    },
+    {
+      "id": 4,
+      "title": "Rows archived",
+      "type": "timeseries",
+      "datasource": {
+        "type": "prometheus",
+        "uid": "communeos-prometheus"
+      },
+      "gridPos": {
+        "x": 12,
+        "y": 8,
+        "w": 12,
+        "h": 8
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "expr": "communeos_archive_rows_total",
+          "legendFormat": "{{instance}} {{result}}"
+        }
+      ],
+      "options": {}
+    }
+  ],
+  "tags": [
+    "communeos"
+  ],
+  "editable": false
+}

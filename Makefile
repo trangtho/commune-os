@@ -9,18 +9,19 @@ help: ## Liệt kê lệnh
 	@echo "Thiếu .env. Chạy cp .env.example .env và đổi các mật khẩu trước." && exit 1
 check-env: .env ## Kiểm tra .env có đủ biến bắt buộc (biến docker-compose.yml dùng mà không có giá trị mặc định)
 	@# .env tạo từ bản cũ có thể thiếu biến mới thêm; để trống thì dịch vụ vẫn chạy nhưng đăng nhập, gọi API lỗi khó hiểu.
-	@missing=""; for k in $$(grep -oE '[$$][{][A-Z_]+[}]' docker-compose.yml | tr -d '$$' | tr -d '{}' | sort -u); do \
+	@# Bỏ cặp dấu đô la escape trước khi tìm biến nội suy; shell trong container xử lý các biến đã escape.
+	@missing=""; for k in $$(sed 's/[$$][$$]/ /g' docker-compose.yml | grep -oE '[$$][{][A-Z_]+[}]' | tr -d '$$' | tr -d '{}' | sort -u); do \
 	  grep -qE "^$$k=.+" .env || missing="$$missing $$k"; done; \
 	if [ -n "$$missing" ]; then \
 	  echo "Tệp .env thiếu hoặc để trống các biến bắt buộc:$$missing"; \
 	  echo "Chép các dòng tương ứng từ .env.example sang .env (đổi giá trị bí mật), rồi chạy lại."; exit 1; fi
-	@sh core/ops/check-env.sh .env
+	@EXTRA_PROFILES="$(EXTRA_PROFILES)" sh core/ops/check-env.sh .env
 up: check-env ## Dựng và khởi động toàn bộ dịch vụ, tự nạp schema, danh mục thủ tục và mô hình AI (lần đầu); dữ liệu mẫu: make demo
 	$(COMPOSE) up -d --build
 	@# Cổng API và các dịch vụ Node của lõi chạy thẳng mã nguồn gắn từ core/ vào container: sau git pull, compose
 	@# thấy cấu hình không đổi nên không khởi động lại, container vẫn chạy mã cũ (thiếu API mới, đăng nhập, nộp hồ sơ lỗi).
 	$(COMPOSE) up -d --force-recreate --no-deps gateway orchestrator accounts files ai-gateway
-	@sh core/tests/wait-ready.sh 900
+	@COMPOSE="$(COMPOSE)" sh core/tests/wait-ready.sh 900
 
 secrets: ## Sinh ngẫu nhiên mọi bí mật còn để giá trị mẫu trong .env (chưa có .env thì tạo từ .env.example); chạy trước make up
 	@sh core/ops/secrets.sh .env
@@ -30,7 +31,7 @@ https-ca: ## Chép chứng chỉ gốc của proxy HTTPS (CA nội bộ, khi dù
 	@echo "Đã chép communeos-https-ca.crt. Cài vào mục 'Trusted Root Certification Authorities' trên máy cán bộ (xem core/ops/README.md)."
 
 ready: ## Chờ mọi dịch vụ sẵn sàng (healthcheck đạt, các bước khởi tạo đã xong); báo dịch vụ lỗi nếu có
-	@sh core/tests/wait-ready.sh 900
+	@COMPOSE="$(COMPOSE)" sh core/tests/wait-ready.sh 900
 
 demo: check-env ## Tạo 2 xã mẫu, lãnh đạo, cán bộ, công dân và hồ sơ mẫu qua API của lõi (chạy lại được; mật khẩu DEMO_PASSWORD, mặc định Demo@2026!)
 	$(COMPOSE) exec -T db sh -c 'psql -1 -q -v ON_ERROR_STOP=1 -U "$$POSTGRES_USER" -d "$$POSTGRES_DB" -f -' < modules/xa/demo/expanded-catalog.sql
@@ -55,7 +56,7 @@ test: demo ## Kiểm thử cách ly xã qua gateway (cần docker compose up; t�
 .PHONY: test-architecture test-commune portal-smoke workflow-expected-status-test example-enterprise test-platform
 
 test-architecture: ## Kiểm thử hợp đồng kiến trúc và mã hóa cookie (Node 22)
-	docker run --rm -v "$(CURDIR)":/w -w /w node:22-alpine node --experimental-strip-types --test core/tests/architecture.test.mjs
+	docker run --rm -v "$(CURDIR)":/w -w /w node:22-alpine node --experimental-strip-types --test core/tests/architecture.test.mjs core/tests/demo-login.test.mjs
 
 workflow-expected-status-test: demo ## Kiểm thử điều kiện trạng thái trong RPC workflow (ROLLBACK)
 	$(COMPOSE) exec -T db sh -c 'psql -v ON_ERROR_STOP=1 -U "$$POSTGRES_USER" -d "$$POSTGRES_DB"' < modules/xa/db/tests/workflow-expected-status.sql
@@ -163,3 +164,78 @@ doctor: .env ## Xem tình trạng kết nối, role, bảng và số lượng th
 	@$(COMPOSE) ps
 	@$(COMPOSE) exec -T db sh -c 'psql -v ON_ERROR_STOP=1 -U "$$POSTGRES_USER" -d "$$POSTGRES_DB"' < modules/xa/db/tests/diagnose.sql
 	@echo 'API health: curl -i http://localhost:3000/api/health'
+
+# Dịch vụ tùy chọn dùng profile; không xóa volume khi dừng.
+MONITORING = $(COMPOSE) --profile monitoring
+IOT = $(COMPOSE) --profile iot
+.PHONY: monitoring-up monitoring-down monitoring-status iot-up iot-down iot-status iot-incident iot-resume iot-backfill iot-archive iot-history iot-test
+monitoring-up: ## Bật Prometheus/Grafana (chạy make secrets trước)
+	@$(MAKE) check-env EXTRA_PROFILES=monitoring
+	$(MONITORING) up -d --build admin identity gateway prometheus grafana blackbox postgres-exporter alertmanager
+	$(MONITORING) restart gateway
+monitoring-down: ## Dừng monitoring, giữ volume và cấu hình lõi
+	$(MONITORING) --profile linux-metrics stop grafana prometheus blackbox postgres-exporter alertmanager node-exporter
+monitoring-status: ## Tình trạng dịch vụ monitoring
+	$(MONITORING) ps grafana prometheus blackbox postgres-exporter alertmanager
+
+# First install module with main and enable it for IOT_TENANT via Admin Portal.
+iot-up: ## Bật broker MQTT, worker và thiết bị ảo (sau khi cài/bật gói và make secrets)
+	@$(MAKE) check-env EXTRA_PROFILES=iot
+	$(IOT) up -d --build iot-cold-storage iot-worker iot-simulator
+	iot_status=$$($(IOT) ps -q iot-worker); test -n "$$iot_status"
+iot-down: ## Dừng IT/OT, giữ dữ liệu và bản lưu trữ
+	$(IOT) stop iot-simulator iot-worker mqtt iot-cold-storage
+iot-status: ## Xem tình trạng IT/OT
+	$(IOT) ps iot-worker iot-simulator mqtt iot-cold-storage
+iot-incident: ## Tạm dừng luồng thường, gửi nhiệt độ bất thường từ thiết bị ảo
+	$(IOT) stop iot-simulator
+	$(IOT) run --rm --no-deps iot-simulator python simulator.py incident
+	iot_status=$$($(IOT) ps -q iot-worker); test -n "$$iot_status"
+iot-resume: ## Chạy lại mô phỏng thường
+	$(IOT) start iot-simulator
+iot-backfill: ## Gửi 100 sự kiện mô phỏng 8 ngày trước (chính sách mặc định 7 ngày)
+	$(IOT) run --rm --no-deps iot-simulator python simulator.py backfill --count 100 --days 8
+iot-archive: ## Thử chạy một batch chuyển lạnh (worker cũng tự chạy)
+	$(IOT) exec -T iot-worker python service.py archive
+iot-history: ## Truy vấn dữ liệu lạnh bằng DuckDB (START=... END=...; tối đa 20 archive khớp)
+	$(IOT) exec -T iot-worker python service.py history $(if $(and $(START),$(END)),"$(START)" "$(END)",)
+iot-test: ## Kiểm thử mô hình sự kiện mô phỏng không cần Docker
+	python3 -m unittest discover -s modules/quan-ly-thiet-bi/runtime -p 'test_*.py' -v
+.PHONY: iot-smoke iot-sql-test
+iot-smoke: ## Kiểm thử runtime MQTT/Parquet/DuckDB trên tenant mô phỏng, cần iot-up
+	COMPOSE="$(COMPOSE)" sh modules/quan-ly-thiet-bi/runtime/smoke.sh
+iot-sql-test: ## Kiểm thử SQL cách ly tenant, chống trùng, twin (ROLLBACK)
+	$(COMPOSE) exec -T db sh -c 'psql -U "$$POSTGRES_USER" -d "$$POSTGRES_DB" -v ON_ERROR_STOP=1' < modules/quan-ly-thiet-bi/runtime/test-db.sql
+
+.PHONY: monitoring-test monitoring-linux-up
+monitoring-test: ## Validate config Prometheus and Alertmanager with official binaries
+	$(MONITORING) config -q
+	$(MONITORING) run --rm --no-deps --entrypoint promtool prometheus check config /etc/prometheus/prometheus.yml
+	$(MONITORING) run --rm --no-deps --entrypoint amtool alertmanager check-config /etc/alertmanager/alertmanager.yml
+monitoring-linux-up: ## Optional Linux host/VM CPU/RAM, not native macOS
+	$(MONITORING) --profile linux-metrics up -d node-exporter
+
+.PHONY: iot-verify-archives iot-sdk-test
+iot-verify-archives: ## Xác minh toàn bộ archive đã commit (chỉ đọc)
+	$(IOT) exec -T iot-worker python service.py verify-archives
+iot-sdk-test: ## Kiểm thử gói IT/OT qua API lõi (không yêu cầu gói xã)
+	sh modules/quan-ly-thiet-bi/test.sh
+.PHONY: iot-portal-demo iot-portal-smoke test-extensions-architecture
+iot-portal-demo: ## Kiểm thử SDK và bật thêm gói xa cho đơn vị IT/OT thử (cần cài xa)
+	IOT_WITH_XA=1 sh modules/quan-ly-thiet-bi/test.sh
+iot-portal-smoke: ## Kiểm thử phiên, quyền và API IT/OT trên Kênh cán bộ xã demo
+	node modules/quan-ly-thiet-bi/tests/portal-smoke.mjs
+test-extensions-architecture: ## Kiểm tra ranh giới lõi, gói IT/OT và giao diện
+	node --test core/tests/extensions-architecture.test.mjs
+
+.PHONY: iot-backup iot-restore
+iot-backup: .env ## Sao lưu nhất quán catalog + cold storage + hàng đợi MQTT; tạm dừng IoT
+	COMPOSE="$(IOT)" BACKUP_QUIESCE_SERVICES="iot-simulator iot-worker mqtt iot-cold-storage" EXTRA_BACKUP_VOLUMES="iot-cold-storage:/data:iot-cold-data.tgz mqtt:/mosquitto/data:iot-mqtt-data.tgz" sh core/backup/backup.sh
+iot-restore: .env ## GHI ĐÈ toàn bộ dữ liệu; chỉ trên bản cài cùng cấu hình, cần xác nhận
+	COMPOSE="$(IOT)" EXTRA_BACKUP_VOLUMES="iot-cold-storage:/data:iot-cold-data.tgz mqtt:/mosquitto/data:iot-mqtt-data.tgz" sh core/backup/restore.sh "$(BACKUP)"
+
+.PHONY: iot-scenario iot-stress
+iot-scenario: ## Kịch bản có seed: bình thường, bất thường, phục hồi; chạy trên tenant demo
+	$(IOT) run --rm --no-deps iot-simulator python simulator.py scenario --count $(or $(COUNT),36) --seed $(or $(SEED),42) --interval $(or $(INTERVAL),0.2)
+iot-stress: ## Phát sự kiện có giới hạn, xuất số sự kiện broker ACK; không phải benchmark ingestion
+	$(IOT) run --rm --no-deps iot-simulator python simulator.py stress --count $(or $(COUNT),100) --seed $(or $(SEED),42) --interval $(or $(INTERVAL),0.05)

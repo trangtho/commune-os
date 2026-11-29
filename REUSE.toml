@@ -8,6 +8,7 @@ version = 1
 [[annotations]]
 path = [
   "**/package.json",
+  "core/monitoring/grafana/dashboards/*.json",
   "**/package-lock.json",
   "**/tsconfig.json",
   "core/identity/realm/communeos-realm.json",

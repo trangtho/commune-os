@@ -1,0 +1,147 @@
+# SPDX-FileCopyrightText: 2026 CommuneOS Contributors
+# SPDX-License-Identifier: Apache-2.0
+openapi: 3.0.3
+info:
+  title: CommuneOS – Gói giám sát thiết bị mô phỏng
+  version: 0.3.0
+  license:
+    name: Apache-2.0
+    url: https://www.apache.org/licenses/LICENSE-2.0
+  description: |
+    API qua APISIX, dùng token Keycloak của đơn vị đã bật gói. Dữ liệu thiết bị là giả lập.
+    Không cần cài gói xã để dùng API; Kênh cán bộ xã yêu cầu cả hai gói.
+    MQTT, worker và kho lạnh nội bộ không mở API công khai.
+servers:
+  - url: /
+security:
+  - keycloak: []
+  - bearer: []
+paths:
+  /rest/rpc/iot_snapshot:
+    post:
+      summary: Trạng thái thiết bị, sự cố và metadata vòng đời dữ liệu
+      responses:
+        '200': { description: Dữ liệu theo quyền và đơn vị của token }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+  /rest/rpc/iot_device_config:
+    post:
+      summary: Lãnh đạo cấu hình thiết bị mô phỏng
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [p_device, p_kind, p_label, p_location, p_normal, p_threshold, p_manual, p_enabled, p_interval, p_cooldown]
+              properties:
+                p_device: { type: string, pattern: '^[A-Z0-9-]{1,48}$', example: TEMP-001 }
+                p_kind: { type: string, enum: [temperature, humidity, water, pm25] }
+                p_label: { type: string, minLength: 1, maxLength: 100 }
+                p_location: { type: string, maxLength: 100 }
+                p_normal: { type: number }
+                p_threshold: { type: number }
+                p_manual: { type: number, nullable: true }
+                p_enabled: { type: boolean }
+                p_interval: { type: integer, minimum: 2, maximum: 60 }
+                p_cooldown: { type: integer, minimum: 10, maximum: 3600 }
+            example: { p_device: TEMP-001, p_kind: temperature, p_label: Cảm biến thử, p_location: Phòng máy chủ, p_normal: 27.5, p_threshold: 35, p_manual: null, p_enabled: true, p_interval: 5, p_cooldown: 60 }
+      responses:
+        '200': { description: Đã lưu cấu hình }
+        '400': { $ref: '#/components/responses/BadRequest' }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+  /rest/rpc/iot_retention:
+    post:
+      summary: Lãnh đạo đặt thời gian lưu dữ liệu nóng cho batch mới
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [p_days]
+              properties:
+                p_days: { type: integer, minimum: 1, maximum: 365, example: 7 }
+      responses:
+        '200': { description: Chính sách đã cập nhật }
+        '400': { $ref: '#/components/responses/BadRequest' }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+  /rest/rpc/iot_history_request:
+    post:
+      summary: Tạo truy vấn lịch sử bất đồng bộ (tối đa 31 ngày)
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [p_start, p_end]
+              properties:
+                p_start: { type: string, format: date-time }
+                p_end: { type: string, format: date-time, description: Mốc kết thúc không bao gồm }
+      responses:
+        '200': { description: Mã truy vấn }
+        '400': { $ref: '#/components/responses/BadRequest' }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '409': { $ref: '#/components/responses/Conflict' }
+  /rest/rpc/iot_history_results:
+    post:
+      summary: Xem tối đa 10 truy vấn gần nhất của đơn vị
+      responses:
+        '200': { description: Danh sách kết quả và trạng thái }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+  /workflow/quan-ly-thiet-bi/{id}/actions:
+    parameters:
+      - name: id
+        in: path
+        required: true
+        schema: { type: string, pattern: '^QLTB-[0-9]{8}-[0-9A-F]{6}$' }
+    get:
+      summary: Xem bước và các hành động của quy trình
+      responses:
+        '200': { description: Trạng thái và hành động }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '404': { description: Không thấy đối tượng theo quyền }
+    post:
+      summary: Thực hiện bước BPMN qua dịch vụ điều phối lõi
+      description: Cần ghi chú khi báo cáo khắc phục hoặc từ chối; xác minh sự cố yêu cầu thiết bị phục hồi.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [action]
+              properties:
+                action: { type: string, enum: [acknowledged, assigned, resolved, approved, rejected] }
+                expectedStatus: { type: string, enum: [submitted, acknowledged, assigned, resolved] }
+                note: { type: string, nullable: true, maxLength: 500 }
+      responses:
+        '200': { description: Đã chuyển bước }
+        '400': { $ref: '#/components/responses/BadRequest' }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '404': { description: Không thấy đối tượng theo quyền }
+        '409': { $ref: '#/components/responses/Conflict' }
+components:
+  securitySchemes:
+    keycloak:
+      type: oauth2
+      flows:
+        password:
+          tokenUrl: /docs/token
+          scopes: {}
+    bearer:
+      type: http
+      scheme: bearer
+      bearerFormat: JWT
+  responses:
+    Unauthorized: { description: Thiếu hoặc hết hạn token }
+    Forbidden: { description: Không có quyền hoặc gói chưa bật }
+    BadRequest: { description: Dữ liệu hoặc bước không hợp lệ }
+    Conflict: { description: Xung đột trạng thái hoặc điều kiện chưa đáp ứng }

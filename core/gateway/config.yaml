@@ -6,6 +6,12 @@ apisix:
   # (mặc định theo TTL của DNS), để cổng không gọi vào IP cũ và trả 502.
   dns_resolver_valid: 5
 
+plugin_attr:
+  prometheus:
+    export_addr:
+      ip: 0.0.0.0
+      port: 9091
+
 deployment:
   role: data_plane
   role_data_plane:

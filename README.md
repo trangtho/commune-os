@@ -257,7 +257,13 @@ Hiện trạng cần biết (chi tiết trong [docs/CITIZEN_SETUP.md](docs/CITIZ
 - Kết quả giải quyết là phiếu mô phỏng, chưa ký số.
 
 Không nhập, tải lên hoặc đưa vào kho mã bất kỳ dữ liệu cá nhân thật nào.
-Không đưa bản demo ra Internet khi `DEMO_MODE=true`.
+Không đưa bản demo ra Internet khi `DEMO_MODE=true`. Đặt `DEMO_MODE=false` để ẩn gợi ý tài khoản mẫu trên các portal.
+Riêng Admin Portal chỉ hiển thị thông tin đăng nhập khi chủ động đặt `ADMIN_DEMO_HINT_ENABLED=true`,
+`ADMIN_DEMO_HINT_USERNAME` và `ADMIN_DEMO_HINT_PASSWORD` trong `.env` cho tài khoản quản trị thử nghiệm,
+trên localhost không dùng reverse proxy. Không tự lấy mật khẩu `COMMUNEOS_ADMIN_PASSWORD` để hiển thị,
+không dùng thông tin quản trị thật hoặc tái sử dụng mật khẩu ở môi trường khác. Các biến gợi ý chỉ hiển thị,
+không tạo hay đổi tài khoản. Cấu hình này không phải cơ chế bảo vệ khi công khai máy chủ; luôn tắt khi triển khai thật.
+Sau khi đổi cấu hình, dựng lại các portal bằng `docker compose up -d --build citizen commune admin`.
 
 Nếu trang báo "Không tải được thủ tục từ PostgreSQL": `make repair-db`, `make doctor`,
 rồi mở `http://localhost:3000/api/health`. Không xóa volume có dữ liệu cần giữ.
@@ -272,3 +278,9 @@ Cập nhật thời gian thực: [docs/REALTIME_CITIZEN.md](docs/REALTIME_CITIZE
 ## Đội phát triển
 
 Danh sách người đóng góp: [Contributors](https://github.com/trangtho/commune-os/graphs/contributors).
+
+### Giám sát hệ thống và IT/OT mô phỏng (tùy chọn)
+
+Các profile `monitoring` và `iot` trong `docker-compose.yml` không bắt buộc khi chạy chỉ lõi. Xem
+[vận hành giám sát](core/ops/README.md) và [gói quản lý thiết bị](modules/quan-ly-thiet-bi/README.md)
+để cài đặt, kiểm thử và quản lý vòng đời dữ liệu Hot–Warm–Cold.

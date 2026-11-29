@@ -13,6 +13,109 @@ permissions:
   contents: read
 
 jobs:
+  extensions-unit:
+    name: Monitoring / IT-OT — kiểm thử đơn vị
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - run: make iot-test
+      - run: make test-extensions-architecture
+      - run: node core/sdk/module-sdk.mjs validate
+      - run: python3 -m py_compile modules/quan-ly-thiet-bi/runtime/*.py
+      - run: sh -n modules/quan-ly-thiet-bi/runtime/mqtt.sh modules/quan-ly-thiet-bi/runtime/smoke.sh
+
+  extensions-integration:
+    name: Monitoring / IT-OT / Cold Data — ${{ matrix.modules }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    strategy:
+      fail-fast: false
+      matrix:
+        modules: ['quan-ly-thiet-bi', 'xa,quan-ly-thiet-bi']
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - name: Configure isolated demo project
+        run: |
+          make secrets > /dev/null
+          sed -i 's/^COMMUNEOS_MODULES=.*/COMMUNEOS_MODULES=${{ matrix.modules }}/' .env
+          sed -i 's/^PORTAL_ALLOW_LOCAL_HTTP=.*/PORTAL_ALLOW_LOCAL_HTTP=true/' .env
+          make check-env EXTRA_PROFILES=monitoring,iot
+          printf '\nIOT_WORKFLOW_USER=nhanvien.quan-ly-thiet-bi-thu\nIOT_WORKFLOW_PASSWORD=Demo@2026!\n' >> .env
+          docker compose --profile monitoring --profile iot config -q
+          make monitoring-test
+          python3 - <<'PYCODE'
+          import json, subprocess
+          def config(*args):
+              return json.loads(subprocess.check_output(['docker', 'compose', *args, 'config', '--format', 'json']))
+          base = config()['services']
+          full = config('--profile', 'monitoring', '--profile', 'iot')['services']
+          assert 'prometheus' not in base and 'iot-worker' not in base
+          assert 'prometheus' in full and 'iot-worker' in full
+          for name in ('admin', 'identity'):
+              assert base[name] == full[name], name
+          assert base['identity']['environment']['KC_METRICS_ENABLED'] == 'true'
+          assert base['admin']['environment']['NUXT_MONITORING_URL'] == 'http://prometheus:9090'
+          PYCODE
+      - name: Dựng lõi và portal tương ứng với các gói đã cài
+        env:
+          INSTALLED_MODULES: ${{ matrix.modules }}
+        run: |
+          set -- db db-setup identity identity-setup rest-keys rest gateway api-docs workflow-engine orchestrator storage files accounts admin
+          # Kênh công dân và Kênh cán bộ xã cần procedure_catalog của gói xa.
+          # Không khởi động chúng ở nhánh kiểm thử IT/OT độc lập.
+          case ",$INSTALLED_MODULES," in
+            *,xa,*) set -- "$@" citizen commune ;;
+          esac
+          docker compose up -d --build "$@"
+          sh core/tests/wait-ready.sh 900
+      - name: Kiểm tra IT/OT độc lập không cần gói xã hay portal xã
+        if: matrix.modules == 'quan-ly-thiet-bi'
+        run: |
+          curl -fsS http://localhost:3001/api/health
+          test "$(curl -sS -o /dev/null -w '%{http_code}' -X POST -H 'Content-Type: application/json' -d '{}' http://localhost:9080/public/rpc/procedure_catalog)" = 404
+          services=$(docker compose ps -a --services)
+          if printf '%s\n' "$services" | grep -Eq '^(citizen|commune)$'; then
+            echo 'Không được dựng portal xã khi chỉ cài IT/OT.'
+            exit 1
+          fi
+      - name: SDK workflow, SQL isolation and monitoring
+        run: |
+          if [ '${{ matrix.modules }}' = 'xa,quan-ly-thiet-bi' ]; then
+            make iot-portal-demo
+          else
+            make iot-sdk-test
+          fi
+          make iot-sql-test
+          make monitoring-up
+          # Dựng lại theo cấu hình gốc, không truyền profile monitoring. Không được mất metrics.
+          docker compose up -d --force-recreate --no-deps admin identity
+          sh core/tests/wait-ready.sh 900
+          make iot-up
+          make iot-smoke
+          sh modules/quan-ly-thiet-bi/runtime/incident-smoke.sh
+          make iot-history
+          make iot-verify-archives
+          sh modules/quan-ly-thiet-bi/runtime/failure-smoke.sh
+          MONITORING_EXPECT_IOT=1 sh core/monitoring/smoke.sh
+      - name: Kiểm thử tích hợp Kênh cán bộ xã (chỉ khi cài gói xã)
+        if: matrix.modules == 'xa,quan-ly-thiet-bi'
+        run: make iot-portal-smoke
+      - name: Print extension logs on failure
+        if: failure()
+        run: |
+          docker compose --profile monitoring --profile iot ps -a || true
+          docker compose logs --no-color --tail=80 db-setup identity-setup rest-keys rest gateway accounts orchestrator citizen commune admin || true
+          docker compose --profile monitoring --profile iot logs --no-color --tail=80 iot-db-setup iot-worker iot-simulator mqtt iot-cold-storage prometheus grafana postgres-exporter monitor-db-setup || true
+
   giay-phep:
     name: Giấy phép (REUSE)
     runs-on: ubuntu-latest

@@ -11,6 +11,17 @@ Mọi thay đổi đáng chú ý của dự án được ghi tại đây.
 
 ## [Chưa phát hành]
 
+### Thêm (Giám sát hệ thống, IT/OT mô phỏng và vòng đời dữ liệu)
+
+- Giám sát dịch vụ lõi bằng Prometheus, Grafana, Alertmanager và các exporter; trang Giám sát hệ thống trong bảng
+  quản trị. Profile `monitoring` độc lập với các gói nghiệp vụ.
+- Gói `quan-ly-thiet-bi`: MQTT, registry cảm biến mô phỏng, Digital Twin, ngưỡng và cảnh báo mất kết nối; quy trình
+  xử lý sự cố BPMN, phân quyền theo đơn vị và sổ ghi nhận. Profile `iot` cung cấp runtime tùy chọn.
+- Tổng hợp telemetry theo giờ; chuyển dữ liệu lịch sử sang Parquet trên SeaweedFS, kiểm tra SHA-256 và dữ liệu trước
+  khi xóa bản nóng; retry, nhật ký chuyển tầng, truy vấn DuckDB có giới hạn và sao lưu nhất quán.
+- Tích hợp bí mật vào `make secrets`, kiểm tra theo profile bằng `make check-env`; kiểm thử độc lập qua API và tích hợp
+  Kênh cán bộ xã. Hướng dẫn: [vận hành](core/ops/README.md) và [gói thiết bị](modules/quan-ly-thiet-bi/README.md).
+
 ### Thêm (Trung tâm điều hành, không gian Dữ liệu số [D], 2026-11-28)
 
 - Lõi tính số liệu điều hành cho mọi gói (`core/db/init/12-dieu-hanh.sql`, `POST /rest/rpc/ops_summary`): đối tượng mới
