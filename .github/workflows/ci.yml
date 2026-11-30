@@ -243,10 +243,13 @@ jobs:
       # Dựng như người dùng chạy make up, trừ trợ lý AI (tải mô hình khoảng 2,6 GB) và quét mã độc (tùy chọn).
       # Ba ứng dụng Nuxt được build từ mã nguồn ở bước này.
       - name: Dựng lõi và ba ứng dụng từ mã nguồn
-        run: >-
-          docker compose up -d --build
-          db db-setup identity identity-setup rest-keys rest gateway api-docs workflow-engine orchestrator
-          storage files accounts citizen commune admin
+        run: |
+          docker compose up -d --build \
+            db db-setup identity identity-setup rest-keys rest gateway api-docs workflow-engine orchestrator \
+            storage files accounts citizen commune admin
+          # OCR của lõi (/ai/ocr) không cần mô hình AI: dựng ocr và ai-gateway, không kéo theo Ollama (--no-deps);
+          # các kiểm tra trợ lý AI tự bỏ qua khi chưa có mô hình.
+          docker compose up -d --build --no-deps ocr ai-gateway
 
       - name: Chờ mọi dịch vụ sẵn sàng (healthcheck)
         run: sh core/tests/wait-ready.sh 900

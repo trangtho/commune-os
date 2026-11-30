@@ -104,6 +104,8 @@ ID=$(body_of "$r" | jfield id)
 # 2b. Danh mục của gói (mục "catalogs"): bảng quản trị thấy danh mục "Loại đơn nghỉ phép"; đơn ghi loại phải là loại
 #     đơn vị đã bật và không quá số ngày tối đa; quản trị tắt loại cho đơn vị thì không nộp được loại đó.
 cat=$(body_of "$(call GET "$QT" "/rest/catalogs?module=eq.doanh-nghiep&select=name")" | python3 -c 'import json,sys; print(",".join(c["name"] for c in json.load(sys.stdin)))')
+# Đơn vị tạo sau khi cài gói chưa dùng loại đơn nào: quản trị bật loại "việc riêng" cho Công ty A trước.
+call POST "$QT" /rest/rpc/leave_type_set_tenant "{\"p_tenant\":\"$CODE\",\"p_key\":\"viec-rieng\",\"p_enabled\":true}" >/dev/null
 c_long=$(code_of "$(call POST "$NV" /rest/rpc/leave_request_create '{"from_date":"2027-01-04","to_date":"2027-01-09","reason":"Việc riêng dài ngày","leave_type":"viec-rieng"}')")
 c_ok=$(code_of "$(call POST "$NV" /rest/rpc/leave_request_create '{"from_date":"2027-01-04","to_date":"2027-01-05","reason":"Việc riêng","leave_type":"viec-rieng"}')")
 call POST "$QT" /rest/rpc/leave_type_set_tenant "{\"p_tenant\":\"$CODE\",\"p_key\":\"viec-rieng\",\"p_enabled\":false}" >/dev/null
