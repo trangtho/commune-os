@@ -75,15 +75,23 @@ SQL
   psql -q -v ON_ERROR_STOP=1 -v m="$m" -v manifest="$(cat "$manifest")" >/dev/null <<'SQL'
 SELECT public.module_roles_sync(:'m', :'manifest'::json -> 'roles');
 SQL
-  # Loại đối tượng có quy trình (mục "workflows") và biểu đồ riêng (mục "stats") cho số liệu điều hành của lõi.
+  # Loại đối tượng có quy trình (mục "workflows"), biểu đồ riêng (mục "stats") cho số liệu điều hành của lõi,
+  # tác tử AI có người duyệt (mục "agents", core/db/init/14-tac-tu.sql), danh mục cấu hình (mục "catalogs", 16-danh-muc.sql).
   psql -q -v ON_ERROR_STOP=1 -v m="$m" -v manifest="$(cat "$manifest")" >/dev/null <<'SQL'
 SELECT public.workflow_registry_sync(:'m', :'manifest'::json -> 'workflows');
 SELECT public.stats_widgets_sync(:'m', :'manifest'::json -> 'stats');
+SELECT public.agents_sync(:'m', :'manifest'::json -> 'agents');
+SELECT public.catalogs_sync(:'m', :'manifest'::json -> 'catalogs');
 SQL
   psql -q -v ON_ERROR_STOP=1 -v manifest="$(cat "$manifest")" <<'SQL'
-INSERT INTO core_modules (name, title, version)
-VALUES (:'manifest'::json ->> 'name', :'manifest'::json ->> 'title', :'manifest'::json ->> 'version')
-ON CONFLICT (name) DO UPDATE SET title = EXCLUDED.title, version = EXCLUDED.version, updated_at = now();
+INSERT INTO core_modules (name, title, version, kind_code, kind_title, tenant_kinds)
+VALUES (:'manifest'::json ->> 'name', :'manifest'::json ->> 'title', :'manifest'::json ->> 'version',
+        :'manifest'::json -> 'tenantKind' ->> 'code', :'manifest'::json -> 'tenantKind' ->> 'title',
+        CASE WHEN :'manifest'::json -> 'tenantKinds' IS NOT NULL
+             THEN ARRAY(SELECT json_array_elements_text(:'manifest'::json -> 'tenantKinds'))
+             ELSE ARRAY(SELECT x FROM (VALUES (:'manifest'::json -> 'tenantKind' ->> 'code')) v(x) WHERE x IS NOT NULL) END)
+ON CONFLICT (name) DO UPDATE SET title = EXCLUDED.title, version = EXCLUDED.version, kind_code = EXCLUDED.kind_code,
+  kind_title = EXCLUDED.kind_title, tenant_kinds = EXCLUDED.tenant_kinds, updated_at = now();
 SQL
 done
 
@@ -93,6 +101,10 @@ psql -q -v ON_ERROR_STOP=1 -c "DELETE FROM core_modules WHERE name NOT IN (${lis
 psql -q -v ON_ERROR_STOP=1 -c "DELETE FROM core_public_rpc WHERE module <> 'core' AND module NOT IN (${list:-''})"
 psql -q -v ON_ERROR_STOP=1 -c "DELETE FROM core_workflows WHERE module NOT IN (${list:-''})"
 psql -q -v ON_ERROR_STOP=1 -c "DELETE FROM core_stats_widgets WHERE module NOT IN (${list:-''})"
+psql -q -v ON_ERROR_STOP=1 -c "DELETE FROM core_agents WHERE module <> 'core' AND module NOT IN (${list:-''})"
+psql -q -v ON_ERROR_STOP=1 -c "DELETE FROM core_catalogs WHERE module NOT IN (${list:-''})"
+# Đơn vị cài trước khi có loại đơn vị: lấy loại từ gói đang bật có định nghĩa loại (xã bật gói xa → loại xa).
+psql -q -v ON_ERROR_STOP=1 -c "UPDATE tenants t SET kind = (SELECT m.kind_code FROM tenant_modules tm JOIN core_modules m ON m.name = tm.module WHERE tm.tenant_id = t.id AND m.kind_code IS NOT NULL ORDER BY tm.enabled_at LIMIT 1) WHERE t.kind IS NULL"
 
 for f in "$CORE_DIR"/9*; do [ -e "$f" ] && run "$f"; done
 psql -q -v ON_ERROR_STOP=1 -c "NOTIFY pgrst, 'reload schema'"

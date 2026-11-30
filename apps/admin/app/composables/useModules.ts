@@ -30,6 +30,14 @@ export function useModules() {
   const modulesOf = (code: string) => tenantModules.value.filter((m) => m.tenant_code === code);
   /** Gói xã có được cài trên lõi không (để hiện phần thủ tục, hồ sơ). */
   const xaInstalled = computed(() => modules.value.some((m) => m.name === "xa"));
+  /** Loại đơn vị do các gói đã cài định nghĩa (xã, doanh nghiệp...). */
+  const kinds = computed(() =>
+    modules.value.filter((m) => m.kind_code).map((m) => ({ code: m.kind_code as string, title: m.kind_title || (m.kind_code as string) })),
+  );
+  const kindTitle = (kind: string | null | undefined) => kinds.value.find((k) => k.code === kind)?.title ?? "Chưa phân loại";
+  /** Gói dùng được cho một loại đơn vị: gói không giới hạn loại, hoặc có loại này trong danh sách. */
+  const modulesForKind = (kind: string | null | undefined) =>
+    modules.value.filter((m) => !m.tenant_kinds?.length || (!!kind && m.tenant_kinds.includes(kind)));
 
   async function setModule(code: string, module: string, enabled: boolean): Promise<string | null> {
     try {
@@ -41,5 +49,5 @@ export function useModules() {
     }
   }
 
-  return { modules, tenantModules, error, load, has, modulesOf, xaInstalled, setModule };
+  return { modules, tenantModules, error, load, has, modulesOf, xaInstalled, setModule, kinds, kindTitle, modulesForKind };
 }

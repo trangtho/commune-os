@@ -37,8 +37,8 @@ vị và bật, tắt ở bảng quản trị (Đơn vị → chi tiết đơn v
 
 | Thư mục | Thuộc | Nội dung |
 | --- | --- | --- |
-| `core/` | Lõi | Mọi dịch vụ: `identity` (Keycloak), `gateway` (APISIX), `db`/`rest` (PostgreSQL, PostgREST), `workflow-engine`/`orchestrator` (Flowable, dịch vụ điều phối), `storage`/`files` (kho tệp), `accounts` (tài khoản), `ai`/`ai-gateway`, `api-docs` |
-| `core/db/init/` | Lõi | Đơn vị, hàm đọc token, quy trình, sổ ghi nhận, nhật ký tài khoản, danh sách gói, móc đầu yêu cầu ([core/db](../core/db/README.md)) |
+| `core/` | Lõi | Mọi dịch vụ: `identity` (Keycloak), `gateway` (APISIX), `db`/`rest` (PostgreSQL, PostgREST), `workflow-engine`/`orchestrator` (Flowable, dịch vụ điều phối), `storage`/`files` (kho tệp), `accounts` (tài khoản), `ai`/`ai-gateway`/`ocr` (AI, nhận dạng chữ), `api-docs` |
+| `core/db/init/` | Lõi | Đơn vị, hàm đọc token, quy trình, sổ ghi nhận và ký số mốc sổ, nhật ký tài khoản, danh sách gói, móc đầu yêu cầu, số liệu điều hành, thông báo, tác tử AI ([core/db](../core/db/README.md)) |
 | `modules/xa/` | Gói xã | Công dân, thủ tục, hồ sơ (SQL, kiểm thử SQL), quy trình `xu-ly-ho-so`, dữ liệu mẫu, gói thủ tục, cấu hình Keycloak của Kênh người dân (`identity/realm.json`), đặc tả API riêng (`api-docs.yaml`), kiểm thử qua lõi (`tests/`) |
 | `modules/doanh-nghiep/` | Gói doanh nghiệp | Đơn nghỉ phép (SQL), quy trình `duyet-nghi-phep`, kiểm thử |
 | `apps/` | Ứng dụng | Kênh người dân, màn hình cán bộ (của gói xã); bảng quản trị (quản trị nền tảng: đơn vị, gói, sổ ghi nhận; danh mục thủ tục chỉ hiện khi cài gói xã). Chỉ gọi lõi qua cổng API |
@@ -47,13 +47,14 @@ Lõi không biết gói nào tồn tại; mọi thứ riêng của gói nằm tr
 
 | Thành phần của lõi | Đọc mục | Gói xã khai báo |
 | --- | --- | --- |
-| `core/db/migrate.sh` | `db`, `knowledge`, `roles`, `publicRpc`, `workflows`, `stats` | 43 tệp SQL; hàm khách gọi được (`procedure_catalog`...); 4 biểu đồ trên Trung tâm điều hành |
-| Dịch vụ điều phối | `workflows`, `jobs` | Quy trình hồ sơ `/workflow/dossiers`; nhắc việc, rà soát lưu trữ |
+| `core/db/migrate.sh` | `db`, `knowledge`, `roles`, `publicRpc`, `workflows`, `stats`, `agents`, `catalogs`, `tenantKind`, `tenantKinds` | 44 tệp SQL; hàm khách gọi được (`procedure_catalog`...); 4 biểu đồ trên Trung tâm điều hành; 2 tác tử AI |
+| Dịch vụ điều phối | `workflows`, `jobs`, `agents` | Quy trình hồ sơ `/workflow/dossiers`; nhắc việc, rà soát lưu trữ; chạy tác tử định kỳ |
 | Dịch vụ tệp | `attachments`, `files` | Giấy tờ hồ sơ, giấy tờ cán bộ, giấy tờ trong mã chuyển hồ sơ |
 | Dịch vụ tài khoản | `registration` | Công dân tự đăng ký (client `citizen-app`, vai trò `citizen`) |
 | `identity-setup` (Keycloak) | `identity`, `roles` | Client, vai trò, thuộc tính của Kênh người dân |
 | `ai-gateway` | `knowledgeProvider`, `registration` | Tri thức thủ tục, câu hỏi thường gặp, hướng dẫn nghiệp vụ |
 | Trang tài liệu API | `api-docs.yaml` của gói | Đặc tả "CommuneOS – Gói xã" |
+| Bảng quản trị | `catalogs`, `tenantKind` | Thủ tục hành chính trên trang "Gói nghiệp vụ"; loại đơn vị "Xã, phường" khi tạo đơn vị |
 
 - PostgREST gọi `public.rest_pre_request()` của lõi đầu mỗi yêu cầu: chặn khách gọi hàm không do gói nào khai báo
   (`publicRpc`), rồi gọi móc của các gói (gói xã đặt biến RLS của công dân, `public.register_request_hook`). Cổng API vì
@@ -108,7 +109,16 @@ Các bước khi tự viết, theo mẫu [modules/doanh-nghiep](../modules/doanh
    `public`); `knowledgeProvider` nếu gói có nguồn tri thức riêng ([core/ai](../core/ai/README.md#nguồn-tri-thức));
    `files` nếu gói cần đường dẫn tệp riêng; `publicRpc` cho hàm khách chưa đăng nhập được gọi; `stats` cho biểu đồ
    riêng trên Trung tâm điều hành (`rpc`, `title`, `unit`; hàm `api.<rpc>(p_days int)` trả `[{label, value}]`, chạy bằng
-   quyền người gọi; số liệu chung đã có sẵn từ `workflows` và sổ ghi nhận, bước gửi ghi sổ hành động `submitted`); `registration` và
+   quyền người gọi; số liệu chung đã có sẵn từ `workflows` và sổ ghi nhận, bước gửi ghi sổ hành động `submitted`); `agents`
+   cho tác tử AI nghiệp vụ riêng (`name`, `title`, `description`, `detect`, `action`, `approver` là `leader` hoặc `staff`,
+   `everyMinutes`; hàm `api.<detect>(p_tenant text)` trả `[{ref, title, reason, params}]`, hàm `api.<action>` là API sẵn có
+   của gói, nhận `params` làm tham số có tên; [cơ chế](../core/db/init/14-tac-tu.sql)). Không khai báo gì thì đối tượng
+   có quy trình của gói vẫn được tác tử "Theo dõi tiến độ" của lõi theo dõi; `tenantKind` nếu gói định nghĩa một loại
+   đơn vị (`{ code, title }`, ví dụ "Xã, phường") và `tenantKinds` nếu gói dùng được cho loại khác (danh sách mã; không
+   khai báo gì thì gói dùng cho mọi loại đơn vị); `catalogs` cho danh mục cấu hình trong bảng quản trị (`name`, `title`,
+   `view`, `key`, `fields`, `save`, `tenantToggle`, hoặc `page` nếu gói có trang riêng; bảng quản trị tự dựng thẻ trên trang "Gói nghiệp vụ",
+   trang danh mục, tab bật/tắt theo đơn vị; mẫu: danh mục "Loại đơn nghỉ phép" của gói doanh nghiệp,
+   [cơ chế](../core/db/init/16-danh-muc.sql)); `registration` và
    `identity` nếu gói có người dùng bên ngoài tự đăng ký (như công dân của gói xã); `api-docs.yaml` cạnh `module.json`
    để trang tài liệu API hiện đường dẫn riêng của gói.
    Hàm đổi trạng thái phải kiểm tra `public.is_workflow_call()` để mọi bước đi qua sơ đồ.

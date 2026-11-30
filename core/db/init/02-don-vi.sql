@@ -19,6 +19,9 @@ ALTER TABLE tenants ADD COLUMN IF NOT EXISTS status text NOT NULL DEFAULT 'activ
 ALTER TABLE tenants ADD COLUMN IF NOT EXISTS created_at timestamptz NOT NULL DEFAULT now();
 ALTER TABLE tenants DROP CONSTRAINT IF EXISTS tenants_status_check;
 ALTER TABLE tenants ADD CONSTRAINT tenants_status_check CHECK (status IN ('active', 'locked'));
+-- Loại đơn vị (xã, doanh nghiệp...): do gói nghiệp vụ định nghĩa (mục "tenantKind" của module.json); quyết định đơn vị
+-- được bật những gói nào (08-goi-theo-don-vi.sql). NULL: chưa phân loại, chỉ bật được gói dùng cho mọi loại.
+ALTER TABLE tenants ADD COLUMN IF NOT EXISTS kind text CHECK (kind ~ '^[a-z][a-z0-9-]{0,40}$');
 
 -- ===== 2. Hàm đọc token =====
 -- Mã đơn vị của người gọi. Không có token → NULL → không thấy gì.
@@ -87,7 +90,7 @@ $$;
 -- Gói nghiệp vụ được tạo lại bảng ảo này với cột thống kê riêng ở cuối (ví dụ gói xã thêm dossier_count).
 DROP VIEW IF EXISTS api.tenants;
 CREATE VIEW api.tenants AS
-SELECT t.id, t.code, t.name, t.status, t.created_at
+SELECT t.id, t.code, t.name, t.status, t.created_at, t.kind
 FROM tenants t
 WHERE public.is_sys_admin() OR t.code = public.current_tenant_code()
 ORDER BY t.code;

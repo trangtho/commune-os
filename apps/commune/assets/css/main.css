@@ -29,6 +29,8 @@ html, body, #__nuxt {
    sr-only...) để chúng không kéo dài chiều cao trang. Màn hình hẹp dùng cách cuộn cả trang (@media bên dưới ghi đè). */
 .commune-app-shell, .commune-workspace { overflow: clip; }
 .commune-inner-scroll { position: relative; }
+/* Trang một cột (đăng nhập, layout blank): khung vừa là nền vừa là vùng cuộn, nội dung dài hơn màn hình phải cuộn được. */
+.commune-app-shell.commune-inner-scroll { overflow-x: hidden; overflow-y: auto; }
 body { margin: 0; max-width: 100%; }
 #__nuxt { min-width: 0; max-width: 100%; }
 .commune-app-shell { height: 100vh; height: 100dvh; min-height: 0; }

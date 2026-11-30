@@ -48,11 +48,15 @@ GRANT SELECT ON staff_notifications TO "commune-app";
 GRANT SELECT, INSERT ON staff_notification_reads TO "commune-app";
 
 -- ===== API cho màn hình cán bộ =====
+-- Gộp thêm thông báo dùng chung của lõi (core/db/init/13-thong-bao.sql: tác tử AI, các gói khác) để cán bộ xem một chỗ.
 CREATE OR REPLACE VIEW api.staff_notifications WITH (security_invoker = true) AS
 SELECT n.id, n.dossier_id AS application_id, n.title, n.body, n.category, n.created_at,
        EXISTS (SELECT 1 FROM staff_notification_reads r
                WHERE r.notification_id = n.id AND r.staff_id = public.current_staff_id()) AS is_read
-FROM staff_notifications n;
+FROM staff_notifications n
+UNION ALL
+SELECT c.id, (SELECT a.id FROM applications a WHERE a.id = c.ref_id), c.title, c.body, c.category, c.created_at, c.is_read
+FROM api.notifications c;
 GRANT SELECT ON api.staff_notifications TO "commune-app";
 
 CREATE OR REPLACE FUNCTION api.read_staff_notification(notification_id uuid) RETURNS json
@@ -62,6 +66,7 @@ BEGIN
   INSERT INTO staff_notification_reads (notification_id, staff_id)
   SELECT n.id, public.current_staff_id() FROM staff_notifications n WHERE n.id = read_staff_notification.notification_id
   ON CONFLICT DO NOTHING;
+  IF NOT FOUND THEN PERFORM api.notification_read(read_staff_notification.notification_id); END IF;
   RETURN json_build_object('ok', true);
 END $$;
 
@@ -74,6 +79,7 @@ BEGIN
   SELECT n.id, public.current_staff_id() FROM staff_notifications n
   ON CONFLICT DO NOTHING;
   GET DIAGNOSTICS v_count = ROW_COUNT;
+  v_count := v_count + coalesce((api.notification_read(NULL) ->> 'marked')::int, 0);
   RETURN json_build_object('ok', true, 'marked', v_count);
 END $$;
 

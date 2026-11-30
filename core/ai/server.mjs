@@ -25,7 +25,7 @@
 // Nền: định kỳ tạo vector cho đoạn tri thức mới hoặc đã sửa (hàm api.ai_* chỉ nhận WORKFLOW_TOKEN).
 
 import { createServer } from 'node:http'
-import { createHash, createPublicKey, verify } from 'node:crypto'
+import { createHash, createPublicKey, timingSafeEqual, verify } from 'node:crypto'
 import { existsSync, readFileSync } from 'node:fs'
 import { join } from 'node:path'
 
@@ -35,6 +35,8 @@ const env = (name, fallback) => {
   return v
 }
 const OLLAMA_URL = env('OLLAMA_URL', 'http://ai:11434').replace(/\/$/, '')
+// Dịch vụ nhận dạng chữ của lõi (core/ocr), cùng mạng nội bộ ai-internal.
+const OCR_URL = env('OCR_URL', 'http://ocr:3000').replace(/\/$/, '')
 const REST_URL = env('REST_URL', 'http://rest:3000').replace(/\/$/, '')
 const KEYCLOAK_URL = env('KEYCLOAK_URL', 'http://identity:8080').replace(/\/$/, '')
 const REALM = env('KEYCLOAK_REALM', 'communeos')
@@ -220,6 +222,46 @@ async function selectQuotes(question, chunks) {
   return quotesFromSelections(parsed, sources)
 }
 
+// ---------- Nhận dạng chữ (OCR) ----------
+// Chuyển nguyên ảnh (PNG, JPEG, tối đa 5 MB) sang dịch vụ core/ocr trong mạng nội bộ; không lưu, không ghi log nội dung.
+async function ocr(req) {
+  const type = String(req.headers['content-type'] || '').split(';')[0].trim()
+  if (!['image/png', 'image/jpeg'].includes(type)) throw new HttpError(415, 'Chỉ nhận ảnh PNG hoặc JPEG')
+  const chunks = []
+  let size = 0
+  for await (const c of req) {
+    size += c.length
+    if (size > 5 * 1024 * 1024) throw new HttpError(413, 'Ảnh vượt quá 5 MB')
+    chunks.push(c)
+  }
+  const r = await fetch(`${OCR_URL}/ocr`, {
+    method: 'POST', headers: { 'content-type': type }, body: Buffer.concat(chunks), signal: AbortSignal.timeout(40000),
+  }).catch(() => { throw new HttpError(503, 'Dịch vụ nhận dạng chữ chưa sẵn sàng') })
+  const body = await r.json().catch(() => ({}))
+  if (!r.ok) throw new HttpError(r.status >= 500 ? 503 : r.status, body.message || 'Không nhận dạng được ảnh')
+  return body
+}
+
+// ---------- Lời giải thích cho đề xuất của tác tử (core/db/init/14-tac-tu.sql) ----------
+// Mô hình viết một câu cho cán bộ từ dữ kiện gói đã tính (tiêu đề, lý do). Câu có con số không có trong dữ kiện thì bỏ
+// (chống bịa số liệu); khi đó đề xuất chỉ hiện lý do của gói.
+const AGENT_SYSTEM = 'Viết lại phần LÝ DO thành đúng MỘT câu tiếng Việt ngắn gọn (tối đa 25 từ) cho cán bộ đọc nhanh, ' +
+  'giữ nguyên ý và số liệu, đặt điều cấp bách lên đầu. Không thêm ý, việc, số liệu hay tên người nào khác.'
+export async function agentNote(p) {
+  const facts = `VIỆC: ${String(p?.title || '').slice(0, 300)}\nLÝ DO: ${String(p?.reason || '').slice(0, 600)}`
+  if (!String(p?.reason || '').trim()) return null
+  const d = await ollama('/api/chat', {
+    model: CHAT_MODEL, stream: false, think: false, keep_alive: '24h',
+    options: { temperature: 0, num_predict: 90, num_ctx: NUM_CTX },
+    messages: [{ role: 'system', content: AGENT_SYSTEM }, { role: 'user', content: facts }],
+  }, SELECT_TIMEOUT)
+  const note = String(d.message?.content || '').replace(/<think>[\s\S]*?<\/think>/g, '').replace(/\s+/g, ' ').trim()
+    .replace(/^(điều cấp bách|lý do|việc)\s*:\s*/i, '').slice(0, 300)
+  const known = new Set(facts.match(/\d+/g) || [])
+  if (!note || (note.match(/\d+/g) || []).some((n) => !known.has(n))) return null
+  return note
+}
+
 // Nạp sẵn mô hình vào bộ nhớ để người hỏi đầu tiên không phải chờ.
 async function warmUp() {
   try {
@@ -389,6 +431,18 @@ async function handle(req, res) {
     if (limited(`sub:${me.sub}`, 30)) throw new HttpError(429, 'Bạn đang hỏi quá nhiều. Vui lòng thử lại sau một phút.')
     return json(res, 200, await ask(await readJson(req), me.kind, me.tenant))
   }
+  if (req.method === 'POST' && url.pathname === '/internal/agent-note') {
+    // Chỉ dịch vụ điều phối gọi trong mạng nội bộ (cổng APISIX không có tuyến /internal), kèm khóa nội bộ.
+    const given = Buffer.from(String(req.headers['x-workflow-token'] || ''))
+    const want = Buffer.from(WORKFLOW_TOKEN)
+    if (!WORKFLOW_TOKEN || given.length !== want.length || !timingSafeEqual(given, want)) throw new HttpError(403, 'Không được phép')
+    return json(res, 200, { note: await agentNote(await readJson(req)) })
+  }
+  if (req.method === 'POST' && url.pathname === '/ai/ocr') {
+    const me = await caller(req)
+    if (limited(`ocr:${me.sub}`, 10)) throw new HttpError(429, 'Bạn gửi quá nhiều ảnh. Vui lòng thử lại sau một phút.')
+    return json(res, 200, await ocr(req))
+  }
   if (req.method === 'GET' && url.pathname === '/ai/status') {
     const me = await caller(req)
     if (!me.roles.includes('sys_admin')) throw new HttpError(403, 'Chỉ quản trị hệ thống xem được tình trạng AI')
@@ -397,10 +451,12 @@ async function handle(req, res) {
   throw new HttpError(404, 'Không có đường dẫn này')
 }
 
+// Mã truy vết do cổng APISIX gắn (plugin request-id): ghi kèm lỗi để đối chiếu với nhật ký của cổng.
+const requestId = (req) => String(req.headers['x-request-id'] || '').replace(/[^\w-]/g, '').slice(0, 64)
 createServer((req, res) => {
   handle(req, res).catch((e) => {
     const code = e instanceof HttpError ? e.status : 503
-    if (code >= 500) { stats.failures += 1; recordError('request', e) }
-    if (!res.headersSent) json(res, code, { message: code >= 500 ? 'Trợ lý AI tạm thời chưa sẵn sàng' : e.message })
+    if (code >= 500) { stats.failures += 1; recordError(`request ${requestId(req)}`, e) }
+    if (!res.headersSent) json(res, code, code >= 500 ? { message: 'Trợ lý AI tạm thời chưa sẵn sàng', requestId: requestId(req) } : { message: e.message })
   })
 }).listen(PORT, () => console.log(`Cổng AI chạy ở cổng ${PORT} (chat: ${CHAT_MODEL}, nhúng: ${EMBED_MODEL})`))

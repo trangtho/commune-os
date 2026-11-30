@@ -3,10 +3,10 @@ SPDX-FileCopyrightText: 2026 CommuneOS Contributors
 SPDX-License-Identifier: Apache-2.0
 -->
 <script setup lang="ts">
-import { Search, Upload } from "lucide-vue-next";
+import { ArrowLeft, Search, Upload } from "lucide-vue-next";
 
-// Danh mục thủ tục dùng chung cho cả hệ thống. Việc mở thủ tục cho từng xã làm ở trang của xã
-// (Danh sách xã → bấm vào xã → tab Thủ tục), hoặc ở trang chi tiết của thủ tục.
+// Thủ tục hành chính của gói xã (danh mục "thu-tuc" trong modules/xa/module.json, vào từ trang Gói nghiệp vụ). Việc mở
+// thủ tục cho từng xã làm ở trang của xã (Đơn vị → bấm vào xã → tab Thủ tục), hoặc ở trang chi tiết của thủ tục.
 const { procedures, tenants, loading, loadError, load, importPack } = useProcedures();
 onMounted(load);
 
@@ -42,11 +42,14 @@ async function onFileChosen(event: Event) {
 
 <template>
   <section>
-    <div class="flex flex-wrap items-center justify-between gap-3">
+    <NuxtLink to="/goi-nghiep-vu" class="inline-flex items-center gap-1 text-sm font-semibold text-brand-700 hover:underline">
+      <ArrowLeft class="h-4 w-4" aria-hidden="true" /> Gói nghiệp vụ
+    </NuxtLink>
+    <div class="mt-3 flex flex-wrap items-center justify-between gap-3">
       <div>
-        <h1 class="text-2xl font-bold">Danh mục thủ tục</h1>
+        <h1 class="text-2xl font-bold">Thủ tục hành chính</h1>
         <p class="mt-1 max-w-3xl text-slate-600">
-          Bộ thủ tục dùng chung. Thêm thủ tục bằng tệp mô tả (pack.yaml), rồi mở cho từng xã ở trang
+          Bộ thủ tục của gói xã, dùng chung cho các xã. Thêm thủ tục bằng tệp mô tả (pack.yaml), rồi mở cho từng xã ở trang
           của xã hoặc ở trang chi tiết thủ tục.
         </p>
       </div>
@@ -108,7 +111,6 @@ async function onFileChosen(event: Event) {
           <tr v-for="p in visible" :key="p.id" class="border-t border-slate-200">
             <td class="px-4 py-3">
               <NuxtLink :to="`/thu-tuc/${p.id}`" class="font-semibold text-brand-700 hover:underline">{{ p.title }}</NuxtLink>
-              <span class="block font-mono text-xs text-slate-500">{{ p.id }}</span>
             </td>
             <td class="px-4 py-3">{{ p.category }}</td>
             <td class="px-4 py-3">{{ p.version }}</td>

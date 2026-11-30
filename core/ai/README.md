@@ -14,7 +14,8 @@ CommuneOS không gọi bất kỳ API AI bên ngoài nào, vì hồ sơ hành ch
 | --- | --- | --- | --- |
 | `ai-models` | Ollama 0.12.6 (`pull-models.sh`) | mạng chung | Chạy một lần mỗi khi `make up`: tải mô hình vào volume `ai-models` nếu chưa có. Dịch vụ AI duy nhất cần Internet, và chỉ ở lần đầu |
 | `ai` | Ollama 0.12.6 | chỉ `ai-internal` (`internal: true`) | Chạy mô hình; không mở cổng, không ra được Internet |
-| `ai-gateway` | Node.js 22, `server.mjs`, không thư viện ngoài | mạng chung và `ai-internal` | Cầu nối duy nhất tới mô hình, sau APISIX |
+| `ai-gateway` | Node.js 22, `server.mjs`, không thư viện ngoài | mạng chung và `ai-internal` | Cầu nối duy nhất tới mô hình và dịch vụ nhận dạng chữ, sau APISIX |
+| `ocr` | Tesseract 5.5 (tiếng Việt, tiếng Anh), Node.js 22 ([core/ocr](../ocr/server.mjs)) | chỉ `ai-internal` | Nhận dạng chữ trên ảnh PNG, JPEG; không lưu ảnh, không mở cổng |
 | `db` | PostgreSQL 17 + pgvector 0.8.1 | mạng chung | Kho tri thức dùng chung của lõi (`core/db/init/10-tri-thuc.sql`) và chỉ mục tri thức của gói xã (`modules/xa/db/22-ai-knowledge-vectors.sql`) |
 
 Mô hình mặc định (đặt khác được trong `.env`):
@@ -36,6 +37,10 @@ chọn trích dẫn 3–15 giây với `qwen3:1.7b`.
 | `POST /public/ai/ask` | Khách chưa đăng nhập | Như trên, không token; APISIX giới hạn 20 lần/phút, dịch vụ giới hạn 10 lần/phút mỗi IP |
 | `GET /public/ai/ready` | Bất kỳ | `{ ready }`: đã có đủ mô hình chưa |
 | `GET /ai/status` | Chỉ `sys_admin` | Mô hình đã tải, đã nạp, số đoạn đã có vector, thời gian phản hồi trung bình, lỗi gần nhất |
+| `POST /ai/ocr` | Công dân, cán bộ, cần token | Thân là ảnh PNG, JPEG (tối đa 5 MB) → `{ text, lines: [{ text, confidence }], confidence }`; 10 ảnh/phút mỗi người |
+
+Dịch vụ điều phối gọi thêm `POST /internal/agent-note` (trong mạng nội bộ, kèm `WORKFLOW_TOKEN`, cổng APISIX không có
+tuyến này): mô hình viết lại lý do của một đề xuất tác tử thành một câu ngắn; câu có con số không có trong dữ kiện bị bỏ.
 
 ## Cách trả lời một câu hỏi (`/ai/ask`)
 

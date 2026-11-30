@@ -11,6 +11,47 @@ Mọi thay đổi đáng chú ý của dự án được ghi tại đây.
 
 ## [Chưa phát hành]
 
+### Thêm (tác tử AI, OCR, ký số sổ ghi nhận, mã truy vết, 2026-11-30)
+
+- Tác tử AI có người duyệt, dùng chung cho mọi gói (`core/db/init/14-tac-tu.sql`): tác tử đọc dữ liệu và tạo đề xuất,
+  cán bộ (hoặc lãnh đạo) duyệt thì lõi mới gọi hàm hành động bằng quyền của người duyệt, mọi quyết định ghi sổ ghi nhận.
+  Lõi có sẵn tác tử "Theo dõi tiến độ" cho mọi loại đối tượng có quy trình (gói không phải khai báo); gói thêm tác tử
+  riêng ở mục `agents` của `module.json` (gói xã: gợi ý phân công, nhắc hạn xử lý; gói doanh nghiệp: ưu tiên đơn nghỉ
+  phép sắp đến ngày). Mô hình AI cục bộ viết lại lý do thành một câu ngắn; câu có con số lạ bị bỏ. Màn hình cán bộ có
+  trang "Tác tử AI" để duyệt; bảng quản trị có trang quản trị, giám sát tác tử (bật, tắt, chạy ngay, tỷ lệ được duyệt).
+- Thông báo trong ứng dụng dùng chung của lõi (`core/db/init/13-thong-bao.sql`): theo đơn vị, vai trò, người nhận;
+  màn hình cán bộ hiện chung với thông báo của gói xã.
+- Nhận dạng chữ (OCR) chạy trên máy chủ: dịch vụ `ocr` (Tesseract 5.5, tiếng Việt) trong mạng nội bộ, `POST /ai/ocr`
+  qua cổng. Kênh người dân dùng mặc định để gợi ý điền biểu mẫu từ ảnh giấy tờ; dịch vụ OCR riêng vẫn cấu hình được.
+- Ký số mốc sổ ghi nhận (`core/db/init/15-ky-so-so-ghi-nhan.sql`): dịch vụ điều phối ký đầu chuỗi của từng đơn vị bằng
+  khóa Ed25519 trong volume `signing-keys` (ngoài cơ sở dữ liệu, có trong `make backup`); viết lại cả chuỗi sẽ bị phát
+  hiện. `GET /workflow/ledger/signatures`, `POST /workflow/ledger/sign`; trang Sổ ghi nhận hiện kết quả kiểm.
+- Mã truy vết: cổng APISIX gắn `X-Request-Id` cho mọi yêu cầu, ghi vào nhật ký truy cập; dịch vụ của lõi ghi kèm lỗi và
+  trả trong thông báo lỗi 5xx.
+- Kiểm thử: `make test` 61 kiểm tra (thêm tác tử, OCR, ký số), `make test-platform` kiểm tác tử, thông báo của lõi khi
+  không có gói, kiểm thử đơn vị OCR.
+
+### Thêm (loại đơn vị, danh mục cấu hình theo gói, 2026-11-30)
+
+- Loại đơn vị: gói định nghĩa loại (`tenantKind`, gói xã: "Xã, phường", gói doanh nghiệp: "Doanh nghiệp") và loại dùng
+  được gói (`tenantKinds`; không khai báo: mọi loại). Tạo đơn vị chọn loại trước, chỉ hiện gói hợp loại; cơ sở dữ liệu
+  từ chối bật gói khác loại (`api.set_tenant_module`, `api.set_tenant_kind`). Đơn vị cũ nhận loại từ gói đang bật.
+- Danh mục cấu hình theo gói (`core/db/init/16-danh-muc.sql`, mục `catalogs`): bảng quản trị có trang "Gói nghiệp vụ"
+  (thẻ từng gói đã cài, thanh bên không dài thêm theo số gói), tự dựng trang danh mục (bảng, form thêm/sửa) và tab bật/tắt theo đơn vị; gói có trang riêng
+  khai báo `page` (gói xã: Thủ tục hành chính). Gói doanh nghiệp thêm danh mục "Loại đơn nghỉ phép" (số ngày tối đa,
+  có lương); đơn ghi loại phải là loại đơn vị đã bật, không quá số ngày tối đa.
+- Bảng quản trị bỏ các mã nhỏ sau tiêu đề (mã gói, phiên bản, mã đơn vị, mã thủ tục).
+- Thủ tục hành chính (gói xã) chỉ liệt kê, đếm các đơn vị dùng gói xã (không còn hiện doanh nghiệp).
+- Trang Giám sát hệ thống khi chưa bật profile `monitoring`: hiện cách bật thay cho bảng số trống.
+
+### Sửa lỗi (2026-11-30)
+
+- Trang đăng nhập màn hình cán bộ không cuộn được khi nội dung cao hơn màn hình.
+- Bảng Đơn vị của bảng quản trị bóp cột khi màn hình hẹp: chữ xuống từng dòng, nhãn trạng thái vỡ, nút thao tác bị cắt.
+- Tải giấy tờ: chọn tệp ngay sau khi tệp trước vừa tải xong bị bỏ qua mà không báo (cũng là nguyên nhân kiểm thử giao
+  diện thỉnh thoảng hỏng); component chỉ báo tải xong sau khi đã mở khóa.
+- Trang quản trị tác tử gom theo nơi khai báo (có sẵn trong lõi, từng gói) và số đơn vị đang dùng gói.
+
 ### Sửa lỗi (AI dùng ít bộ nhớ hơn, 2026-11-30)
 
 - Bước nạp sẵn mô hình không đặt độ dài ngữ cảnh nên Ollama nạp `qwen3:1.7b` với 4096 token, trong khi câu hỏi dùng

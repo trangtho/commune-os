@@ -1,7 +1,7 @@
 // SPDX-FileCopyrightText: 2026 CommuneOS Contributors
 // SPDX-License-Identifier: Apache-2.0
 
-// Danh mục thủ tục của lõi và việc bật/tắt thủ tục cho từng xã, qua API lõi:
+// Thủ tục hành chính của gói xã và việc bật/tắt thủ tục cho từng xã (chỉ đơn vị dùng gói xã), qua API lõi:
 //   GET  /rest/procedures                   danh mục (kèm các xã đã bật)
 //   GET  /rest/procedure_documents          giấy tờ cần nộp của thủ tục
 //   POST /rest/rpc/import_procedure         nạp gói thủ tục (pack.yaml đã đọc thành JSON)
@@ -70,12 +70,15 @@ export function useProcedures() {
     loading.value = true
     loadError.value = null
     try {
-      const [p, t] = await Promise.all([
+      const [p, t, xa] = await Promise.all([
         api<Procedure[]>('/procedures?select=id,title,category,summary,version,sla_days,updated_at,enabled_tenants&order=category,title'),
         api<Tenant[]>('/tenants'),
+        api<{ tenant_code: string }[]>('/tenant_modules?module=eq.xa&select=tenant_code'),
       ])
       procedures.value = p
-      tenants.value = t
+      // Thủ tục là của gói xã: chỉ đơn vị đang dùng gói xã (doanh nghiệp... không hiện; lõi cũng chặn mở thủ tục cho họ).
+      const usesXa = new Set(xa.map((m) => m.tenant_code))
+      tenants.value = t.filter((x) => usesXa.has(x.code))
     } catch (e) {
       loadError.value = (e as Error).message
     } finally {

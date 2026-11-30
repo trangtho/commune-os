@@ -27,6 +27,8 @@ export interface Tenant {
   name: string;
   status: TenantStatus;
   created_at: string;
+  /** Loại đơn vị (xã, doanh nghiệp...) do gói định nghĩa; null: chưa phân loại. */
+  kind: string | null;
   /** Gói xã thêm cột này; không cài gói xã thì không có. */
   dossier_count?: number;
 }
@@ -36,6 +38,11 @@ export interface Module {
   name: string;
   title: string;
   version: string;
+  /** Loại đơn vị gói định nghĩa (gói xã: xa), null nếu không định nghĩa. */
+  kind_code: string | null;
+  kind_title: string | null;
+  /** Loại đơn vị dùng được gói; rỗng: mọi loại. */
+  tenant_kinds: string[];
 }
 
 /** Gói bật cho một đơn vị (GET /rest/tenant_modules). */

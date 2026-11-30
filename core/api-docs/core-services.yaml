@@ -499,6 +499,29 @@ paths:
         '400': { $ref: '#/components/responses/BadRequest' }
         '401': { $ref: '#/components/responses/Unauthorized' }
         '429': { $ref: '#/components/responses/TooMany' }
+  /ai/ocr:
+    post:
+      tags: [AI]
+      summary: Nhận dạng chữ trên ảnh giấy tờ (OCR chạy trên máy chủ)
+      description: |
+        Tesseract (tiếng Việt, tiếng Anh) chạy trong mạng nội bộ của lõi; ảnh không gửi ra ngoài, không được lưu.
+        Thân yêu cầu là chính ảnh PNG hoặc JPEG (tối đa 5 MB). Ứng dụng tự ghép dòng chữ với trường biểu mẫu của mình.
+        10 ảnh/phút mỗi người.
+      requestBody:
+        required: true
+        content:
+          image/png: { schema: { type: string, format: binary } }
+          image/jpeg: { schema: { type: string, format: binary } }
+      responses:
+        '200':
+          description: Dòng chữ kèm độ tin cậy (0–1)
+          content:
+            application/json:
+              example: { text: "Họ và tên: NGUYEN VAN AN\nNgày sinh: 01/02/1990", lines: [{ text: 'Họ và tên: NGUYEN VAN AN', confidence: 0.94 }, { text: 'Ngày sinh: 01/02/1990', confidence: 0.92 }], confidence: 0.93, ms: 3639 }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '413': { description: Ảnh vượt quá 5 MB }
+        '415': { description: Không phải ảnh PNG, JPEG hoặc nội dung không khớp định dạng }
+        '429': { $ref: '#/components/responses/TooMany' }
   /ai/status:
     get:
       tags: [AI, Tình trạng]
@@ -555,6 +578,31 @@ paths:
       security: []
       responses:
         '200': { description: Trạng thái, content: { application/json: { example: { ready: true } } } }
+
+  # ---------------- Sổ ghi nhận: ký số ----------------
+  /workflow/ledger/signatures:
+    get:
+      tags: [Quy trình]
+      summary: Kiểm chữ ký số mốc sổ ghi nhận
+      description: |
+        Dịch vụ điều phối ký đầu chuỗi sổ ghi nhận của từng đơn vị bằng khóa Ed25519 nằm ngoài cơ sở dữ liệu. Trả mốc mới
+        nhất của từng đơn vị người gọi được xem (quản trị: mọi đơn vị), kiểm chữ ký bằng khóa của máy chủ và đối chiếu với
+        mã băm hiện tại trong sổ: viết lại chuỗi (kể cả bằng quyền quản trị cơ sở dữ liệu) thì `chain_ok` là false.
+      responses:
+        '200':
+          description: Khóa công khai và kết quả kiểm từng đơn vị
+          content:
+            application/json:
+              example: { key_id: bd5df5045fa1247e, algorithm: Ed25519, public_key: "-----BEGIN PUBLIC KEY-----...", tenants: [{ tenant_code: xa-a, seq: 412, signed_at: '2026-11-30T15:45:00.000Z', key_id: bd5df5045fa1247e, own_key: true, signature_ok: true, message_ok: true, chain_ok: true, ok: true }] }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+  /workflow/ledger/sign:
+    post:
+      tags: [Quy trình]
+      summary: Ký ngay đầu chuỗi mới của sổ ghi nhận (chỉ quản trị hệ thống)
+      responses:
+        '200': { description: Số mốc vừa ký, content: { application/json: { example: { signed: 2, key_id: bd5df5045fa1247e } } } }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '403': { $ref: '#/components/responses/Forbidden' }
 
   # ---------------- Tình trạng ----------------
   /workflow/health:

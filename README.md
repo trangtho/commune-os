@@ -13,7 +13,8 @@ SPDX-License-Identifier: Apache-2.0
 dịch vụ hành chính cấp xã.**
 
 CommuneOS là nền tảng headless, đa đơn vị (multi-tenant). Lõi cung cấp định danh, cổng API, dữ liệu cách ly theo
-đơn vị, quy trình BPMN, kho tệp, sổ ghi nhận chống sửa xóa và AI chạy trên máy chủ của tổ chức. Nghiệp vụ nằm trong
+đơn vị, quy trình BPMN, kho tệp, sổ ghi nhận ký số chống sửa xóa, thông báo, AI chạy trên máy chủ của tổ chức (trợ lý
+RAG, nhận dạng chữ, tác tử có người duyệt). Nghiệp vụ nằm trong
 các gói, bật bằng biến `COMMUNEOS_MODULES`, không cần sửa mã của lõi:
 
 | Gói | Nội dung |
@@ -58,6 +59,7 @@ flowchart LR
     flow["Flowable<br/>BPMN"]
     s3[("SeaweedFS<br/>S3")]
     llm["Ollama<br/>mạng nội bộ"]
+    ocr["OCR<br/>Tesseract"]
   end
   subgraph T3["modules/"]
     m["xa · doanh-nghiep · quan-ly-thiet-bi<br/>SQL, BPMN, vai trò, tri thức"]
@@ -68,7 +70,7 @@ flowchart LR
   orch & files & ai --> rest --> db
   orch --> flow
   files --> s3
-  ai --> llm
+  ai --> llm & ocr
   acc --> idp
   m -. nạp khi khởi động .-> T1
 ```
@@ -78,7 +80,7 @@ flowchart LR
 | `core/` | Tầng 1: dịch vụ và API, không có giao diện |
 | `apps/citizen` | Kênh người dân (Nuxt 3): tra cứu thủ tục, nộp và theo dõi hồ sơ, kho giấy tờ, trợ lý AI ([README](apps/citizen/README.md)) |
 | `apps/commune` | Màn hình cán bộ (Nuxt 3): xử lý hồ sơ, giao việc, Trung tâm điều hành; trang thiết bị khi đơn vị dùng gói `quan-ly-thiet-bi` |
-| `apps/admin` | Bảng quản trị hệ thống (Nuxt 4): đơn vị, gói, danh mục thủ tục, sổ ghi nhận, giám sát |
+| `apps/admin` | Bảng quản trị hệ thống (Nuxt 4): đơn vị theo loại, gói, sổ ghi nhận, tác tử, giám sát; danh mục cấu hình của từng gói (gói xã: thủ tục hành chính; gói doanh nghiệp: loại đơn) dựng từ khai báo của gói |
 | `modules/` | Gói nghiệp vụ; mỗi gói khai báo SQL, BPMN, việc định kỳ, vai trò, tri thức trong `module.json` |
 | `packages/` | Mã giao diện, xác thực dùng chung cho các ứng dụng |
 
@@ -98,7 +100,8 @@ gói: [docs/LOI_DUNG_CHUNG.md](docs/LOI_DUNG_CHUNG.md).
 | `storage`, `files` | SeaweedFS, Node.js | Kho S3 cho giấy tờ; kiểm tra định dạng, SHA-256 ([core/files](core/files/README.md)) |
 | `antivirus` (tùy chọn) | ClamAV | Quét mã độc tệp tải lên |
 | `accounts` | Node.js | Quản lý tài khoản cán bộ qua Keycloak ([core/accounts](core/accounts/README.md)) |
-| `ai`, `ai-gateway`, `ai-models` | Ollama, Node.js | Tìm kiếm lai toàn văn + vector, chọn trích dẫn ([core/ai](core/ai/README.md)) |
+| `ai`, `ai-gateway`, `ai-models` | Ollama, Node.js | Tìm kiếm lai toàn văn + vector, chọn trích dẫn, lời giải thích cho tác tử ([core/ai](core/ai/README.md)) |
+| `ocr` | Tesseract | Nhận dạng chữ trên ảnh giấy tờ (tiếng Việt), chỉ trong mạng nội bộ |
 | `api-docs` | Swagger UI | Tài liệu API của lõi, gọi thử được ([core/api-docs](core/api-docs/README.md)) |
 
 AI chạy trong mạng Docker không có đường ra Internet; không gọi API AI bên ngoài. Mô hình mặc định `qwen3:1.7b`,
@@ -110,13 +113,13 @@ AI chạy trong mạng Docker không có đường ra Internet; không gọi API
 
 | Nhóm năng lực | Đáp ứng | Mã nguồn | Kiểm tra |
 | --- | --- | --- | --- |
-| Định danh và bảo mật | SSO, MFA bằng TOTP (Keycloak); `make secrets` sinh bí mật ngẫu nhiên; quét mã độc tệp tải lên. Chưa có PKI, HSM | `core/identity`, `core/ops`, `core/files` | `make test` |
+| Định danh và bảo mật | SSO, MFA bằng TOTP (Keycloak); `make secrets` sinh bí mật ngẫu nhiên; quét mã độc tệp tải lên; ký số Ed25519 mốc sổ ghi nhận, khóa nằm ngoài cơ sở dữ liệu. Chưa có HSM | `core/identity`, `core/ops`, `core/files`, `core/db/init/15-ky-so-so-ghi-nhan.sql` | `make test` |
 | Biên mạng và đa thuê bao | APISIX kiểm JWT mọi tuyến; RLS cách ly đơn vị; che số giấy tờ, điện thoại, email trước khi đưa vào AI. Giao diện chỉ có tiếng Việt | `core/gateway`, `core/db/init`, `core/ai` | `make test`, `make test-sql` |
 | Dữ liệu có cấu trúc | PostgREST tự sinh API có RLS từng dòng; phiên bản thủ tục; chuỗi thời gian của thiết bị; số liệu điều hành `api.ops_summary` | `core/db`, `core/rest`, `modules/*/db` | `make test-platform` |
 | Dữ liệu phi cấu trúc | Kho S3, dịch vụ tệp có SHA-256; chỉ mục toàn văn và vector; biểu mẫu sinh từ gói thủ tục | `core/files`, `core/db/init/10-tri-thuc.sql`, `modules/xa/packs` | `make test` |
 | Quy trình và tự động hóa | Flowable BPMN cho mọi gói; việc định kỳ khai báo trong `module.json`; nạp gói thủ tục hàng loạt | `core/orchestrator`, `modules/*/bpmn` | `make example-enterprise` |
-| Vận hành và giám sát | Sổ ghi nhận hash-chain; Prometheus, Grafana, Alertmanager; CI dựng lại từ mã nguồn; sao lưu, khôi phục. Chưa có truy vết phân tán | `core/db/init/05-so-ghi-nhan.sql`, `core/monitoring`, `core/backup` | `make monitoring-test` |
-| Truyền thông | Thông báo thời gian thực (LISTEN/NOTIFY → SSE), MQTT cho thiết bị | `apps/*/server/api/live.get.ts`, `modules/quan-ly-thiet-bi` | `make iot-test` |
+| Vận hành và giám sát | Sổ ghi nhận hash-chain có mốc ký số; mã truy vết `X-Request-Id` gắn tại cổng, ghi kèm lỗi ở mọi dịch vụ; Prometheus, Grafana, Alertmanager; CI dựng lại từ mã nguồn; sao lưu, khôi phục | `core/db/init/05-so-ghi-nhan.sql`, `core/gateway`, `core/monitoring`, `core/backup` | `make test`, `make monitoring-test` |
+| Truyền thông | Thông báo trong ứng dụng dùng chung của lõi (theo đơn vị, vai trò, người nhận); thời gian thực (LISTEN/NOTIFY → SSE); MQTT cho thiết bị | `core/db/init/13-thong-bao.sql`, `apps/*/server/api/live.get.ts`, `modules/quan-ly-thiet-bi` | `make test-platform`, `make iot-test` |
 
 **Tầng 2 – Không gian H-P-D-I và Tầng 3**
 
@@ -125,8 +128,8 @@ AI chạy trong mạng Docker không có đường ra Internet; không gọi API
 | H – Con người số | Kênh người dân, màn hình cán bộ, giao việc, lịch hẹn, tri thức nội bộ | `apps/citizen`, `apps/commune` |
 | P – Quy trình số | Thủ tục hành chính, đơn nghỉ phép, xử lý sự cố thiết bị theo BPMN; biểu mẫu kiểm tra chống sai sót | `modules/*/bpmn`, `modules/xa/packs` |
 | D – Dữ liệu số | Trung tâm điều hành (số liệu lõi + biểu đồ từng gói); dữ liệu nóng/ấm/lạnh; sổ ghi nhận kiểm chứng được | `apps/commune/pages/bao-cao`, `core/db/init/12-dieu-hanh.sql` |
-| I – Trí tuệ số | Tìm kiếm toàn văn và vector, trợ lý RAG luôn trích dẫn nguồn, mô hình chạy cục bộ | `core/ai`, `apps/citizen/pages/tro-ly.vue` |
-| Tầng 3 | Gói nghiệp vụ cắm/rút: xã, doanh nghiệp, quản lý thiết bị; bộ công cụ viết gói | `modules/`, `core/sdk` |
+| I – Trí tuệ số | Tìm kiếm toàn văn và vector, trợ lý RAG luôn trích dẫn nguồn; tác tử AI có người duyệt (lõi có sẵn tác tử theo dõi tiến độ cho mọi gói, gói thêm tác tử riêng; trang quản trị, giám sát tác tử); OCR giấy tờ; mô hình chạy cục bộ | `core/ai`, `core/ocr`, `core/db/init/14-tac-tu.sql`, `apps/admin/app/pages/tac-tu.vue` |
+| Tầng 3 | Gói nghiệp vụ cắm/rút: xã, doanh nghiệp, quản lý thiết bị; gói định nghĩa loại đơn vị và danh mục cấu hình riêng, bảng quản trị tự dựng trang; bộ công cụ viết gói | `modules/`, `core/sdk`, `core/db/init/16-danh-muc.sql` |
 
 **Bốn nguyên lý thiết kế**
 
@@ -134,7 +137,7 @@ AI chạy trong mạng Docker không có đường ra Internet; không gọi API
 | --- | --- |
 | Phân tách theo vòng đời dữ liệu | Sự kiện thiết bị nóng trong PostgreSQL, quá hạn chuyển sang Parquet trên kho lạnh, truy vấn lịch sử bằng DuckDB |
 | Hội tụ IT/OT | Cảm biến ảo → MQTT → bản sao số → bất thường mở quy trình BPMN cho cán bộ (`make iot-scenario`) |
-| Quản trị dữ liệu | Sổ ghi nhận hash-chain ghi nguồn gốc thay đổi; nhật ký truy cập dữ liệu cá nhân; thời hạn lưu trữ |
+| Quản trị dữ liệu | Sổ ghi nhận hash-chain ghi nguồn gốc thay đổi, mốc ký số chống viết lại cả chuỗi; nhật ký truy cập dữ liệu cá nhân; thời hạn lưu trữ |
 | Zero-trust, GitOps | JWT tại cổng, RLS tại cơ sở dữ liệu, quét mã độc khi tải tệp; hạ tầng khai báo trong `docker-compose.yml`; CI kiểm tra mỗi pull request |
 
 ## Bắt đầu nhanh
@@ -194,7 +197,7 @@ chỉ dùng trên máy phát triển:
 
 | Lệnh | Phạm vi |
 | --- | --- |
-| `make test` | 56 kiểm tra qua cổng API: cách ly đơn vị, quy trình, tệp, tài khoản, Kênh người dân, Trung tâm điều hành, AI (tự chạy `make demo`) |
+| `make test` | 61 kiểm tra qua cổng API: cách ly đơn vị, quy trình, tệp, tài khoản, Kênh người dân, Trung tâm điều hành, AI, tác tử, OCR, ký số (tự chạy `make demo`) |
 | `make test-platform` | Lõi khi không có gói xã: đơn vị, gói đã cài, sổ ghi nhận, quy trình |
 | `make example-enterprise` | Gói doanh nghiệp trên cùng lõi, qua cổng API |
 | `make test-sql` | Mọi bài kiểm thử RLS, phân quyền bằng SQL (ROLLBACK) |

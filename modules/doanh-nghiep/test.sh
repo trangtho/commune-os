@@ -101,6 +101,21 @@ ID=$(body_of "$r" | jfield id)
 [ "$(code_of "$r")" = "200" ] && [ -n "$ID" ] && ok "Nhân viên nộp đơn nghỉ phép qua /rest ($ID)" ||
   fail "Nộp đơn phải 200, nhận $(code_of "$r"): $(body_of "$r")"
 
+# 2b. Danh mục của gói (mục "catalogs"): bảng quản trị thấy danh mục "Loại đơn nghỉ phép"; đơn ghi loại phải là loại
+#     đơn vị đã bật và không quá số ngày tối đa; quản trị tắt loại cho đơn vị thì không nộp được loại đó.
+cat=$(body_of "$(call GET "$QT" "/rest/catalogs?module=eq.doanh-nghiep&select=name")" | python3 -c 'import json,sys; print(",".join(c["name"] for c in json.load(sys.stdin)))')
+# Đơn vị tạo sau khi cài gói chưa dùng loại đơn nào: quản trị bật loại "việc riêng" cho Công ty A trước.
+call POST "$QT" /rest/rpc/leave_type_set_tenant "{\"p_tenant\":\"$CODE\",\"p_key\":\"viec-rieng\",\"p_enabled\":true}" >/dev/null
+c_long=$(code_of "$(call POST "$NV" /rest/rpc/leave_request_create '{"from_date":"2027-01-04","to_date":"2027-01-09","reason":"Việc riêng dài ngày","leave_type":"viec-rieng"}')")
+c_ok=$(code_of "$(call POST "$NV" /rest/rpc/leave_request_create '{"from_date":"2027-01-04","to_date":"2027-01-05","reason":"Việc riêng","leave_type":"viec-rieng"}')")
+call POST "$QT" /rest/rpc/leave_type_set_tenant "{\"p_tenant\":\"$CODE\",\"p_key\":\"viec-rieng\",\"p_enabled\":false}" >/dev/null
+c_off=$(code_of "$(call POST "$NV" /rest/rpc/leave_request_create '{"from_date":"2027-01-11","to_date":"2027-01-11","reason":"Việc riêng","leave_type":"viec-rieng"}')")
+c_nv=$(code_of "$(call POST "$NV" /rest/rpc/leave_type_set_tenant "{\"p_tenant\":\"$CODE\",\"p_key\":\"viec-rieng\",\"p_enabled\":true}")")
+call POST "$QT" /rest/rpc/leave_type_set_tenant "{\"p_tenant\":\"$CODE\",\"p_key\":\"viec-rieng\",\"p_enabled\":true}" >/dev/null
+[ "$cat" = "loai-don" ] && [ "$c_long" = "400" ] && [ "$c_ok" = "200" ] && [ "$c_off" = "400" ] && [ "$c_nv" = "403" ] &&
+  ok "Danh mục của gói: quản trị thấy \"Loại đơn nghỉ phép\"; quá số ngày tối đa (400), đúng loại (200), loại đã tắt cho đơn vị (400); nhân viên không bật được loại đơn (403)" ||
+  fail "Danh mục của gói: danh mục '$cat', quá ngày $c_long, đúng loại $c_ok, loại đã tắt $c_off, nhân viên bật $c_nv"
+
 # 3. Quy trình BPMN của gói (workflow.json + bpmn/duyet-nghi-phep) chạy trên dịch vụ điều phối của lõi.
 r=$(call GET "$NV" "/workflow/leave-requests/$ID/actions")
 acts=$(body_of "$r" | python3 -c 'import json,sys

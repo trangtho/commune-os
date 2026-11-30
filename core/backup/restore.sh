@@ -68,6 +68,7 @@ restore_volume() { # restore_volume <dịch vụ> <thư mục trong container> <
   echo "  Đã khôi phục volume $vol"
 }
 restore_volume storage /data storage-data.tgz
+restore_volume orchestrator /keys signing-keys.tgz
 for entry in $EXTRA_BACKUP_VOLUMES; do
   svc=${entry%%:*}; rest=${entry#*:}; mount=${rest%%:*}; filename=${rest#*:}
   restore_volume "$svc" "$mount" "$filename"

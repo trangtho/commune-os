@@ -257,9 +257,14 @@ services:
       # Gói nghiệp vụ (cùng danh sách với db-setup): quy trình, sơ đồ BPMN, việc định kỳ khai báo trong module.json.
       COMMUNEOS_MODULES: ${COMMUNEOS_MODULES-xa,doanh-nghiep}
       MODULES_DIR: /modules
+      # Tác tử AI có người duyệt (core/db/init/14-tac-tu.sql): chỉ tạo đề xuất, cán bộ duyệt mới thực hiện.
+      AGENTS_ENABLED: ${AGENTS_ENABLED:-true}
+      # Ký số mốc sổ ghi nhận bằng khóa Ed25519 trong volume signing-keys (core/db/init/15-ky-so-so-ghi-nhan.sql).
+      LEDGER_SIGN_EVERY_MINUTES: ${LEDGER_SIGN_EVERY_MINUTES:-60}
     volumes:
       - ./core/orchestrator:/app:ro
       - ./modules:/modules:ro
+      - signing-keys:/keys
     depends_on:
       workflow-engine:
         condition: service_healthy
@@ -436,6 +441,7 @@ services:
       WORKFLOW_TOKEN: ${WORKFLOW_TOKEN}
       AI_CHAT_MODEL: ${AI_CHAT_MODEL:-qwen3:1.7b}
       AI_EMBED_MODEL: ${AI_EMBED_MODEL:-bge-m3}
+      OCR_URL: http://ocr:3000
       # Nguồn tri thức riêng của gói: mục "knowledgeProvider" trong modules/<gói>/module.json của các gói đang bật.
       COMMUNEOS_MODULES: ${COMMUNEOS_MODULES-xa,doanh-nghiep}
       MODULES_DIR: /modules
@@ -454,6 +460,24 @@ services:
       timeout: 5s
       retries: 30
       start_period: 30s
+
+  # Nhận dạng chữ (OCR) của lõi: Tesseract trên máy chủ, chỉ trong mạng ai-internal (không ra Internet, không mở
+  # cổng); ứng dụng gọi qua cổng: POST /ai/ocr (core/ocr).
+  ocr:
+    build:
+      context: ./core/ocr
+    restart: unless-stopped
+    read_only: true
+    tmpfs:
+      - /tmp
+    networks:
+      - ai-internal
+    healthcheck:
+      test: ["CMD-SHELL", "wget -q -O /dev/null http://127.0.0.1:3000/health || exit 1"]
+      interval: 10s
+      timeout: 5s
+      retries: 10
+      start_period: 10s
 
   citizen:
     build:
@@ -851,6 +875,7 @@ networks:
 
 volumes:
   ai-models:
+  signing-keys:
   db-data:
   rest-keys:
   citizen-uploads:

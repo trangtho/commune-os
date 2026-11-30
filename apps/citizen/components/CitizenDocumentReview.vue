@@ -38,7 +38,7 @@ function confirm(){
   <p class="text-xs text-muted">{{size?`Kích thước ảnh ${size}.`:''}} Công cụ kiểm tra ảnh tại máy, chỉ đưa ra cảnh báo, không xác nhận giấy tờ đủ trang hoặc hợp lệ.</p>
   <p v-if="!warnings.length" class="text-xs text-green-800">Chưa thấy dấu hiệu chất lượng thấp theo các quy tắc hiện có. Vẫn cần kiểm tra thủ công.</p>
   <ul v-else class="list-disc space-y-1 pl-5 text-xs text-amber-800"><li v-for="w in warnings" :key="w">{{w}}</li></ul>
-  <label class="flex items-start gap-2 text-xs"><input v-model="ocrConsent" type="checkbox" class="mt-1"/><span>Tôi đồng ý gửi tệp này tới dịch vụ OCR được cấu hình để nhận gợi ý; thông tin có thể nhạy cảm và sẽ không tự điền.</span></label>
+  <label class="flex items-start gap-2 text-xs"><input v-model="ocrConsent" type="checkbox" class="mt-1"/><span>Tôi đồng ý để hệ thống nhận dạng chữ trên ảnh này (chạy trên máy chủ của đơn vị, không gửi ra ngoài) để nhận gợi ý; thông tin có thể nhạy cảm và sẽ không tự điền.</span></label>
   <button type="button" class="btn-outline !text-xs" :disabled="!ocrConsent||ocrBusy" @click="runOcr">{{ocrBusy?'Đang phân tích...':'Trích xuất thông tin (OCR)'}}</button>
   <p v-if="ocrStatus" class="text-xs text-slate-700" role="status">{{ocrStatus}}</p>
   <div v-if="fields.length" class="space-y-2 border-t pt-3">

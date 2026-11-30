@@ -20,6 +20,12 @@ CREATE TABLE IF NOT EXISTS core_modules (
   updated_at   timestamptz NOT NULL DEFAULT now()
 );
 REVOKE ALL ON core_modules FROM PUBLIC;
+-- Loại đơn vị gói định nghĩa (mục "tenantKind": { code, title }) và loại đơn vị được dùng gói (mục "tenantKinds";
+-- không khai báo thì là loại gói tự định nghĩa; rỗng: mọi loại). Gói xã định nghĩa "xa", gói doanh nghiệp
+-- "doanh-nghiep"; gói dùng chung (ví dụ quản lý thiết bị) không khai báo gì.
+ALTER TABLE core_modules ADD COLUMN IF NOT EXISTS kind_code text CHECK (kind_code ~ '^[a-z][a-z0-9-]{0,40}$');
+ALTER TABLE core_modules ADD COLUMN IF NOT EXISTS kind_title text CHECK (length(kind_title) <= 80);
+ALTER TABLE core_modules ADD COLUMN IF NOT EXISTS tenant_kinds text[] NOT NULL DEFAULT '{}';
 
 CREATE TABLE IF NOT EXISTS core_public_rpc (
   module text NOT NULL,                                   -- "core" cho hàm công khai của lõi
@@ -87,7 +93,15 @@ REVOKE ALL ON FUNCTION public.rest_pre_request() FROM PUBLIC;
 
 DROP VIEW IF EXISTS api.modules;
 CREATE VIEW api.modules AS
-SELECT name, title, version, installed_at, updated_at FROM core_modules ORDER BY name;
+SELECT name, title, version, installed_at, updated_at, kind_code, kind_title, tenant_kinds FROM core_modules ORDER BY name;
+
+-- Các loại đơn vị do gói đã cài định nghĩa, kèm gói dùng được cho từng loại (gói không giới hạn loại dùng cho mọi loại).
+DROP VIEW IF EXISTS api.tenant_kinds;
+CREATE VIEW api.tenant_kinds AS
+SELECT k.kind_code AS code, k.kind_title AS title, k.name AS defined_by,
+       ARRAY(SELECT m.name FROM core_modules m
+              WHERE cardinality(m.tenant_kinds) = 0 OR k.kind_code = ANY (m.tenant_kinds) ORDER BY m.name) AS modules
+FROM core_modules k WHERE k.kind_code IS NOT NULL ORDER BY k.kind_title;
 
 CREATE OR REPLACE FUNCTION api.public_platform() RETURNS json
 LANGUAGE sql STABLE SECURITY DEFINER SET search_path = public AS $$
@@ -99,7 +113,7 @@ REVOKE ALL ON FUNCTION api.public_platform() FROM PUBLIC;
 
 DO $$ BEGIN
   IF EXISTS (SELECT FROM pg_roles WHERE rolname = 'commune-app') THEN
-    GRANT SELECT ON api.modules TO "commune-app";
+    GRANT SELECT ON api.modules, api.tenant_kinds TO "commune-app";
     GRANT EXECUTE ON FUNCTION public.rest_pre_request(), api.public_platform() TO "commune-app";
   END IF;
   IF EXISTS (SELECT FROM pg_roles WHERE rolname = 'web_anon') THEN

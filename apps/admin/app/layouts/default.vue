@@ -3,23 +3,25 @@ SPDX-FileCopyrightText: 2026 CommuneOS Contributors
 SPDX-License-Identifier: Apache-2.0
 -->
 <script setup lang="ts">
-import { Activity, BarChart3, Building2, LayoutDashboard, LogOut, Package, ScrollText } from "lucide-vue-next";
+import { Activity, BarChart3, Bot, Building2, LayoutDashboard, LogOut, Package, ScrollText } from "lucide-vue-next";
 
 const { username, logout } = useAuth();
 const route = useRoute();
-// Danh mục thủ tục là chức năng của gói xã: chỉ hiện khi lõi có cài gói xã.
-const { xaInstalled, load: loadModules } = useModules();
-onMounted(loadModules);
-
-const menu = computed(() => [
+// Thanh bên cố định, không dài thêm theo số gói: danh mục riêng của từng gói (mục "catalogs" của module.json) vào từ
+// trang "Gói nghiệp vụ".
+const menu = [
   { to: "/", label: "Tổng quan", icon: LayoutDashboard },
   { to: "/xa", label: "Đơn vị", icon: Building2 },
-  ...(xaInstalled.value ? [{ to: "/thu-tuc", label: "Danh mục thủ tục", icon: Package }] : []),
+  // Trang danh mục dựng sẵn và trang riêng của gói (thủ tục của gói xã) thuộc mục này.
+  { to: "/goi-nghiep-vu", label: "Gói nghiệp vụ", icon: Package, also: ["/danh-muc", "/thu-tuc", "/goi-thu-tuc"] },
   { to: "/so-cai", label: "Sổ ghi nhận", icon: ScrollText },
+  { to: "/tac-tu", label: "Tác tử AI", icon: Bot },
   { to: "/tinh-trang", label: "Tình trạng hệ thống", icon: Activity },
   { to: "/giam-sat", label: "Giám sát hệ thống", icon: BarChart3 },
-]);
-const isActive = (to: string) => (to === "/" ? route.path === "/" : route.path === to || route.path.startsWith(`${to}/`));
+];
+const under = (to: string) => route.path === to || route.path.startsWith(`${to}/`);
+const isActive = (item: (typeof menu)[number]) =>
+  item.to === "/" ? route.path === "/" : under(item.to) || (item.also ?? []).some(under);
 </script>
 
 <template>
@@ -37,10 +39,10 @@ const isActive = (to: string) => (to === "/" ? route.path === "/" : route.path =
           v-for="item in menu"
           :key="item.to"
           :to="item.to"
-          :aria-current="isActive(item.to) ? 'page' : undefined"
+          :aria-current="isActive(item) ? 'page' : undefined"
           :class="[
             'flex items-center gap-3 whitespace-nowrap rounded-lg px-3 py-2.5 text-sm font-semibold transition',
-            isActive(item.to) ? 'bg-brand-100 text-brand-800' : 'text-slate-700 hover:bg-brand-50',
+            isActive(item) ? 'bg-brand-100 text-brand-800' : 'text-slate-700 hover:bg-brand-50',
           ]"
         >
           <component :is="item.icon" class="h-[18px] w-[18px]" aria-hidden="true" />

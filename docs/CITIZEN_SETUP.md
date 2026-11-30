@@ -193,7 +193,7 @@ Các lệnh kiểm thử liên quan:
 - `make rls-test`, `make chat-history-test`, `make vault-autofill-test`, ...: kiểm thử RLS trên
   PostgreSQL thật, chạy trong transaction rồi `ROLLBACK` (`make help` để xem đủ).
 - `make test-sql`: chạy tất cả các bài trên.
-- `make test`: 56 kiểm tra qua gateway (cách ly xã, quy trình, tệp, tài khoản, công dân, AI).
+- `make test`: 61 kiểm tra qua gateway (cách ly xã, quy trình, tệp, tài khoản, công dân, AI, tác tử, OCR, ký số).
 - `make citizen-api-test`: tạo, nộp hồ sơ qua API của lõi, Poka-yoke thiếu giấy tờ, chống sửa hồ sơ đã nộp (ROLLBACK).
 - `make e2e-citizen`: kiểm thử giao diện end-to-end bằng Playwright, chạy trong ảnh Playwright chính thức (cần
   `make up`; tự chạy `make demo`). Ảnh chụp, trace khi lỗi nằm ở `apps/citizen/test-results/`.

@@ -4,6 +4,7 @@
 // Một chỗ duy nhất gọi API lõi: tự gắn token, tự đổi lỗi kỹ thuật thành câu dễ hiểu.
 // Ví dụ: const xa = await api<Tenant[]>("/tenants")                    → /rest/tenants (API dữ liệu)
 //        await api("/accounts/tenants", { method: "POST", body })     → dịch vụ tài khoản của lõi
+//        await api("/workflow/ledger/signatures")                      → dịch vụ điều phối của lõi
 type Options = { method?: "GET" | "POST" | "PATCH"; body?: Record<string, unknown> };
 
 export class ApiError extends Error {}
@@ -13,7 +14,7 @@ export function useApi() {
 
   async function api<T>(path: string, options: Options = {}): Promise<T> {
     try {
-      return await $fetch<T>(`/api/core${path.startsWith("/accounts/") ? path : `/rest${path}`}`, {
+      return await $fetch<T>(`/api/core${/^\/(accounts|workflow)\//.test(path) ? path : `/rest${path}`}`, {
         method: options.method ?? "GET",
         body: options.body,
       });
