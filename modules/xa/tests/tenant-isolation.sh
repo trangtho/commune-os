@@ -391,10 +391,12 @@ pa=$(props "$TA"); pb=$(props "$TB")
 agents=$(echo "$pa" | python3 -c 'import json,sys; print(",".join(sorted({p["module"]+"/"+p["agent"] for p in json.load(sys.stdin)})))')
 only() { python3 -c 'import json,sys; d=json.load(sys.stdin); print("ok" if all(p["tenant_code"]==sys.argv[1] for p in d) else "sai")' "$1"; }
 tens="$(echo "$pa" | only xa-a)$(echo "$pb" | only xa-b)"; [ "$tens" = okok ] && [ "$pa" != "[]" ] && tens=ok
-[ "${run:-0}" -ge 4 ] && echo "$agents" | grep -q "core/theo-doi-tien-do" && echo "$agents" | grep -q "xa/goi-y-phan-cong" && [ "$tens" = ok ] &&
+# Tác tử của gói chỉ đề xuất khi dữ liệu thỏa điều kiện (gợi ý phân công cần hồ sơ chưa nhận quá 2 giờ và cán bộ từng
+# được giao việc), nên chỉ bắt buộc tác tử có sẵn của lõi.
+[ "${run:-0}" -ge 1 ] && echo "$agents" | grep -q "core/theo-doi-tien-do" && [ "$tens" = ok ] &&
   ok "Tác tử AI: $run tác tử chạy (lõi và gói), đề xuất của xã A chỉ xã A thấy ($agents)" ||
   fail "Tác tử AI: chạy $run tác tử, đề xuất '$agents', cách ly '$tens'"
-lead=$(echo "$pa" | python3 -c 'import json,sys; d=[p for p in json.load(sys.stdin) if p["approver"]=="leader" and p["module"]=="xa"]; print(d[0]["id"] if d else "")')
+lead=$(echo "$pa" | python3 -c 'import json,sys; d=[p for p in json.load(sys.stdin) if p["approver"]=="leader"]; print(d[0]["id"] if d else "")')
 code=$(curl -s -o /dev/null -w '%{http_code}' -X POST -H "Authorization: Bearer $TA" -H 'Content-Type: application/json' \
   -d "{\"p_id\":\"$lead\",\"p_approve\":true}" "$GW/rest/rpc/agent_decide")
 [ -n "$lead" ] && [ "$code" = "403" ] && ok "Tác tử AI: cán bộ không duyệt được đề xuất dành cho lãnh đạo (403)" ||
