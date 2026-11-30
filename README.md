@@ -53,6 +53,7 @@ flowchart LR
     orch["Điều phối<br/>orchestrator"]
     files["Dịch vụ tệp"]
     ai["AI gateway"]
+    acc["Tài khoản<br/>accounts"]
     db[("PostgreSQL<br/>RLS, sổ ghi nhận")]
     flow["Flowable<br/>BPMN"]
     s3[("SeaweedFS<br/>S3")]
@@ -63,11 +64,12 @@ flowchart LR
   end
   T2 -->|JWT| gw
   gw -. kiểm token .-> idp
-  gw --> rest & orch & files & ai
+  gw --> rest & orch & files & ai & acc
   orch & files & ai --> rest --> db
   orch --> flow
   files --> s3
   ai --> llm
+  acc --> idp
   m -. nạp khi khởi động .-> T1
 ```
 
