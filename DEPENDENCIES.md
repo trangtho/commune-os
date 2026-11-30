@@ -32,32 +32,36 @@ thuộc danh sách OSI (https://opensource.org/licenses).
 
 ## Thư viện (trình quản lý gói)
 
+Phiên bản là bản cài đặt chính xác ghi trong `package-lock.json` của từng ứng dụng (`npm ci` cài đúng bản này).
+
 | Thư viện              | Phiên bản | Giấy phép  | Nơi dùng                                       |
 | --------------------- | --------- | ---------- | ---------------------------------------------- |
-| Nuxt                  | ^4.6.4    | MIT        | `apps/admin`                                   |
-| Nuxt                  | ^3.17.5   | MIT        | `apps/citizen`, `apps/commune`                 |
-| Vue                   | ^3.5.45   | MIT        | `apps/admin`                                   |
-| Vue                   | ^3.5.13   | MIT        | `apps/citizen`, `apps/commune`                 |
-| Vue Router            | ^5.4.0    | MIT        | `apps/admin`                                   |
-| Vue Router            | ^4.5.1    | MIT        | `apps/citizen`, `apps/commune`                 |
-| Tailwind CSS          | ^3.4.17   | MIT        | `apps/admin`, `apps/citizen`, `apps/commune`   |
-| `@nuxtjs/tailwindcss` | ^6.14.0   | MIT        | `apps/admin`, `apps/citizen`, `apps/commune`   |
-| `lucide-vue-next`     | ^1.0.0    | ISC        | `apps/admin`, bộ biểu tượng                    |
-| `lucide-vue-next`     | ^0.468.0  | ISC        | `apps/citizen`, `apps/commune`, bộ biểu tượng  |
+| Nuxt                  | 4.6.4     | MIT        | `apps/admin`                                   |
+| Nuxt                  | 3.21.11   | MIT        | `apps/citizen`, `apps/commune`                 |
+| Vue                   | 3.5.45    | MIT        | `apps/admin`, `apps/citizen`, `apps/commune`   |
+| Vue Router            | 5.5.1     | MIT        | `apps/admin`                                   |
+| Vue Router            | 4.6.5     | MIT        | `apps/citizen`, `apps/commune`                 |
+| Tailwind CSS          | 3.4.19    | MIT        | `apps/admin`, `apps/citizen`, `apps/commune`   |
+| `@nuxtjs/tailwindcss` | 6.14.0    | MIT        | `apps/admin`, `apps/citizen`, `apps/commune`   |
+| `lucide-vue-next`     | 1.0.0     | ISC        | `apps/admin`, bộ biểu tượng                    |
+| `lucide-vue-next`     | 0.468.0   | ISC        | `apps/citizen`, `apps/commune`, bộ biểu tượng  |
 | `@fontsource/be-vietnam-pro` | 5.3.0 | OFL-1.1 | `apps/admin`, `apps/citizen`, `apps/commune`, phông chữ đóng gói cùng ứng dụng |
-| `pg`                  | ^8.16.0   | MIT        | `apps/citizen` (LISTEN thời gian thực)        |
-| `zod`                 | ^3.25.0   | MIT        | `apps/citizen`, `apps/commune`                 |
-| TypeScript            | ^5.8.0    | Apache-2.0 | `apps/citizen`, `apps/commune`                 |
-| `vue-tsc`             | ^2.2.12   | MIT        | `apps/commune`, kiểm tra kiểu                  |
-| `@types/pg`           | ^8.15.0   | MIT        | `apps/citizen` (LISTEN thời gian thực)        |
-| `@types/node`         | ^22.15.0  | MIT        | `apps/citizen`, `apps/commune`                 |
-| `@playwright/test`    | ^1.56.1   | Apache-2.0 | `apps/citizen`, kiểm thử giao diện             |
+| `pg`                  | 8.23.1    | MIT        | `apps/citizen` (LISTEN thời gian thực)        |
+| `zod`                 | 3.25.76   | MIT        | `apps/citizen`, `apps/commune`                 |
+| TypeScript            | 5.9.3     | Apache-2.0 | `apps/citizen`, `apps/commune`                 |
+| `vue-tsc`             | 2.2.12    | MIT        | `apps/commune`, kiểm tra kiểu                  |
+| `@types/pg`           | 8.23.1    | MIT        | `apps/citizen` (LISTEN thời gian thực)        |
+| `@types/node`         | 22.20.5   | MIT        | `apps/citizen`, `apps/commune`                 |
+| `@playwright/test`    | 1.65.1    | Apache-2.0 | `apps/citizen`, kiểm thử giao diện             |
 
-Các dịch vụ của lõi (`core/orchestrator`, `core/files`) chỉ dùng Node.js, không có thư viện ngoài.
+Các dịch vụ của lõi (`core/orchestrator`, `core/files`, `core/accounts`, `core/ai`) chỉ dùng Node.js, không có thư viện ngoài.
 
-Các phiên bản có dấu `^` lấy từ `package.json` và là ràng buộc semver, không
-phải phiên bản cài đặt chính xác. Trước khi phát hành cần xác minh giấy phép
-theo phiên bản thực tế trong `package-lock.json`.
+Thư viện bắc cầu: đã đối chiếu giấy phép của toàn bộ 894 gói trong ba `package-lock.json` (trường `license` trong
+`package.json` của từng gói đã cài). Tất cả thuộc danh sách OSI hoặc là phạm vi công cộng: MIT, ISC, Apache-2.0,
+BSD-2-Clause, BSD-3-Clause, 0BSD, MIT-0, BlueOak-1.0.0, MPL-2.0, CC0-1.0, OFL-1.1. Ba trường hợp cần ghi rõ, đều chỉ
+dùng khi dựng ứng dụng (không chạy trong sản phẩm): `caniuse-lite` (CC-BY-4.0, bảng dữ liệu trình duyệt của
+Browserslist), `node-forge` (giấy phép kép BSD-3-Clause hoặc GPL-2.0, dùng theo BSD-3-Clause), `only` (MIT, ghi
+trong Readme của gói). Bản phát hành kèm SBOM dạng SPDX và CycloneDX liệt kê đầy đủ các thành phần.
 
 ## Mô hình AI
 
@@ -91,4 +95,21 @@ có giấy phép mở (Apache-2.0, MIT).
 | duckdb | 1.3.2 | MIT | PyPI, truy vấn lịch sử |
 | prometheus-client | 0.22.1 | Apache-2.0 | PyPI, metrics worker |
 
-Các giấy phép ở trên là thông tin ở cấp dự án, chưa phải kiểm toán toàn bộ ảnh/container/wheel hoặc dependency bắc cầu. Trước phát hành dự thi phải xác minh bản thực tải, giấy phép, digest và SBOM; không sao chép mã nguồn Grafana vào CommuneOS. Grafana chạy như dịch vụ độc lập, không chỉnh sửa mã Grafana. Các bản phân phối của bên thứ ba phải tuân thủ giấy phép tương ứng.
+Các thư viện Python ghim chính xác trong `modules/quan-ly-thiet-bi/runtime/requirements.txt`.
+
+## Tương thích giấy phép
+
+Mã của CommuneOS phát hành theo Apache-2.0. Các thành phần dùng giấy phép copyleft được dùng theo cách không tạo ra
+tác phẩm phái sinh gộp với mã của dự án, nên không ảnh hưởng tới giấy phép Apache-2.0:
+
+| Thành phần | Giấy phép | Cách dùng |
+| --- | --- | --- |
+| ClamAV | GPL-2.0-only | Tiến trình riêng trong container riêng (tùy chọn); dịch vụ tệp gửi dữ liệu qua giao thức mạng clamd |
+| Grafana OSS | AGPL-3.0-only | Tiến trình riêng trong container riêng (profile `monitoring`), không sửa mã; chỉ thêm tệp cấu hình, dashboard JSON của dự án |
+| Eclipse Mosquitto | EPL-2.0 hoặc EDL-1.0 | Tiến trình riêng trong container riêng (profile `iot`), giao tiếp qua MQTT |
+| paho-mqtt | EPL-2.0 hoặc EDL-1.0 | Thư viện Python không sửa đổi, dùng theo EDL-1.0 (BSD-3-Clause) |
+| psycopg | LGPL-3.0-only | Thư viện Python nạp động, không sửa đổi; LGPL cho phép dùng trong phần mềm theo giấy phép khác |
+| MPL-2.0 (một số gói npm) | MPL-2.0 | Gói không sửa đổi, cài qua npm; MPL-2.0 chỉ áp dụng ở cấp tệp của chính gói đó |
+
+Không tệp nào của các dự án trên được sao chép vào kho mã này; tất cả lấy qua ảnh container chính thức hoặc trình quản lý
+gói với phiên bản ghim như các bảng trên.

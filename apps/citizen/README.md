@@ -3,333 +3,95 @@ SPDX-FileCopyrightText: 2026 CommuneOS Contributors
 SPDX-License-Identifier: Apache-2.0
 -->
 
-# apps/citizen — CommuneOS Citizen Portal
+# apps/citizen – Kênh người dân
 
-Tầng 2: kênh công dân dựng bằng Nuxt 3 + Vue 3 + TypeScript + Tailwind CSS,
-sử dụng Nuxt server API để làm việc với PostgreSQL 17. Đường dẫn và hướng
- dẫn chạy tại [`../../docs/CITIZEN_SETUP.md`](../../docs/CITIZEN_SETUP.md).
+Ứng dụng Tầng 2 của gói nghiệp vụ xã ([modules/xa](../../modules/xa/README.md)), dựng bằng Nuxt 3, Vue 3, TypeScript,
+Tailwind CSS. Người dân tra cứu thủ tục, nộp và theo dõi hồ sơ, bổ sung giấy tờ, hỏi trợ lý AI. Mọi dữ liệu đi qua lõi:
+máy chủ Nuxt gọi API của lõi qua cổng APISIX (`/rest`, `/files`, `/ai`, `/accounts`) bằng token của người dân, khách
+gọi các hàm công khai qua `/public`. Ứng dụng không đọc ghi bảng của PostgreSQL; kết nối PostgreSQL duy nhất là
+`LISTEN` để nhận thông báo thời gian thực ([docs/REALTIME_CITIZEN.md](../../docs/REALTIME_CITIZEN.md)).
 
-Chỉ dùng dữ liệu **giả lập**. Không có quyền quản trị lõi ở ứng dụng này.
+Chạy, tài khoản thử, danh sách màn hình và API: [docs/CITIZEN_SETUP.md](../../docs/CITIZEN_SETUP.md).
+Chỉ dùng dữ liệu **giả lập**; không nhập giấy tờ hay thông tin cá nhân thật.
 
-# apps/citizen
+## Chức năng
 
-Tầng 2: kênh nộp hồ sơ trực tuyến cho người dân (Nuxt).
+| Nhóm | Chức năng | Tài liệu |
+| --- | --- | --- |
+| Thủ tục | Danh mục thủ tục xã mình đang mở, tìm theo tình huống, gợi ý thủ tục, lộ trình hành chính, phiên bản và nguồn văn bản của thủ tục | [PROCEDURE_VERSION_PRIVACY_RETENTION.md](docs/PROCEDURE_VERSION_PRIVACY_RETENTION.md), [LIFE_JOURNEYS_14_FEATURES.md](docs/LIFE_JOURNEYS_14_FEATURES.md) |
+| Nộp hồ sơ | Biểu mẫu theo từng thủ tục (kiểm tra ở cả trình duyệt và máy chủ), tự lưu bản nháp, kiểm tra trước khi nộp, nộp nhiều thủ tục cùng lúc, phiếu tiếp nhận (mô phỏng) | [WIZARD_AND_SERVICE_BATCHES.md](docs/WIZARD_AND_SERVICE_BATCHES.md), [PREFLIGHT_COUNTER_STAGES_SUPPLEMENTS.md](docs/PREFLIGHT_COUNTER_STAGES_SUPPLEMENTS.md) |
+| Giấy tờ | Tải giấy tờ (kiểm tra chữ ký định dạng, tối đa 5 MB, quét mã độc nếu bật ClamAV), phiên bản, kho giấy tờ cá nhân, tự điền biểu mẫu có nguồn dữ liệu | [VAULT_AND_AUTOFILL.md](docs/VAULT_AND_AUTOFILL.md), [HANDOFF_CITIZEN_VAULT_AUTOFILL.md](docs/HANDOFF_CITIZEN_VAULT_AUTOFILL.md) |
+| Theo dõi | Tra cứu, lọc, phân trang hồ sơ; công đoạn xử lý, hạn xử lý, bổ sung theo mục; nhận kết quả; thông báo thời gian thực | [DEADLINES_CASE_ACTIONS_DELIVERY_ROUTING.md](docs/DEADLINES_CASE_ACTIONS_DELIVERY_ROUTING.md) |
+| Tại quầy | Đặt lịch một cửa, chuẩn bị hồ sơ tại quầy (mã 15 phút), mã chuyển hồ sơ cho cán bộ | [REPRESENTATION_COUNTER.md](docs/REPRESENTATION_COUNTER.md), [HANDOFF_SUPPORT.md](docs/HANDOFF_SUPPORT.md) |
+| Người thân | Đại diện nộp thay, hồ sơ gia đình, quyền chia sẻ, lịch tư vấn, góp ý | [ACCESS_FAMILY_CONSULTATION_FEEDBACK.md](docs/ACCESS_FAMILY_CONSULTATION_FEEDBACK.md) |
+| Quyền riêng tư | Cá nhân hóa có bật/tắt, nhật ký truy cập dữ liệu, vòng đời dữ liệu, đồng bộ dữ liệu định danh (OIDC, tắt mặc định) | [PERSONALIZATION_VNEID.md](docs/PERSONALIZATION_VNEID.md) |
+| Trợ lý AI | Hỏi đáp thủ tục bằng AI chạy trên máy chủ của đơn vị, luôn trích dẫn nguồn; lịch sử hỏi đáp theo tài khoản | [INTELLIGENT_SERVICES_13_FEATURES.md](docs/INTELLIGENT_SERVICES_13_FEATURES.md), [core/ai](../../core/ai/README.md) |
 
-## Citizen portal – incremental local upgrade (2026-11-14)
+Danh mục thủ tục mở rộng (mô phỏng): [EXPANDED_PROCEDURE_CATALOG.md](docs/EXPANDED_PROCEDURE_CATALOG.md).
+Tổng hợp 18 chức năng quyền riêng tư và dịch vụ thông minh: [FEATURES_18_CURRENT_PROJECT.md](docs/FEATURES_18_CURRENT_PROJECT.md).
 
-Only files under `apps/citizen/` were changed in this upgrade; no database migration,
-admin, identity, gateway, or root Compose changes are needed.
+## Trợ lý AI (`/tro-ly`)
 
-- **Procedure-specific demo forms:** field definitions for all six procedures in the
-  current seed plus a fallback form for future unknown procedure IDs.
-  Draft create/edit and submit validate on the server; these are not legally approved forms.
-- **Document selection:** select and inspect a local image or PDF, then confirm upload.
-  Uploaded files are versioned (new uploads do not delete the old file). The backend
-  still enforces MIME signatures, 5 MB size, and a 30-file maximum.
-- **Cases:** server-side pagination (`GET /api/applications?paged=1&page=1&q=...&status=...`)
-  returns `{items,total,page,pageSize,counts}`. The original `GET /api/applications`
-  continues returning an array for the homepage and other existing views.
-- **Receipt:** `/nop-thanh-cong/:id` displays server-stored receipt information after
-  submission, and offers browser Print / Save PDF. It is clearly marked **demo only**.
-- **Support history:** `GET /api/feedback` lists the signed-in citizen's 50 most recent
-  feedback items; `GET /api/support?applicationId=...` lists saved questions for an
-  application. Existing row-level-security policies protect both. The current schema
-  contains *no staff response or support status fields*, so the UI does not invent them.
-- **Live updates:** case-list pagination participates in the existing SSE invalidation.
+- Máy chủ Nuxt gọi dịch vụ AI của lõi qua cổng: `POST /ai/ask` bằng token người dân, hoặc `POST /public/ai/ask` với
+  khách. Mô hình chạy trên máy chủ của đơn vị; ứng dụng không gọi API AI bên ngoài và không có cấu hình địa chỉ AI.
+- Lõi che số điện thoại, số giấy tờ, email trước khi đưa câu hỏi vào mô hình; tìm kiếm lai toàn văn và ngữ nghĩa trên
+  thủ tục đã công bố, câu hỏi thường gặp; mô hình chỉ chọn số thứ tự câu, câu trích dẫn chép nguyên văn từ nguồn.
+- Câu trả lời ghép từ dữ liệu thủ tục đã công bố; chỉ hiện trích dẫn thuộc nguồn được phép. Nguồn là đường dẫn trong
+  ứng dụng (`/thu-tuc/<mã>`, `/huong-dan`); không tìm được nguồn đủ tin cậy thì trả lời "chưa đủ dữ liệu", không có
+  trích dẫn. Không đọc hồ sơ, giấy tờ hay dữ liệu cá nhân của người hỏi.
+- AI chưa sẵn sàng (chưa tải mô hình) thì vẫn tìm kiếm toàn văn trên dữ liệu đã công bố (chế độ `DATA`).
+- Đã đăng nhập: câu hỏi và câu trả lời lưu theo tài khoản (`citizen_ai_conversations`, `citizen_ai_messages`, RLS theo
+  công dân và xã), không đưa vào kho tri thức. Khách không được lưu lịch sử.
 
-### Quick local checks
+| API | Việc |
+| --- | --- |
+| `POST /api/chat` | `{ message, procedureId?, conversationId? }` → `{ answer, mode, sources, suggestions, conversationId, saved }` |
+| `GET /api/chat/knowledge` | Tình trạng chỉ mục tri thức, trợ lý AI của lõi đã sẵn sàng chưa |
+| `GET /api/chat/conversations?page=1` | Hội thoại của tài khoản, 20 mục mỗi trang |
+| `GET /api/chat/conversations/:id?before=<mã tin>` | 60 tin gần nhất, tải thêm bằng con trỏ |
+| `DELETE /api/chat/conversations/:id` | Xóa hội thoại và các tin nhắn |
 
-```bash
-npm --prefix apps/citizen install
-npm --prefix apps/citizen test
-npm --prefix apps/citizen run build
-# With Docker Desktop running:
-docker compose -f docker-compose.yml up -d --build citizen
-```
+## Tích hợp tùy chọn (tắt mặc định)
 
-For acceptance testing, sign in with a demo account, create a draft for each of the
-six procedure types, check required fields, preview/upload sample files, submit,
-print the demo receipt, filter and paginate cases, then send/reopen a support question.
-Do **not** use genuine personal documents for this demonstration.
+Đặt trong môi trường của dịch vụ `citizen` (biến trong `.env` mà `docker-compose.yml` truyền vào, hoặc
+`docker-compose.override.yml`); giá trị bí mật chỉ nằm phía máy chủ.
 
-## Citizen channel hardening – local implementation (2026-11-14)
+| Biến | Việc |
+| --- | --- |
+| `CITIZEN_OIDC_PROVIDER`, `CITIZEN_OIDC_ISSUER`, `CITIZEN_OIDC_AUTHORIZE_URL`, `CITIZEN_OIDC_TOKEN_URL`, `CITIZEN_OIDC_JWKS_URL`, `CITIZEN_OIDC_CLIENT_ID`, `CITIZEN_OIDC_CLIENT_SECRET`, `CITIZEN_OIDC_REDIRECT_URI` | Đăng nhập qua nhà cung cấp định danh OIDC bên ngoài (Authorization Code + PKCE, kiểm chữ ký ID token, nơi cấp, đối tượng nhận, hạn, nonce). Tài khoản liên kết theo `oidc-` + 48 ký tự đầu của `SHA256(issuer + '\|' + sub)`, không liên kết theo email hay họ tên. Kết nối VNeID cần thỏa thuận và phê duyệt chính thức (`CITIZEN_VNEID_INTEGRATION_APPROVED`) |
+| `CITIZEN_RESULTS_ENDPOINT`, `CITIZEN_RESULTS_TOKEN` | Dịch vụ kết quả có ký số: `GET /results/{id}` (thông tin, trạng thái xác minh) và `/results/{id}/file` (PDF, tối đa 15 MB); chỉ gọi khi hồ sơ của chính người dân đã hoàn thành. Trạng thái "đã xác minh" là do dịch vụ đó báo, ứng dụng không tự kiểm chứng chữ ký |
+| `CITIZEN_OCR_ENDPOINT`, `CITIZEN_OCR_TOKEN` | Dịch vụ nhận dạng văn bản để rà soát giấy tờ trong bản nháp |
+| `CITIZEN_SUPPORT_ENDPOINT`, `CITIZEN_SUPPORT_TOKEN` | Hệ thống phiếu hỗ trợ của cán bộ bên ngoài: `GET /citizen/tickets?citizenId=<uuid>`; chỉ hiện phiếu đúng người dân và đúng xã của phiên đăng nhập. Không đặt thì dùng yêu cầu hỗ trợ của lõi (`/yeu-cau-ho-tro`) |
 
-**Scope:** `apps/citizen/` only; changes do not modify other members' modules,
-PostgreSQL schema, Keycloak realm or root Docker Compose. **Not a production legal
-service** until official forms, identity, authorization, signed results and E2E
-acceptance have been certified by the responsible teams.
+Phát triển trên máy: chỉ chấp nhận địa chỉ HTTP với `localhost`, `127.0.0.1`.
 
-### Implemented now
+## Cấu trúc
 
-| Item | State / limitation |
-|---|---|
-| Six data-driven procedure forms | Field rules in `shared/procedure-forms.ts` are enforced on create, draft edit, final submit. Example business information, **not legally approved form templates**. |
-| Documents | Upload/preview images/PDF, replace by new version, remove a draft/supplement file by API and RLS; requires one PostgreSQL permission (below). Other versions remain until individually removed. |
-| Search | `/tra-cuu` uses `GET /api/applications?paged=1&q=...&status=...&page=...` with DB search/pagination. |
-| Profile | Email and Vietnamese mobile-phone format checks in Vue and server. **Format check is not OTP/email ownership verification.** |
-| Support | Categorized feedback recorded in `citizen_feedback.subject` with a prefix; staff replies only shown when trusted staff integration is configured, never fabricated. |
-| Notifications | Server-side search, category, unread filtering, paging, automatic SSE reconciliation. |
-| A11y | Skip link, keyboard focus rings, screen-reader announcements, labels and responsive controls. |
-| Localities | List real configured tenants; only current account's tenant is selectable for submission due to RLS. Cross-locality routing requires the case-routing team. |
-| OIDC / VNeID | A real OIDC Code + PKCE start/callback and RSA ID token verification are implemented. **This is not VNeID integration without the approved Identity broker/IdP and linked citizens.** |
-| RAG / knowledge QA | Direct retrieval of published `procedures`, `procedure_documents` and portal `citizen_faq` on each request, plus the core AI service (`core/ai`, local models, no external AI API): hybrid full-text + vector search and verbatim quote selection. No invented facts or outside web citations. If the AI service is unavailable the assistant stays in **DATA** mode. |
-| Signed results | Secured result-metadata/PDF adapter. Valid signature state is reported **by external results service**, not independently verified by this portal; without it the UI says no signed file is available. |
-| E2E | Playwright specs run in CI on every pull request (`make e2e-citizen`, inside the official Playwright image). Requires the running stack and demo data; specs needing staff-side fixtures (`E2E_*_CASE_ID`) are skipped. |
+| Thư mục | Nội dung |
+| --- | --- |
+| `pages/`, `components/`, `layouts/` | Giao diện (Vue, Tailwind CSS) |
+| `server/api/` | API của ứng dụng (BFF): kiểm tra phiên, dữ liệu vào, rồi gọi lõi qua cổng |
+| `server/utils/` | Phiên đăng nhập (cookie mã hóa), gọi lõi (`citizenRpc`, `publicRpc`), OIDC, thời gian thực |
+| `shared/` | Định nghĩa biểu mẫu từng thủ tục, kiểm tra dữ liệu dùng chung cho trình duyệt và máy chủ |
+| `tests/` | Kiểm thử đơn vị (`node --test`) |
+| `e2e/` | Kiểm thử giao diện (Playwright) |
+| `docs/` | Tài liệu từng nhóm chức năng |
 
-### Document deletion
-
-Removing a document from a draft (or a case awaiting supplement) calls the core API
-`api.citizen_document_remove` through the APISIX gateway with the citizen's token. The
-core checks the case status and row ownership (RLS) inside the same transaction and
-returns the storage key so the portal can delete the object. No database grant to the
-portal is needed: the portal has no direct table access
-(`modules/xa/db/34-citizen-direct-access.sql`).
-
-### Optional server-side integrations (no secrets in Git)
-
-Set these variables in the **citizen service environment** (not just a host
-`.env` file that Docker Compose does not pass through). The backend must be
-reachable by that container. All sensitive values must remain server-only.
-
-```text
-SESSION_SECRET=<at least 32 random characters>
-CITIZEN_OIDC_ISSUER=https://identity.example/realms/communeos
-CITIZEN_OIDC_AUTHORIZE_URL=https://identity.example/realms/communeos/protocol/openid-connect/auth
-CITIZEN_OIDC_TOKEN_URL=https://identity.example/realms/communeos/protocol/openid-connect/token
-CITIZEN_OIDC_JWKS_URL=https://identity.example/realms/communeos/protocol/openid-connect/certs
-CITIZEN_OIDC_CLIENT_ID=communeos-citizen
-CITIZEN_OIDC_CLIENT_SECRET=<only if confidential client>
-CITIZEN_OIDC_REDIRECT_URI=https://citizen.example/api/auth/oidc/callback
-CITIZEN_SUPPORT_ENDPOINT=https://staff.example/api
-CITIZEN_SUPPORT_TOKEN=<secret>
-CITIZEN_RESULTS_ENDPOINT=https://results.example/api
-CITIZEN_RESULTS_TOKEN=<secret>
-```
-
-The `.example` values above are **placeholders, not deployed endpoints**.
-Development HTTP is permitted only for `localhost`/`127.0.0.1` endpoints.
-
-**OIDC account linkage:** Identity team provisions a citizen whose
-`citizens.login_name` is exactly `oidc-` + first 48 hex characters of
-`SHA256(issuer + '|' + OIDC sub)`. The `sub` is read only from a **signature-
-verified** ID token with issuer, audience, expiration, issued-at and nonce
-checks. No linking by unverified email/name. If account is not provisioned,
-callback returns HTTP 403, not a demo login. The Keycloak/broker client must
-register the exact redirect URI and enable authorization-code + PKCE. Linking
-VNeID requires official approved broker flow and relevant permissions.
-
-**Assistant and core AI:** `/api/chat` calls the core AI service through the gateway
-(`POST /ai/ask` with the citizen token, or `POST /public/ai/ask` for guests). Models run on the
-commune's own server (`core/ai/README.md`); this app never calls an external AI API and has no
-AI endpoint setting. The core masks phone numbers, ID-shaped numbers and e-mail addresses before
-any model sees the question, runs hybrid full-text + vector search on published knowledge, and the
-language model only returns sentence numbers; quotes are copied verbatim from the source. The
-citizen API still assembles the displayed answer from published PostgreSQL rows: a semantic hit only
-picks which procedure is meant, and a quote is shown only if it belongs to an allowed source and
-field (`composeExtractiveAnswer`). If the AI service is down or models are missing, the assistant
-falls back to deterministic grounded retrieval (**DATA** mode).
-
-**Staff contract:** `GET {CITIZEN_SUPPORT_ENDPOINT}/citizen/tickets?citizenId=<uuid>`
-returns `{ "tickets": [{"id":"...","citizenId":"<uuid>","tenantId":"<uuid>","subject":"...","status":"received|processing|answered|closed","reply":"...","updatedAt":"..."}] }`.
-Only tickets whose owner AND tenant match the server-verified session are
-returned. Unrecognized status is shown as unknown. Submitted local feedback
-is not automatically a staff ticket until backend integration provides mapping.
-
-**Results contract:** authenticated `GET {CITIZEN_RESULTS_ENDPOINT}/results/{id}`
-returns `{ "title":"...", "verification":"verified|unverified|unknown", "signer":"...", "signedAt":"...", "reference":"..." }`; `GET /results/{id}/file` returns an actual PDF, max 15 MB. Both endpoints are
-proxied only after `citizenTx` checks row ownership and `completed` status.
-`verification=verified` means the **external service reports verification**;
-for legal use the results team must independently validate certificate chain,
-trust anchors, signing time, revocation and document integrity.
-
-### Acceptance testing
+## Kiểm thử
 
 ```bash
-cd /Users/T07/Hakathon/Source/commune-os-integrated
-npm --prefix apps/citizen install
-npm --prefix apps/citizen test
-npm --prefix apps/citizen run build
-# Start/refresh the citizen service using the EXISTING root compose setup:
-docker compose -f docker-compose.yml up -d --build citizen
-# Browser-driven E2E inside Docker (no local browser install), from the repository root:
-make e2e-citizen
-# or with a local browser: cd apps/citizen && npx playwright install chromium && npm run test:e2e
+make test-citizen        # kiểm thử đơn vị (140 bài), chạy trong Docker
+make e2e-citizen         # kiểm thử giao diện bằng Playwright trong Docker (cần make up, make demo)
+make citizen-api-test    # API của lõi cho Kênh người dân (SQL, ROLLBACK)
+make test-sql            # mọi bài kiểm thử RLS, phân quyền của gói xã (ROLLBACK)
 ```
 
-`E2E_BASE_URL` defaults to `http://localhost:3000`.
-`E2E_USERNAME` / `E2E_PASSWORD` allow alternate seeded demo credentials.
-Optional `E2E_SUPPLEMENT_CASE_ID` and `E2E_COMPLETED_CASE_ID` must refer to
-cases belonging to the same test citizen, prepared through the **actual staff
-workflow**. The E2E suite skips staff-dependent scenarios until provided;
-**skipped tests are not successful end-to-end verification**. E2E submission
-creates new records and uploads synthetic documents, so run it against a
-**disposable seeded database**, never real citizen records. Use keyboard-only
-navigation and a mobile browser viewport as additional manual a11y checks.
+`make e2e-citizen` tạo hồ sơ và tải giấy tờ giả lập: chỉ chạy trên cơ sở dữ liệu thử. Biến tùy chọn: `E2E_BASE_URL`
+(mặc định `http://localhost:3000`), `E2E_USERNAME`, `E2E_PASSWORD`; `E2E_SUPPLEMENT_CASE_ID`, `E2E_COMPLETED_CASE_ID`
+là hồ sơ của cùng người dân đã được cán bộ xử lý thật, không đặt thì các kịch bản cần bước của cán bộ được bỏ qua.
 
-### Known work requiring other teams
+## Giới hạn
 
-- Approved national/sectoral official form specifications and document taxonomy.
-- Approved VNeID federation, person-identity linkage and tenant authorization.
-- Cross-locality submission / workflow routing and tenant selection beyond account tenant.
-- Two-way staff ticket synchronization; staff workflow events and replies.
-- Trust service and cryptographic verification of signed documents.
-- Real deployment tests, CSRF/rate limits, AV scanning, security audit and data retention.
-
-
-## AI procedure assistant (added 2026-11-14)
-
-**Scope:** Only `apps/citizen/` changes; no core/admin, database schema, gateway,
-Keycloak or Docker Compose edits. The assistant is available at `/tro-ly`, from
-homepage shortcuts, nav and each procedure detail page. It supports a selected
-procedure, suggested questions, linked citations, copy, keyboard navigation and
-an explicit no-evidence state. Conversations are kept in page memory only, not
-saved to a citizen profile. Questions must not contain actual citizen identifiers.
-
-**Authoritative project data for this prototype:**
-
-- `procedures` (`published=true` only): title, category, description, instructions,
-  `fee_note`, `sla_days`; `procedure_documents`: attachment names and required flags.
-- `citizen_faq`: how to operate the portal (filing, tracking and supplementing),
-  never used to fill missing legal fees/conditions of an individual procedure.
-- **No applications, citizen profiles, document uploads or private data** are read
-  by this assistant. Unpublished procedure records are excluded by SQL.
-- Source citations are first-party relative paths like `/thu-tuc/khai-sinh` or
-  `/huong-dan`; user content or model output cannot insert unapproved URLs.
-
-**Update propagation:** the API executes a fresh, read-only PostgreSQL query on
-**every** question (no embedding index/cache to synchronize). The existing DB
-`NOTIFY` triggers on `procedures` and `procedure_documents` cause the browser
-SSE client to refresh the procedure catalog and warn that prior answers may be
-outdated. Re-asking reads the current committed rows. FAQ changes are also read
-on the next request but do not currently emit SSE (requires DB-team approval).
-
-**Missing-data policy:** If none of the published records match with sufficient
-confidence, the answer is `INSUFFICIENT` with no citations; uncertain procedure
-matches ask for clarification. No receiving-authority field or verified conditions
-are present in the schema: the assistant explicitly says so and never makes up an
-agency, eligibility, fee amount or legal rule. Seed contents are **demonstration
-records**, not certified administrative advice. For correct real-world advice,
-other teams must publish verified source data with effective dates, jurisdiction,
-receiving unit, official source URL and version metadata.
-
-### Endpoints and local acceptance
-
-`POST /api/chat` (public; 20 requests/minute per detected visitor per process):
-
-```json
-{"message":"Đăng ký khai sinh cần giấy tờ gì?","procedureId":"khai-sinh"}
-```
-
-Response:
-
-```json
-{
-  "answer":"Theo dữ liệu thủ tục ...",
-  "mode":"DATA",
-  "sources":[{"id":"procedure:khai-sinh","title":"Đăng ký khai sinh","url":"/thu-tuc/khai-sinh","excerpt":"Giấy tờ: ..."}],
-  "suggestions":[{"id":"khai-sinh","title":"Đăng ký khai sinh","url":"/thu-tuc/khai-sinh","category":"Hộ tịch"}],
-  "revision":"<SHA-256 prefix of current public catalog and FAQ>",
-  "knowledgeSource":"published_procedures",
-  "updatedOn":"per_request",
-  "notice":"..."
-}
-```
-
-When the trusted AI classifier succeeds, `mode` becomes `RAG` and the final
-answer still comes from the same verified server-side records. Without AI
-configuration, the useful, cited `DATA` mode works with the existing database.
-The service rejects invalid selected procedure IDs and unrecognized fields.
-
-```bash
-cd /Users/T07/Hakathon/Source/commune-os-integrated
-npm --prefix apps/citizen test
-npm --prefix apps/citizen run build
-# After starting the existing citizen service:
-curl -s http://localhost:3000/api/procedures
-curl -s -X POST http://localhost:3000/api/chat \
-  -H 'Content-Type: application/json' \
-  -d '{"message":"Đăng ký khai sinh cần giấy tờ gì?"}'
-```
-
-Manual browser check: `/tro-ly` on mobile and desktop; answer about registration
-and click first-party citation; ask an irrelevant question and observe a refusal;
-select a procedure and ask follow-up questions; update one published procedure
-and re-ask (the API must reflect the new data); disconnect the database and
-verify `503` without hallucination. No changes to GitHub are required.
-
-## Indexed RAG with transactional knowledge synchronization
-
-The AI assistant at `/tro-ly` now uses a **PostgreSQL full-text knowledge index**
-when available, while still independently loading published source rows on every
-question. The index covers only `procedures`, `procedure_documents` and
-`citizen_faq`; it never ingests private citizens, applications, or uploads.
-
-`modules/xa/db/02-ai-knowledge.sql` is executed automatically by root
-`db-setup` after the normal seed. Its PostgreSQL triggers update indexed
-fragments within the same transaction when catalog/document/FAQ data changes,
-including deletion and unpublishing. `modules/xa/db/01-schema.sql` now includes
-FAQ in existing SSE invalidation notifications.
-
-Check health at `GET /api/chat/knowledge` (index ready, fragment count,
-last index update, core AI ready flag). If not ready, run `make repair-db` and refresh; the page will explain that direct-source lookup still
-works before the migration. `aiConfigured` is true when the core AI service has its models
-(`GET /public/ai/ready`). Citizen identifiers
-are not forwarded to the model. For full architecture and test commands see
-`core/ai/README.md` and `modules/xa/db/tests/citizen-rag.sql`.
-
-Run `npm --prefix apps/citizen test`, `npm --prefix apps/citizen run build`
-and `make rag-test` (on a running PostgreSQL container); the new
-Playwright `e2e/rag-assistant.spec.ts` checks actual page-to-API behavior. The SQL test runs
-within a transaction and rolls back. This is still **demo administrative data**:
-verified legal sources, jurisdiction, receiving agencies and effective dates
-must be supplied by the data team before actual citizen reliance.
-
-## Lịch sử hỏi đáp Trợ lý AI theo tài khoản
-
-Khi **đã đăng nhập**, mỗi lần công dân hỏi `/api/chat` hệ thống lưu câu hỏi và câu trả lời đã kiểm chứng nguồn vào PostgreSQL trong **cùng một transaction**, gắn `citizen_id` và `tenant_id`. Khi bắt đầu hội thoại mới, hệ thống tạo một cuộc trò chuyện riêng. Công dân xem lại các hội thoại từ giao diện `/tro-ly`, mở lại, tải tin nhắn cũ, hoặc xóa cả hội thoại. Khi **chưa đăng nhập**, phần tra cứu AI vẫn công khai như trước nhưng **không lưu lịch sử lên server**.
-
-Lịch sử được lưu trong `citizen_ai_conversations` và `citizen_ai_messages`, **không được đưa vào** `citizen_knowledge_chunks` và không phải nguồn tri thức RAG. Hai bảng dùng `FORCE ROW LEVEL SECURITY` theo `app.citizen_id` **và** `app.tenant_id`; API dùng `citizenTx` để thiết lập hai biến này trong giao dịch. Chủ tài khoản xóa cuộc trò chuyện sẽ xóa luôn các tin nhắn qua khóa ngoại `ON DELETE CASCADE`. Nội dung lưu có thể chứa thông tin do người dùng tự nhập; không hỏi CCCD, mật khẩu hoặc dữ liệu nhạy cảm trong cuộc trò chuyện. Việc triển khai phục vụ người dân thật cần chính sách thời hạn lưu và quyền riêng tư được phê duyệt.
-
-API liên quan:
-
-- `POST /api/chat`: dữ liệu `{message, procedureId?, conversationId?}`; phản hồi thêm `conversationId` và `saved`. `conversationId` được kiểm tra quyền sở hữu trước khi trả lời và khi lưu; khách không được gửi `conversationId`.
-- `GET /api/chat/conversations?page=1`: danh sách các hội thoại riêng của tài khoản (20 mục/trang).
-- `GET /api/chat/conversations/:id?before=<message_id>`: 60 tin nhắn mới nhất, tải thêm các tin cũ bằng cursor.
-- `DELETE /api/chat/conversations/:id`: xóa vĩnh viễn hội thoại và tin nhắn thuộc tài khoản.
-
-Sau khi áp dụng mã nguồn, chạy migration mới trên database hiện có:
-
-```bash
-make COMPOSE="docker compose -f docker-compose.yml" repair-db
-make COMPOSE="docker compose -f docker-compose.yml" chat-history-test
-npm --prefix apps/citizen test
-```
-
-`repair-db` chạy thêm `modules/xa/db/03-citizen-chat-history.sql`, không xóa dữ liệu cũ. `chat-history-test` kiểm tra phân quyền giữa hai tài khoản và cascade khi xóa; mọi thay đổi thử nghiệm đều được `ROLLBACK`. Có thể chạy kiểm thử trình duyệt `npm --prefix apps/citizen run test:e2e -- chat-history.spec.ts` khi đã có Playwright và Docker.
-
-
-## Cá nhân hóa thủ tục và gợi ý địa phương tiếp nhận
-
-Đã bổ sung lựa chọn bật/tắt cá nhân hóa theo tài khoản, phân quyền PostgreSQL RLS, gợi ý có lý do từ lịch sử/lĩnh vực quan tâm, tuyến tiếp nhận có phê duyệt, và bộ kết nối OIDC sẵn có phục vụ VNeID khi có thỏa thuận chính thức. Xem [docs/PERSONALIZATION_VNEID.md](docs/PERSONALIZATION_VNEID.md) để biết migration, API, cấu hình Identity và giới hạn nghiệp vụ.
-
-### Đại diện người thân và hỗ trợ tại quầy (bản bổ sung)
-
-Xem [docs/REPRESENTATION_COUNTER.md](docs/REPRESENTATION_COUNTER.md) để biết chi tiết migration `05-citizen-representation-counter.sql`, phạm vi quyền đại diện, phiên quầy 15 phút, cách kiểm thử và các bước cần phối hợp với backend cán bộ để xác minh.
-
-Chạy `make COMPOSE="docker compose -f docker-compose.yml" repair-db` để nạp migration không phá dữ liệu; chạy `make COMPOSE="docker compose -f docker-compose.yml" representation-test` để kiểm tra RLS, quyền xác minh và thu hồi (rollback).
-
-
-## Chuyển tiếp hồ sơ và trung tâm hỗ trợ
-
-Giao diện `/chuyen-tiep` và `/yeu-cau-ho-tro` dùng migration `07-citizen-handoff-support.sql`.
-Xem [docs/HANDOFF_SUPPORT.md](docs/HANDOFF_SUPPORT.md) để biết hợp đồng API cán bộ,
-phân quyền và kiểm thử; không dùng mã chuyển tiếp thay cho xác minh danh tính.
-
-### Kiểm tra hồ sơ, số tại quầy, công đoạn xử lý và bổ sung theo mục
-
-Xem [tài liệu triển khai](docs/PREFLIGHT_COUNTER_STAGES_SUPPLEMENTS.md). Các API dành cho công dân và PostgREST RPC có phân quyền dành cho cán bộ được mô tả tại đó; không tự coi trạng thái lịch/quy trình là đã được cán bộ xác nhận khi chưa có dữ liệu thực.
-
-
-## Kho giấy tờ số và tự điền có nguồn dữ liệu
-
-Xem [docs/VAULT_AND_AUTOFILL.md](docs/VAULT_AND_AUTOFILL.md) để biết giao diện `/kho-giay-to`, API, RLS, cập nhật PostgreSQL và quy tắc chỉ đánh dấu dữ liệu OIDC là xác minh khi được phê duyệt + công dân đồng ý.
+Biểu mẫu, danh mục thủ tục, phiếu tiếp nhận và kết quả là dữ liệu mô phỏng, chưa phải mẫu được cơ quan có thẩm quyền
+phê duyệt; kết quả chưa ký số. Trước khi phục vụ người dân thật cần: mẫu biểu chính thức, định danh được phê duyệt,
+dịch vụ ký số, kiểm định bảo mật, chính sách lưu trữ dữ liệu.

@@ -27,7 +27,7 @@ Bản cập nhật bổ sung UI + API cho 13 yêu cầu theo hướng **an toàn
 ## Migration và vận hành
 
 1. Sao lưu PostgreSQL và object store (SeaweedFS) trước khi chạy.
-2. Áp dụng incremental PATCH **sau** 5 chức năng trước, dùng `git apply --check` và `git apply`, không ghi đè thay đổi nhóm.
+2. Cập nhật mã nguồn (`git pull`) rồi `make up`; db-setup chạy lại các tệp SQL của gói xã theo thứ tự trong `modules/xa/module.json`.
 3. `docker compose config -q`; cập nhật `.env`; `make repair-db` chạy tất cả schema/seed hiện có, hãy kiểm tra tính idempotent tại môi trường thực tế trước khi chạy với dữ liệu thật.
 4. `make intelligent-services-test` (chạy SQL trong transaction rollback); `cd apps/citizen && npm ci && npm test && npm run typecheck && npm run build`.
 5. Kiểm thử giao diện bằng ít nhất hai tài khoản ở hai địa phương; kiểm tra RLS, API nội bộ và mọi tình huống OCR chưa cấu hình.

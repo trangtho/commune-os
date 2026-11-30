@@ -64,11 +64,11 @@ Chỉ khi có kết nối được phê duyệt và kiểm thử, operator mới
 
 Tài khoản định danh phải được nhà quản trị Identity liên kết với công dân nội bộ qua mã ổn định `oidcLoginName(issuer,sub)`, **không tự ghép bằng email hoặc tên**. Nếu chưa có liên kết, callback trả về 403, không tạo tài khoản mạo danh. Kênh công dân không thể tự cấp quyền truy cập dữ liệu VNeID.
 
-## Cài đặt và kiểm thử trên Mac
+## Cài đặt và kiểm thử
 
 ```bash
-make COMPOSE="docker compose -f docker-compose.yml" repair-db
-make COMPOSE="docker compose -f docker-compose.yml" personalization-test
+make repair-db
+make personalization-test
 npm --prefix apps/citizen test
 npm --prefix apps/citizen run build
 cd apps/citizen && npm run test:e2e -- personalization.spec.ts

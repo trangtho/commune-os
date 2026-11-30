@@ -14,7 +14,8 @@ Tài liệu của dự án.
 | [REALTIME_CITIZEN.md](REALTIME_CITIZEN.md) | Cập nhật thời gian thực trên Kênh người dân |
 | [QUAN_LY_NHAN_VIEN.md](QUAN_LY_NHAN_VIEN.md) | Hồ sơ cá nhân cán bộ, giao việc, hai cấp duyệt |
 | [LOCAL_BRANDING.md](LOCAL_BRANDING.md) | Logo, ảnh nền theo địa phương |
-| [ghi-chu/](ghi-chu/) | Ghi chú quá trình làm (lịch sử, có thể đã cũ) |
+| [PORTAL_ARCHITECTURE.md](PORTAL_ARCHITECTURE.md) | Kiến trúc ba ứng dụng: phiên đăng nhập, gọi lõi qua cổng API |
 
 Tài liệu từng thành phần của lõi nằm cạnh mã nguồn: [core/](../core/README.md).
-Gói nghiệp vụ: [modules/xa](../modules/xa/README.md) (chính quyền cấp xã, gói thủ tục trong `packs/`), [modules/doanh-nghiep](../modules/doanh-nghiep/README.md).
+Gói nghiệp vụ: [modules/xa](../modules/xa/README.md) (chính quyền cấp xã, gói thủ tục trong `packs/`), [modules/doanh-nghiep](../modules/doanh-nghiep/README.md),
+[modules/quan-ly-thiet-bi](../modules/quan-ly-thiet-bi/README.md) (IT/OT mô phỏng, dữ liệu nóng/ấm/lạnh).

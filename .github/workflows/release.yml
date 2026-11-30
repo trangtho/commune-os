@@ -3,7 +3,7 @@
 
 # Phát hành: đẩy tag dạng v0.1.0 lên GitHub thì quy trình này
 #   1. kiểm tra giấy phép (reuse lint) và số phiên bản của ba ứng dụng khớp tag,
-#   2. đóng gói mã nguồn (.tar.gz, .zip),
+#   2. đóng gói mã nguồn bằng định dạng mở .tar.gz (không dùng .zip),
 #   3. tạo SBOM (danh sách thành phần phần mềm) dạng SPDX và CycloneDX,
 #   4. tính mã băm SHA-256 cho mọi tệp,
 #   5. tạo bản nháp GitHub Release kèm các tệp trên, ghi chú lấy từ CHANGELOG.md.
@@ -46,7 +46,6 @@ jobs:
         run: |
           mkdir -p dist
           git archive --format=tar.gz --prefix="commune-os-$VER/" -o "dist/commune-os-$VER.tar.gz" "$GITHUB_REF_NAME"
-          git archive --format=zip --prefix="commune-os-$VER/" -o "dist/commune-os-$VER.zip" "$GITHUB_REF_NAME"
 
       - name: Tạo SBOM (SPDX, CycloneDX)
         run: |
@@ -61,7 +60,8 @@ jobs:
       - name: Ghi chú phát hành từ CHANGELOG
         run: |
           {
-            echo "Mã nguồn, SBOM và mã băm kèm theo bên dưới. Kiểm tra tệp tải về: \`sha256sum -c SHA256SUMS\`."
+            echo "Mã nguồn (\`commune-os-$VER.tar.gz\`), SBOM và mã băm kèm theo bên dưới. Kiểm tra tệp tải về: \`sha256sum -c SHA256SUMS\`."
+            echo "Bản phát hành chính thức là tệp .tar.gz ở trên; hai mục \"Source code\" do GitHub tự thêm vào mọi bản phát hành."
             echo
             echo "Cài đặt: xem [README](https://github.com/$GITHUB_REPOSITORY/blob/$GITHUB_REF_NAME/README.md#dựng-từ-mã-nguồn)."
             echo

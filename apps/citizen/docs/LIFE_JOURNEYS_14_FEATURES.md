@@ -5,7 +5,7 @@
 
 ## Phạm vi và nguyên tắc
 
-Bản triển khai gia tăng từ `communeos-18-features-current-full.zip`; ưu tiên `apps/citizen`, bổ sung PostgreSQL migration và Docker Compose. Không tự chỉnh sửa `apps/commune`, `core/admin` hoặc Git. Các tính năng **hỗ trợ quyết định/chuẩn bị** và không thay cơ quan nhà nước xác nhận điều kiện pháp lý. Dữ liệu thủ tục trong dự án là **dữ liệu mô phỏng**, các bản công bố nội bộ không đồng nghĩa nguồn pháp lý đã được xác minh độc lập.
+Giao diện nằm trong `apps/citizen`; dữ liệu và ràng buộc trong SQL của gói xã (`modules/xa/db/`), việc định kỳ do dịch vụ điều phối của lõi chạy. Các tính năng **hỗ trợ quyết định/chuẩn bị** và không thay cơ quan nhà nước xác nhận điều kiện pháp lý. Dữ liệu thủ tục trong dự án là **dữ liệu mô phỏng**, các bản công bố nội bộ không đồng nghĩa nguồn pháp lý đã được xác minh độc lập.
 
 | # | Yêu cầu | Điểm tích hợp / mức độ triển khai |
 |---|---|---|
@@ -35,7 +35,7 @@ Bản triển khai gia tăng từ `communeos-18-features-current-full.zip`; ưu 
 
 ## Chạy thử trên máy phát triển
 
-1. Kiểm tra patch (`git apply --check ...`), sao lưu các thay đổi trong Git và PostgreSQL.
+1. Trên máy đã có dữ liệu: sao lưu trước (`make backup`), rồi `git pull` và `make up`.
 2. `docker compose config -q`; cập nhật schema trên dữ liệu **demo** qua `make repair-db`. Quy trình có chạy lại các bước seed, vì vậy tuyệt đối không chạy trên dữ liệu thật khi chưa rà soát và sao lưu.
 3. `make life-journey-test` để kiểm tra RLS và chống trùng thông báo; SQL có `BEGIN` / `ROLLBACK`.
 4. `cd apps/citizen && npm ci && npm test && npm run typecheck && npm run build`.

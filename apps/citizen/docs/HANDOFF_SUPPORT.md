@@ -20,7 +20,7 @@ Hai chức năng này mở rộng **Kênh công dân** theo bố cục `main`. B
 - Migration: `modules/xa/db/07-citizen-handoff-support.sql` chạy sau migration `06` trong `docker-compose.yml`, có thể chạy lại; không xóa dữ liệu cũ.
 - `citizen_case_handoffs`: lưu **SHA-256 của mã**, không lưu mã rõ; thời hạn, người phát hành, người tiếp nhận; PostgreSQL `FORCE ROW LEVEL SECURITY` theo `citizen_id` và `tenant_id`.
 - `citizen_support_tickets` + `citizen_support_ticket_events`: kiểm soát quyền đọc/ghi theo tài khoản và địa phương. Công dân không thể tự đổi người phụ trách hay trạng thái staff; nhật ký tin nhắn không bị ghi đè.
-- `npm --prefix apps/citizen test` kiểm tra logic và cấu trúc; `make COMPOSE="docker compose -f docker-compose.yml" handoff-support-test` thử RLS, tenant, mã dùng một lần và phân quyền (SQL `ROLLBACK`). Cần chạy cả Nuxt build và kiểm thử UI thực tế trước khi tích hợp.
+- `npm --prefix apps/citizen test` kiểm tra logic và cấu trúc; `make handoff-support-test` thử RLS, tenant, mã dùng một lần và phân quyền (SQL `ROLLBACK`). Cần chạy cả Nuxt build và kiểm thử UI thực tế trước khi tích hợp.
 
 ## API phía công dân (cookie đăng nhập)
 
@@ -45,15 +45,13 @@ Gọi qua cổng APISIX bằng token Keycloak của cán bộ (`Authorization: B
 
 **Ranh giới an toàn:** Mã chuyển tiếp không cho phép công dân khác xem hồ sơ. Chỉ cán bộ đăng nhập Keycloak của đúng xã tiếp nhận mới truy xuất được. Cần tích hợp bộ phận một cửa để kiểm tra danh tính, đối chiếu bản gốc và tạo biên nhận chính thức; gọi API chuyển tiếp **không** có nghĩa đã nhận hồ sơ. Để triển khai chính thức phải dùng HTTPS, kiểm tra an toàn log và kiểm toán quyền theo từng vai trò.
 
-## Lệnh chạy trên Mac
+## Lệnh chạy
 
 ```bash
-cd /Users/T07/Hakathon/Source/commune-os-integrated
-npm --prefix apps/citizen test
-npm --prefix apps/citizen run build
-# Sao lưu dữ liệu có giá trị trước khi cập nhật schema
-make COMPOSE="docker compose -f docker-compose.yml" repair-db
-make COMPOSE="docker compose -f docker-compose.yml" handoff-support-test
+make backup              # sao lưu trước khi cập nhật nếu có dữ liệu cần giữ
+make up                  # dựng lại, áp migration của lõi và các gói
+make test-citizen        # kiểm thử đơn vị Kênh người dân
+make handoff-support-test
 ```
 
 Công dân tạo mã, gửi yêu cầu và xem lịch sử trong Kênh người dân; cán bộ dùng mã và trả lời yêu cầu qua API của lõi ở trên, không cần cấu hình thêm.
