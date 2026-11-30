@@ -17,7 +17,8 @@ check-env: .env ## Kiểm tra .env có đủ biến bắt buộc (biến docker-
 	  echo "Chép các dòng tương ứng từ .env.example sang .env (đổi giá trị bí mật), rồi chạy lại."; exit 1; fi
 	@EXTRA_PROFILES="$(EXTRA_PROFILES)" sh core/ops/check-env.sh .env
 up: check-env ## Dựng và khởi động toàn bộ dịch vụ, tự nạp schema, danh mục thủ tục và mô hình AI (lần đầu); dữ liệu mẫu: make demo
-	$(COMPOSE) up -d --build
+	@# Clone lại vào cùng đường dẫn có thể để lại container với bind mount Docker Desktop/WSL đã cũ; tạo lại container nhưng giữ nguyên volume dữ liệu.
+	$(COMPOSE) up -d --build --force-recreate
 	@# Cổng API và các dịch vụ Node của lõi chạy thẳng mã nguồn gắn từ core/ vào container: sau git pull, compose
 	@# thấy cấu hình không đổi nên không khởi động lại, container vẫn chạy mã cũ (thiếu API mới, đăng nhập, nộp hồ sơ lỗi).
 	$(COMPOSE) up -d --force-recreate --no-deps gateway orchestrator accounts files ai-gateway
