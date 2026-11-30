@@ -15,15 +15,21 @@ không phụ thuộc nhà cung cấp. Trên lõi này:
   người dân, màn hình cán bộ, bảng quản trị. Mỗi xã là một đơn vị.
 - **Gói doanh nghiệp** ([modules/doanh-nghiep](modules/doanh-nghiep/README.md)): "Công ty A" duyệt đơn nghỉ phép trên
   cùng lõi, chỉ thêm một thư mục gói nghiệp vụ.
+- **Gói quản lý thiết bị** ([modules/quan-ly-thiet-bi](modules/quan-ly-thiet-bi/README.md)): hội tụ IT/OT mô phỏng,
+  thiết bị ảo gửi dữ liệu qua MQTT, bản sao số, dữ liệu nóng/ấm/lạnh (PostgreSQL → Parquet trên kho S3, truy vấn bằng
+  DuckDB).
 
-Lõi cài và chạy được khi không có gói xã (CI kiểm tra mỗi lần đưa mã lên); gói nào được nạp do biến
-`COMMUNEOS_MODULES` quyết định.
+Lõi cài và chạy được khi không có gói nào (CI kiểm tra mỗi lần đưa mã lên); gói nào được nạp do biến
+`COMMUNEOS_MODULES` quyết định. Viết gói mới bằng bộ công cụ của lõi: `make module-create NAME=ten-goi` sinh khung
+chạy được ngay, `make module-validate` kiểm tra khai báo ([core/sdk](core/sdk/module-sdk.mjs)). Trung tâm điều hành
+(màn hình cán bộ, `/bao-cao`) hiện số liệu chung do lõi tính cùng biểu đồ riêng mỗi gói khai báo; giám sát hệ thống
+(Prometheus, Grafana, Alertmanager) là profile tùy chọn.
 
 | Trụ cột | Lõi cung cấp |
 | --- | --- |
 | **H** (Con người) | Đăng nhập một lần, tài khoản theo đơn vị và vai trò; hồ sơ cán bộ, giao việc |
 | **P** (Quy trình) | Động cơ BPMN cho mọi loại đối tượng (thủ tục hành chính, đơn nghỉ phép...) |
-| **D** (Dữ liệu) | API dữ liệu cách ly đơn vị bằng RLS, kho tệp, sổ ghi nhận không sửa được, báo cáo điều hành |
+| **D** (Dữ liệu) | API dữ liệu cách ly đơn vị bằng RLS, kho tệp, sổ ghi nhận không sửa được, Trung tâm điều hành, dữ liệu nóng/ấm/lạnh |
 | **I** (Trí tuệ) | Trợ lý AI dùng RAG trên tri thức nội bộ, mô hình chạy cục bộ |
 
 Ranh giới giữa lõi dùng chung và gói nghiệp vụ xã, cách thêm nghiệp vụ mới: [docs/LOI_DUNG_CHUNG.md](docs/LOI_DUNG_CHUNG.md).
@@ -55,6 +61,7 @@ Giấy phép của các thành phần bên thứ ba được liệt kê trong
 | Tầng 2 - Ứng dụng     | `apps/admin/`   | Bảng quản trị hệ thống: xã, thủ tục, sổ ghi nhận                                  |
 | Gói nghiệp vụ         | `modules/xa/`   | Gói xã: dữ liệu công dân, thủ tục, hồ sơ; quy trình hồ sơ; dữ liệu mẫu; gói thủ tục (`packs/`) |
 | Gói nghiệp vụ         | `modules/doanh-nghiep/` | Gói doanh nghiệp: duyệt đơn nghỉ phép                                     |
+| Gói nghiệp vụ         | `modules/quan-ly-thiet-bi/` | Gói IT/OT mô phỏng: MQTT, bản sao số, dữ liệu nóng/ấm/lạnh            |
 
 Ba ứng dụng trong `apps/` dùng gói xã. Mỗi gói khai báo trong `module.json` tệp SQL, quy trình BPMN, việc định kỳ;
 lõi nạp các gói trong `COMMUNEOS_MODULES` (tệp mẫu `.env.example`: `xa,doanh-nghiep`; để rỗng thì chỉ có lõi). Ranh giới lõi và gói:
@@ -87,6 +94,39 @@ Docker không có đường ra Internet, không gọi API AI bên ngoài. Mô h�
 `make up` tự tải ở lần chạy đầu (cần Internet lần đó, khoảng 2,6 GB).
 
 Chi tiết: [docs/](docs/).
+
+## Đối chiếu yêu cầu đề thi
+
+Tầng 1 (lõi headless, dạng PaaS):
+
+| Nhóm năng lực | Đáp ứng | Mã nguồn | Kiểm tra |
+| --- | --- | --- | --- |
+| Định danh và bảo mật | Keycloak: SSO, MFA bằng mã TOTP; `make secrets` sinh bí mật ngẫu nhiên; quét mã độc tệp tải lên (ClamAV, tùy chọn). Chưa có PKI, HSM | `core/identity`, `core/ops`, `core/files` | `make test` |
+| Biên mạng và đa thuê bao | APISIX kiểm JWT trên mọi tuyến; RLS cách ly đơn vị; che số giấy tờ, số điện thoại, email trước khi đưa vào AI. Giao diện chỉ có tiếng Việt | `core/gateway`, `core/db/init`, `core/ai` | `make test`, `make test-sql` |
+| Dữ liệu có cấu trúc | PostgreSQL, PostgREST tự sinh API có RLS từng dòng; phiên bản thủ tục; dữ liệu chuỗi thời gian của thiết bị; số liệu điều hành `api.ops_summary` | `core/db`, `core/rest`, `modules/*/db` | `make test-platform`, `make test-sql` |
+| Dữ liệu phi cấu trúc | Kho S3 (SeaweedFS), dịch vụ tệp có SHA-256; chỉ mục toàn văn và vector; biểu mẫu sinh từ gói thủ tục | `core/files`, `core/db/init/10-tri-thuc.sql`, `modules/xa/packs` | `make test` |
+| Quy trình và tự động hóa | Flowable BPMN cho mọi gói; việc định kỳ khai báo trong `module.json`; nạp gói thủ tục, dữ liệu hàng loạt | `core/orchestrator`, `modules/*/bpmn` | `make test`, `make example-enterprise` |
+| Vận hành và giám sát | Sổ ghi nhận hash-chain không sửa được; Prometheus, Grafana, Alertmanager; CI dựng lại từ mã nguồn; sao lưu, khôi phục. Chưa có truy vết phân tán | `core/db/init/05-so-ghi-nhan.sql`, `core/monitoring`, `core/backup`, `.github/workflows` | `make monitoring-test` |
+| Truyền thông | Thông báo thời gian thực (LISTEN/NOTIFY → SSE), thông báo trong ứng dụng, MQTT cho thiết bị | `apps/*/server/api/live*`, `modules/quan-ly-thiet-bi` | `make iot-smoke` |
+
+Tầng 2 (H-P-D-I) và Tầng 3:
+
+| Không gian | Đáp ứng | Mã nguồn |
+| --- | --- | --- |
+| H (Con người số) | Kênh người dân, màn hình cán bộ, giao việc, lịch hẹn, tri thức nội bộ | `apps/citizen`, `apps/commune` |
+| P (Quy trình số) | Thủ tục hành chính, đơn nghỉ phép, xử lý sự cố thiết bị theo BPMN; thiết kế gói thủ tục | `modules/*/bpmn`, `modules/xa/packs` |
+| D (Dữ liệu số) | Trung tâm điều hành; dữ liệu nóng/ấm/lạnh; sổ ghi nhận kiểm chứng được | `apps/commune/pages/bao-cao`, `core/db/init/12-dieu-hanh.sql`, `modules/quan-ly-thiet-bi` |
+| I (Trí tuệ số) | Tìm kiếm toàn văn và vector, trợ lý RAG có trích dẫn, mô hình chạy cục bộ (Ollama); rà soát giấy tờ qua OCR (tùy chọn) | `core/ai`, `apps/citizen/pages/tro-ly.vue` |
+| Tầng 3 | Gói nghiệp vụ cắm/rút qua `COMMUNEOS_MODULES`: xã, doanh nghiệp, quản lý thiết bị | `modules/`, `core/sdk` |
+
+Bốn nguyên lý thiết kế:
+
+| Nguyên lý | Cách làm |
+| --- | --- |
+| Phân tách theo vòng đời dữ liệu | Sự kiện thiết bị: nóng trong PostgreSQL, quá hạn chuyển xuống Parquet trên kho lạnh, truy vấn lịch sử bằng DuckDB (`make iot-archive`, `make iot-history`) |
+| Hội tụ IT/OT | Cảm biến ảo → MQTT → bản sao số → bất thường mở quy trình BPMN cho cán bộ (`make iot-scenario`) |
+| Quản trị dữ liệu | Sổ ghi nhận hash-chain ghi nguồn gốc mọi thay đổi; nhật ký truy cập dữ liệu cá nhân; vòng đời, thời hạn lưu trữ |
+| Zero-trust, GitOps | Mọi lời gọi qua cổng có kiểm JWT, RLS ở cơ sở dữ liệu; quét mã độc tại biên tải tệp; toàn bộ hạ tầng khai báo trong `docker-compose.yml`, CI kiểm tra mỗi pull request; healthcheck tự khởi động lại dịch vụ |
 
 ## Yêu cầu hệ thống
 
@@ -136,6 +176,13 @@ Sau khi `make up` chạy xong, mở trình duyệt:
 | Bảng quản trị hệ thống  | http://localhost:3001 | Docker (tự chạy) |
 | Trang quản trị Keycloak | http://localhost:8080 | Docker (tự chạy) |
 | Tài liệu API của lõi    | http://localhost:9080/docs/ | Docker (tự chạy) |
+
+### Giám sát hệ thống và IT/OT mô phỏng (tùy chọn)
+
+Các profile `monitoring` và `iot` trong `docker-compose.yml` không bắt buộc khi chạy chỉ lõi. `make monitoring-up`
+bật Prometheus, Grafana (http://localhost:3300), Alertmanager; `make iot-up` bật broker MQTT, worker và thiết bị ảo.
+Cài đặt, kiểm thử, vòng đời dữ liệu nóng/ấm/lạnh: [vận hành giám sát](core/ops/README.md),
+[gói quản lý thiết bị](modules/quan-ly-thiet-bi/README.md).
 
 ## Cấu hình
 
@@ -278,9 +325,3 @@ Cập nhật thời gian thực: [docs/REALTIME_CITIZEN.md](docs/REALTIME_CITIZE
 ## Đội phát triển
 
 Danh sách người đóng góp: [Contributors](https://github.com/trangtho/commune-os/graphs/contributors).
-
-### Giám sát hệ thống và IT/OT mô phỏng (tùy chọn)
-
-Các profile `monitoring` và `iot` trong `docker-compose.yml` không bắt buộc khi chạy chỉ lõi. Xem
-[vận hành giám sát](core/ops/README.md) và [gói quản lý thiết bị](modules/quan-ly-thiet-bi/README.md)
-để cài đặt, kiểm thử và quản lý vòng đời dữ liệu Hot–Warm–Cold.

@@ -15,9 +15,9 @@ SPDX-License-Identifier: Apache-2.0
 ## Bước cài đặt
 
 ```bash
-make COMPOSE="docker compose -f docker-compose.yml" repair-db
+make repair-db
 npm --prefix apps/citizen test
-make COMPOSE="docker compose -f docker-compose.yml" representation-test
+make representation-test
 ```
 
 Migration `modules/xa/db/05-citizen-representation-counter.sql` thêm bảng, index, cột tham chiếu và quyền **không xóa dữ liệu cũ**.

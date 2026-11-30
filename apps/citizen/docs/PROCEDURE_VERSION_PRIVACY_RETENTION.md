@@ -3,7 +3,7 @@
 
 # CommuneOS Citizen – Phiên bản thủ tục và quyền riêng tư (5 chức năng)
 
-> **Phạm vi:** Dựa trên bản `commune-os-feat-citizen-portal-integrated.zip` đã áp dụng PATCH Kho giấy tờ + Tự điền + Docker, bản sửa vị trí Markdown và REUSE. Đặt toàn bộ tài liệu mới trong `apps/citizen/docs/`. Đây là bản thử nghiệm; **không phải nguồn quy phạm pháp luật chính thức**.
+> **Phạm vi:** 5 chức năng của Kênh người dân, xây trên kho giấy tờ và tự điền biểu mẫu. Dữ liệu thủ tục là dữ liệu mô phỏng; **không phải nguồn quy phạm pháp luật chính thức**.
 
 ## 1. Phiên bản thủ tục / nguồn pháp lý
 
@@ -48,7 +48,7 @@
 
 ## Cập nhật và kiểm thử
 
-Sau khi **sao lưu PostgreSQL và tệp**, áp dụng PATCH với `git apply --check` rồi `git apply`. Cập nhật CSDL thông qua `make repair-db` hoặc `docker compose run --rm db-setup`. Các lệnh init là idempotent nhưng vẫn thực thi lại schema/seed hiện hữu; hãy kiểm tra bản sao lưu trước.
+Sau khi **sao lưu PostgreSQL và tệp** (`make backup`), cập nhật mã nguồn (`git pull`) rồi `make up`; hoặc chỉ cập nhật CSDL bằng `make repair-db` hay `docker compose run --rm db-setup`. Các lệnh init là idempotent nhưng vẫn thực thi lại schema/seed hiện hữu; hãy kiểm tra bản sao lưu trước.
 
 ```bash
 cd apps/citizen

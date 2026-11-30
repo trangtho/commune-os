@@ -19,11 +19,10 @@ SPDX-License-Identifier: Apache-2.0
 ## Cài đặt và nghiệm thu
 
 ```bash
-cd /Users/T07/Hakathon/Source/commune-os-integrated
-npm --prefix apps/citizen test
-# Sao lưu cơ sở dữ liệu trước khi áp migration
-make COMPOSE="docker compose -f docker-compose.yml" repair-db
-make COMPOSE="docker compose -f docker-compose.yml" guidance-batches-test
+make backup              # sao lưu trước khi cập nhật nếu có dữ liệu cần giữ
+make up                  # dựng lại, áp migration của lõi và các gói
+make test-citizen        # kiểm thử đơn vị Kênh người dân
+make guidance-batches-test
 ```
 
 Kiểm tra `/goi-y-thu-tuc` khi chưa đăng nhập. Đăng nhập công dân để tạo nhóm `/lien-thong`, sau đó bắt đầu tạo bản nháp từng thủ tục, quay lại xem mã hồ sơ và trạng thái. Đăng nhập tài khoản khác phải không thể truy cập nhóm đã tạo.

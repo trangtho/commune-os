@@ -68,12 +68,10 @@ Các phản hồi trường được lưu ở bảng bổ sung, **không tự s�
 Áp dụng sau các migration hiện có trong `db-setup`:
 
 ```bash
-cd /Users/T07/Hakathon/Source/commune-os-integrated
-npm --prefix apps/citizen test
-npm --prefix apps/citizen run build
-# Sao lưu PostgreSQL trước khi cập nhật nếu có dữ liệu quan trọng.
-make COMPOSE="docker compose -f docker-compose.yml" repair-db
-make COMPOSE="docker compose -f docker-compose.yml" preflight-counter-test
+make backup              # sao lưu trước khi cập nhật nếu có dữ liệu cần giữ
+make up                  # dựng lại, áp migration của lõi và các gói
+make test-citizen        # kiểm thử đơn vị Kênh người dân
+make preflight-counter-test
 ```
 
 Migration: `modules/xa/db/12-citizen-case-review-counter.sql`.

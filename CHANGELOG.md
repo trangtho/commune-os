@@ -11,7 +11,23 @@ Mọi thay đổi đáng chú ý của dự án được ghi tại đây.
 
 ## [Chưa phát hành]
 
-### Thêm (Giám sát hệ thống, IT/OT mô phỏng và vòng đời dữ liệu)
+### Thay đổi (chuẩn bị phát hành, 2026-11-30)
+
+- Bản phát hành chỉ đóng gói mã nguồn dạng `.tar.gz` (định dạng mở), bỏ tệp `.zip`.
+- `DEPENDENCIES.md`: phiên bản thư viện lấy đúng theo `package-lock.json`; đã đối chiếu giấy phép toàn bộ gói npm bắc
+  cầu; thêm bảng tương thích giấy phép (ClamAV, Grafana, Mosquitto, psycopg chạy hoặc nạp tách biệt).
+- README: giới thiệu bộ công cụ viết gói, Trung tâm điều hành, gói quản lý thiết bị; bảng đối chiếu yêu cầu đề thi;
+  `apps/citizen/README.md` viết lại bằng tiếng Việt theo hiện trạng.
+- Bỏ ghi chú nội bộ (`docs/ghi-chu/`) và `docs/ui-references/` (mô tả ảnh không có trong kho); tài liệu Kênh người
+  dân bỏ hướng dẫn cập nhật bằng tệp nén, vá.
+- Sửa ngày ghi sai ở các mục lịch sử thay đổi ngày 27/11.
+
+### Sửa lỗi (2026-11-30)
+
+- `CITIZEN_SUPPORT_ENDPOINT`, `CITIZEN_SUPPORT_TOKEN` không được truyền vào container Kênh người dân nên không bật được
+  hệ thống phiếu hỗ trợ bên ngoài; thêm vào `docker-compose.yml`, `.env.example`.
+
+### Thêm (Giám sát hệ thống, IT/OT mô phỏng và vòng đời dữ liệu, 2026-11-29)
 
 - Giám sát dịch vụ lõi bằng Prometheus, Grafana, Alertmanager và các exporter; trang Giám sát hệ thống trong bảng
   quản trị. Profile `monitoring` độc lập với các gói nghiệp vụ.
@@ -88,7 +104,7 @@ Mọi thay đổi đáng chú ý của dự án được ghi tại đây.
 - Kênh người dân, Hồ sơ cá nhân: lựa chọn "Gợi ý thủ tục dành cho bạn" đang sửa dở bị mất khi cập nhật trực tiếp tải lại
   dữ liệu ở nền, hoặc khi bấm trước lúc trang tải xong; nay giữ lựa chọn chưa lưu và chỉ bật ô nhập khi trang sẵn sàng.
 
-### Thay đổi (lõi không còn mã, cấu hình nào của gói xã, 2026-11-30)
+### Thay đổi (lõi không còn mã, cấu hình nào của gói xã, 2026-11-27)
 
 - Dịch vụ tệp: đường dẫn giấy tờ hồ sơ, giấy tờ cán bộ, giấy tờ trong mã chuyển hồ sơ chuyển thành khai báo `files`
   trong `modules/xa/module.json` (đường dẫn, tham số, hàm ghi, hàm đọc); mã dịch vụ chỉ còn bộ thực thi chung.
@@ -131,11 +147,11 @@ Mọi thay đổi đáng chú ý của dự án được ghi tại đây.
 - Đặc tả API của lõi dùng ví dụ trung lập (Công ty A) thay cho ví dụ của gói xã; sửa `matched` (`text`, `vector`, `both`)
   và `status` của quy trình (trạng thái do gói khai báo) cho đúng với mã.
 
-### Sửa lỗi (2026-11-30)
+### Sửa lỗi (2026-11-27)
 
 - Đặc tả API còn hướng dẫn lấy token bằng mật khẩu `12345`.
 
-### Thêm (vai trò theo gói nghiệp vụ, 2026-11-29)
+### Thêm (vai trò theo gói nghiệp vụ, 2026-11-27)
 
 - Gói khai báo vai trò riêng trong `module.json` (mục `roles`); `identity-setup` tạo vai trò `<gói>:<vai trò>` trong
   Keycloak; `core/db/init/11-vai-tro-goi.sql` ghi danh sách, `GET /rest/module_roles` cho biết vai trò gán được.
@@ -144,7 +160,7 @@ Mọi thay đổi đáng chú ý của dự án được ghi tại đây.
 - Gói doanh nghiệp: vai trò `doanh-nghiep:truong-phong`; duyệt đơn nghỉ phép hai bước (trưởng phòng rồi giám đốc) theo
   sơ đồ BPMN, trưởng phòng xem được đơn của đơn vị; kiểm thử thêm 2 mục.
 
-### Thêm (trợ lý AI dùng chung cho mọi gói, 2026-11-29)
+### Thêm (trợ lý AI dùng chung cho mọi gói, 2026-11-27)
 
 - Kho tri thức dùng chung của lõi (`core/db/init/10-tri-thuc.sql`): gói mang tài liệu Markdown (mục `knowledge` của
   `module.json`, nạp khi cài gói, mỗi `## ...` là một đoạn); lãnh đạo đơn vị nạp, gỡ tài liệu riêng
@@ -154,13 +170,13 @@ Mọi thay đổi đáng chú ý của dự án được ghi tại đây.
   của đơn vị. `GET /ai/status` báo chỉ mục của từng nguồn.
 - Gói doanh nghiệp mang quy chế nghỉ phép mẫu; nhân viên Công ty A hỏi trợ lý thì được trích đúng quy chế.
 
-### Sửa lỗi (2026-11-29)
+### Sửa lỗi (2026-11-27)
 
 - Trợ lý AI trích 36 thủ tục mô phỏng của `make demo` (nội dung "chưa xác minh" giống nhau lấn kết quả tìm kiếm, 2 bài
   kiểm thử AI lỗi): thủ tục có cột mới `ai_indexed`; danh mục mô phỏng đặt `false`, không vào kho tri thức.
 - Đơn vị không bật gói xã vẫn nhận câu hỏi thường gặp, hướng dẫn nghiệp vụ của gói xã qua trợ lý.
 
-### Thêm (tệp đính kèm dùng chung cho mọi gói, 2026-11-28)
+### Thêm (tệp đính kèm dùng chung cho mọi gói, 2026-11-27)
 
 - Dịch vụ tệp của lõi đính kèm được tệp cho đối tượng của bất kỳ gói nào: gói khai báo `attachments` trong
   `module.json` (loại đối tượng, bảng ảo, trạng thái còn nhận tệp); `POST`, `GET /files/<loại>/<mã>/attachments`,
@@ -170,7 +186,7 @@ Mọi thay đổi đáng chú ý của dự án được ghi tại đây.
   `attachment_object` (chỉ dịch vụ tệp gọi); mỗi tệp ghi một dòng vào sổ ghi nhận của đơn vị.
 - Gói doanh nghiệp: đính kèm giấy tờ vào đơn nghỉ phép đang chờ duyệt; kiểm thử thêm 3 mục.
 
-### Thêm (gói nghiệp vụ theo từng đơn vị, 2026-11-28)
+### Thêm (gói nghiệp vụ theo từng đơn vị, 2026-11-27)
 
 - Mỗi đơn vị chỉ dùng các gói được bật cho mình (`core/db/init/08-goi-theo-don-vi.sql`): bảng `tenant_modules`,
   `GET /rest/tenant_modules`, `POST /rest/rpc/set_tenant_module` (chỉ quản trị hệ thống, chỉ gói đang được cài; tắt không
@@ -183,7 +199,7 @@ Mọi thay đổi đáng chú ý của dự án được ghi tại đây.
   tiết; thủ tục, số hồ sơ chỉ hiện với đơn vị dùng gói xã.
 - `make demo` bật gói xã cho 2 xã mẫu; kiểm thử lõi và gói doanh nghiệp thêm các mục gói theo đơn vị.
 
-### Sửa lỗi (2026-11-28)
+### Sửa lỗi (2026-11-27)
 
 - Trang đăng ký công dân liệt kê cả đơn vị không phải xã (ví dụ "Công ty A").
 - Trang đăng ký công dân không cuộn được trên màn hình rộng (từ 1280px): `layouts/blank.vue` đặt khung cố định

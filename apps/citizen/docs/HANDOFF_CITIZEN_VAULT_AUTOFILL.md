@@ -3,10 +3,10 @@ SPDX-FileCopyrightText: 2026 CommuneOS Contributors
 SPDX-License-Identifier: Apache-2.0
 -->
 
-# Bàn giao phần mở rộng Kênh công dân – Kho giấy tờ và tự điền
+# Kênh người dân – Kho giấy tờ và tự điền
 
-**Phiên bản nền**: `commune-os-feat-citizen-portal-integrated.zip` người dùng cung cấp ngày 16/11/2026.
-**Phạm vi**: `apps/citizen/` và một migration mới `modules/xa/db/15-citizen-vault-autofill.sql`; chỉnh sửa nhỏ `docker-compose.yml`, `.env.example`, `Makefile`. Không đụng `apps/commune/`, `core/admin/`, không thay thế schema cũ, không commit/push/merge.
+**Phạm vi**: giao diện trong `apps/citizen/`; dữ liệu, ràng buộc trong `modules/xa/db/15-citizen-vault-autofill.sql` (gói xã).
+Không thay đổi `apps/commune/`, `apps/admin/` hay lược đồ có sẵn.
 
 ## Những phần đã bổ sung
 

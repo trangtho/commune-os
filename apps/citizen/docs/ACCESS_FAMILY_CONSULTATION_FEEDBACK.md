@@ -30,13 +30,10 @@ Trang `/ho-so/:id/danh-gia` cho đánh giá (1–5 sao, ý kiến tối đa 1.00
 ## Cập nhật database và kiểm tra
 
 ```bash
-cd /Users/T07/Hakathon/Source/commune-os-integrated
-# Sao lưu cơ sở dữ liệu nếu đang lưu dữ liệu quan trọng.
-npm --prefix apps/citizen test
-npm --prefix apps/citizen run build
-make COMPOSE="docker compose -f docker-compose.yml" repair-db
-make COMPOSE="docker compose -f docker-compose.yml" citizen-experience-test
-docker compose -f docker-compose.yml up -d --build citizen
+make backup              # sao lưu trước khi cập nhật nếu có dữ liệu cần giữ
+make up                  # dựng lại, áp migration của lõi và các gói
+make test-citizen        # kiểm thử đơn vị Kênh người dân
+make citizen-experience-test
 ```
 
 `repair-db` thêm migration sau `05-citizen-representation-counter.sql`. Không xóa các bảng/volume cũ. Bài kiểm thử PostgreSQL chạy trong transaction và kết thúc bằng `ROLLBACK`.

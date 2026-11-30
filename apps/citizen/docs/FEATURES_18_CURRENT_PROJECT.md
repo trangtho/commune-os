@@ -6,7 +6,7 @@ SPDX-License-Identifier: Apache-2.0
 
 ## Phạm vi, cách tích hợp
 
-Bản này được tích hợp trên mã nguồn `commune-os-feat-citizen-portal-integrated (1)(2).zip` do người dùng cung cấp. **Hai chức năng đã có** (kho giấy tờ số và tự điền biểu mẫu) được giữ nguyên. Các thay đổi bổ sung ưu tiên `apps/citizen`, ngoại trừ migration PostgreSQL, `.env.example`, `docker-compose.yml`, và các lệnh kiểm thử trong `Makefile`. Cơ chế bật thủ tục theo xã (`public.procedure_enabled_for`) và thành phần `core/admin`, `apps/commune`, `packs` của phiên bản hiện tại được giữ nguyên.
+18 chức năng của Kênh người dân, xây trên hai chức năng có sẵn (kho giấy tờ số và tự điền biểu mẫu). Giao diện nằm trong `apps/citizen`; dữ liệu và ràng buộc nằm trong SQL của gói xã (`modules/xa/db/`), gọi qua API của lõi. Cơ chế bật thủ tục theo xã (`public.procedure_enabled_for`), bảng quản trị (`apps/admin`), màn hình cán bộ (`apps/commune`) và gói thủ tục (`modules/xa/packs`) không đổi.
 
 ## Năm chức năng quản trị thông tin và quyền riêng tư
 
@@ -38,7 +38,7 @@ Bản này được tích hợp trên mã nguồn `commune-os-feat-citizen-porta
 
 ## Cấu hình chạy thử
 
-1. Sao lưu mã nguồn, PostgreSQL và lưu trữ tệp. Trên thư mục gốc dự án chạy `git apply --check /duong/dan/communeos-18-features-current.patch` rồi mới `git apply` nếu không lỗi; **không áp dụng lại các PATCH cũ** nếu đã dùng PATCH này.
+1. Trên máy đã có dữ liệu: sao lưu trước (`make backup`), rồi `git pull` và `make up` (db-setup chạy lại các tệp SQL, chạy lại nhiều lần không lỗi).
 2. Kiểm tra `docker compose config -q`. Tạo/chỉnh `.env` bằng thông tin thử nghiệm riêng; tuyệt đối không commit mật khẩu, khóa OIDC/OCR hay dữ liệu công dân thật.
 3. Chỉ trên môi trường demo có bản sao lưu, chạy `make repair-db` để cập nhật tuần tự `16-citizen-procedure-privacy.sql` và `17-citizen-intelligent-services.sql`; lệnh cũng chạy lại quy trình seed hiện có.
 4. Chạy `make procedure-privacy-test` và `make intelligent-services-test` khi PostgreSQL hoạt động, sau đó `cd apps/citizen && npm ci && npm test && npm run typecheck && npm run build`.

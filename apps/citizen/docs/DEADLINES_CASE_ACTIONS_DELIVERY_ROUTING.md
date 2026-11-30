@@ -65,11 +65,11 @@ Quyền theo vai trò cán bộ trong token Keycloak; không thay thế xác min
 
 ## Cơ sở dữ liệu & nghiệm thu
 
-- Migration: `modules/xa/db/13-citizen-case-actions-delivery-routing.sql` được chạy trong `db-setup` (trước `12-workflow-secret.sh`). PostgreSQL lưu lựa chọn và yêu cầu riêng của công dân theo FORCE RLS.
+- Migration: `modules/xa/db/13-citizen-case-actions-delivery-routing.sql` được chạy trong `db-setup` (sau các tệp của lõi, gồm `core/db/init/04-workflow-secret.sh`). PostgreSQL lưu lựa chọn và yêu cầu riêng của công dân theo FORCE RLS.
 - Đã thêm trạng thái `withdrawn` vào `applications` để hiển thị đúng hồ sơ được phép rút.
 - `npm --prefix apps/citizen test` chạy kiểm thử Node.js.
-- `make COMPOSE="docker compose -f docker-compose.yml" repair-db` để chạy lại migration trên volume hiện tại (sao lưu trước khi nâng cấp).
-- `make COMPOSE="docker compose -f docker-compose.yml" case-actions-test` chạy kiểm thử SQL **có ROLLBACK**: quyền truy cập, cán bộ sai xã, chuyển tiếp cần xác nhận, giao nhận.
+- `make repair-db` để chạy lại migration trên volume hiện tại (sao lưu trước khi nâng cấp).
+- `make case-actions-test` chạy kiểm thử SQL **có ROLLBACK**: quyền truy cập, cán bộ sai xã, chuyển tiếp cần xác nhận, giao nhận.
 - Nên chạy thêm `npm --prefix apps/citizen run build`, `npm --prefix apps/citizen run typecheck`, Playwright và một môi trường PostgreSQL mới trước khi merge.
 - Không chạy `docker compose down -v` nếu muốn giữ dữ liệu.
 
