@@ -382,6 +382,52 @@ od=$(ops "$TA" xa_stats_overdue_by_category '{"p_days":30}' | python3 -c 'import
   ok "Trung tâm điều hành: số hồ sơ, quá hạn lõi tính cho xã A khớp hồ sơ xã A ($ca), xã B riêng ($cb); 4 biểu đồ của gói xã, quá hạn theo lĩnh vực khớp" ||
   fail "Trung tâm điều hành: xã A '$sa' (thấy $ca), xã B '$sb' (thấy $cb), biểu đồ '$wa', quá hạn theo lĩnh vực $od"
 
+# Tác tử AI có người duyệt (core/db/init/14-tac-tu.sql): tác tử có sẵn của lõi chạy với mọi gói, tác tử của gói xã;
+# đề xuất cách ly theo xã; cán bộ không duyệt được việc của lãnh đạo; lãnh đạo duyệt thì lõi gửi thông báo, ghi sổ.
+TA=$(token canbo.xa-a); TB=$(token canbo.xa-b); LA=$(token lanhdao.xa-a); QT=$(token "$ADMIN_USER" "$ADMIN_PASS")
+run=$(ops "$QT" agent_run_now '{}' | python3 -c 'import json,sys; print(json.load(sys.stdin).get("agents", 0))')
+props() { curl -s -H "Authorization: Bearer $1" "$GW/rest/agent_proposals?status=eq.pending&select=id,tenant_code,module,agent,approver,ref_id,title"; }
+pa=$(props "$TA"); pb=$(props "$TB")
+agents=$(echo "$pa" | python3 -c 'import json,sys; print(",".join(sorted({p["module"]+"/"+p["agent"] for p in json.load(sys.stdin)})))')
+only() { python3 -c 'import json,sys; d=json.load(sys.stdin); print("ok" if all(p["tenant_code"]==sys.argv[1] for p in d) else "sai")' "$1"; }
+tens="$(echo "$pa" | only xa-a)$(echo "$pb" | only xa-b)"; [ "$tens" = okok ] && [ "$pa" != "[]" ] && tens=ok
+[ "${run:-0}" -ge 4 ] && echo "$agents" | grep -q "core/theo-doi-tien-do" && echo "$agents" | grep -q "xa/goi-y-phan-cong" && [ "$tens" = ok ] &&
+  ok "Tác tử AI: $run tác tử chạy (lõi và gói), đề xuất của xã A chỉ xã A thấy ($agents)" ||
+  fail "Tác tử AI: chạy $run tác tử, đề xuất '$agents', cách ly '$tens'"
+lead=$(echo "$pa" | python3 -c 'import json,sys; d=[p for p in json.load(sys.stdin) if p["approver"]=="leader" and p["module"]=="xa"]; print(d[0]["id"] if d else "")')
+code=$(curl -s -o /dev/null -w '%{http_code}' -X POST -H "Authorization: Bearer $TA" -H 'Content-Type: application/json' \
+  -d "{\"p_id\":\"$lead\",\"p_approve\":true}" "$GW/rest/rpc/agent_decide")
+[ -n "$lead" ] && [ "$code" = "403" ] && ok "Tác tử AI: cán bộ không duyệt được đề xuất dành cho lãnh đạo (403)" ||
+  fail "Tác tử AI: cán bộ duyệt đề xuất của lãnh đạo phải 403, nhận $code"
+core=$(echo "$pa" | python3 -c 'import json,sys; d=[p for p in json.load(sys.stdin) if p["module"]=="core"]; print(d[0]["id"]+"|"+d[0]["ref_id"]+"|"+d[0]["title"] if d else "")')
+cid=$(echo "$core" | cut -d'|' -f1); cref=$(echo "$core" | cut -d'|' -f2); ctitle=$(echo "$core" | cut -d'|' -f3)
+st=$(ops "$LA" agent_decide "{\"p_id\":\"$cid\",\"p_approve\":true}" | python3 -c 'import json,sys; print(json.load(sys.stdin).get("status"))')
+seen=$(curl -s -H "Authorization: Bearer $TA" "$GW/rest/staff_notifications?category=eq.nhac-viec&select=title" |
+  python3 -c "import json,sys; print('ok' if any(n['title']==sys.argv[1] for n in json.load(sys.stdin)) else 'không')" "$ctitle")
+led=$(curl -s -H "Authorization: Bearer $LA" "$GW/rest/ledger?ref_id=eq.$cref&action=eq.agent_approved&select=seq" |
+  python3 -c 'import json,sys; print(len(json.load(sys.stdin)))')
+[ -n "$cid" ] && [ "$st" = approved ] && [ "$seen" = ok ] && [ "${led:-0}" -ge 1 ] &&
+  ok "Tác tử AI: lãnh đạo duyệt đề xuất của lõi → cán bộ nhận thông báo, sổ ghi nhận có dòng agent_approved" ||
+  fail "Tác tử AI: duyệt '$st', thông báo '$seen', sổ ghi nhận $led dòng"
+
+# Nhận dạng chữ (core/ocr): ảnh mẫu giả lập đọc đúng dòng "Ngày sinh"; không có token thì cổng chặn.
+ocr=$(curl -s -X POST -H "Authorization: Bearer $TA" -H 'Content-Type: image/png' --data-binary @core/tests/fixtures/ocr-mau.png "$GW/ai/ocr" |
+  python3 -c 'import json,sys; d=json.load(sys.stdin); print("ok" if any("01/02/1990" in l["text"] for l in d.get("lines",[])) else d.get("message","sai"))')
+code=$(curl -s -o /dev/null -w '%{http_code}' -X POST -H 'Content-Type: image/png' --data-binary @core/tests/fixtures/ocr-mau.png "$GW/ai/ocr")
+[ "$ocr" = ok ] && [ "$code" = 401 ] && ok "OCR của lõi: đọc đúng ảnh mẫu trên máy chủ; không token → 401" ||
+  fail "OCR của lõi: kết quả '$ocr', không token nhận $code"
+
+# Ký số mốc sổ ghi nhận (core/db/init/15-ky-so-so-ghi-nhan.sql): quản trị ký ngay, mọi mốc hợp lệ; cán bộ chỉ thấy xã mình.
+curl -s -o /dev/null -X POST -H "Authorization: Bearer $QT" "$GW/workflow/ledger/sign"
+sig=$(curl -s -H "Authorization: Bearer $QT" "$GW/workflow/ledger/signatures" |
+  python3 -c 'import json,sys; t=json.load(sys.stdin).get("tenants",[]); print("%d|%s" % (len(t), all(x["ok"] for x in t)))')
+sga=$(curl -s -H "Authorization: Bearer $TA" "$GW/workflow/ledger/signatures" |
+  python3 -c 'import json,sys; print(",".join(x["tenant_code"] for x in json.load(sys.stdin).get("tenants",[])))')
+code=$(curl -s -o /dev/null -w '%{http_code}' -X POST -H "Authorization: Bearer $TA" "$GW/workflow/ledger/sign")
+[ "${sig%%|*}" -ge 2 ] && [ "${sig#*|}" = True ] && [ "$sga" = "xa-a" ] && [ "$code" = 403 ] &&
+  ok "Ký số sổ ghi nhận: ${sig%%|*} đơn vị có mốc ký Ed25519 hợp lệ; cán bộ chỉ thấy xã mình, không ký được (403)" ||
+  fail "Ký số sổ ghi nhận: '$sig', cán bộ thấy '$sga', cán bộ ký nhận $code"
+
 code=$(curl -s -o /dev/null -w '%{http_code}' -H "Authorization: Bearer ${TA}sai" "$GW/rest/dossiers")
 [ "$code" = "401" ] && ok "Token bị sửa → 401" || fail "Token bị sửa phải 401, nhận $code"
 

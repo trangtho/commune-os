@@ -125,6 +125,19 @@ export async function citizenGateway<T>(event: H3Event, path: string, options: {
   }
 }
 
+/** Gửi tệp nhị phân (ảnh...) tới lõi qua cổng thay mặt công dân đang đăng nhập, ví dụ POST /ai/ocr. */
+export async function citizenGatewayFile<T>(event: H3Event, path: string, data: Buffer, type: string, timeout = 45000): Promise<T> {
+  const send = async (token: string) => $fetch<T>(`${settings().gateway}${path}`, {
+    method: 'POST', body: data, headers: { authorization: `Bearer ${token}`, 'content-type': type }, timeout,
+  })
+  try {
+    return await send(await citizenAccessToken(event))
+  } catch (error: any) {
+    if (error?.status !== 401) throw error
+    return send(await citizenAccessToken(event, true))
+  }
+}
+
 /** Thu hồi phiên Keycloak khi đăng xuất (lỗi mạng không chặn việc đăng xuất). */
 export async function revokeTokens(event: H3Event) {
   const refresh = open(getCookie(event, REFRESH_COOKIE))

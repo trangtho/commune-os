@@ -43,7 +43,7 @@ async function setTenants(list: Tenant[], enabled: boolean) {
 <template>
   <section>
     <NuxtLink to="/thu-tuc" class="inline-flex items-center gap-1 text-sm font-semibold text-brand-700 hover:underline">
-      <ArrowLeft class="h-4 w-4" aria-hidden="true" /> Danh mục thủ tục
+      <ArrowLeft class="h-4 w-4" aria-hidden="true" /> Thủ tục hành chính
     </NuxtLink>
 
     <p v-if="!procedure && procedures.length" class="mt-6 rounded-md bg-red-50 px-3 py-2 text-red-700">
@@ -53,7 +53,7 @@ async function setTenants(list: Tenant[], enabled: boolean) {
     <template v-if="procedure">
       <h1 class="mt-3 text-2xl font-bold">{{ procedure.title }}</h1>
       <p class="mt-1 text-slate-600">
-        <code>{{ procedure.id }}</code> · {{ procedure.category }} · phiên bản {{ procedure.version }} ·
+        {{ procedure.category }} · phiên bản {{ procedure.version }} ·
         hạn xử lý {{ procedure.sla_days }} ngày
       </p>
       <p class="mt-2 max-w-3xl text-slate-700">{{ procedure.summary }}</p>
@@ -98,7 +98,7 @@ async function setTenants(list: Tenant[], enabled: boolean) {
           <ul class="mt-3 max-h-96 space-y-1 overflow-y-auto">
             <li v-for="t in visible" :key="t.code" class="flex items-center justify-between gap-3 rounded-md px-2 py-2 hover:bg-slate-50">
               <NuxtLink :to="`/xa/${t.code}`" class="text-sm hover:underline">
-                <b>{{ t.name }}</b> <span class="font-mono text-xs text-slate-500">{{ t.code }}</span>
+                <b>{{ t.name }}</b>
               </NuxtLink>
               <ToggleSwitch
                 :model-value="isOpen(t)"

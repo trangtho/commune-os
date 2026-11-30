@@ -2,6 +2,7 @@
   "name": "xa",
   "title": "Chính quyền cấp xã: một cửa, Kênh người dân, cán bộ xã",
   "version": "0.2.0",
+  "tenantKind": {"code": "xa", "title": "Xã, phường"},
   "db": [
     "db/01-schema.sql",
     "db/03-api.sql",
@@ -44,7 +45,9 @@
     "db/35-account-onboarding.sql",
     "db/36-workflow-expected-status.sql",
     "db/37-bat-goi-xa.sql",
-    "db/38-thong-ke.sql", "db/25-api-comments.sql"
+    "db/38-thong-ke.sql",
+    "db/39-tac-tu.sql",
+    "db/25-api-comments.sql"
   ],
   "identity": "identity/realm.json",
   "registration": {
@@ -104,11 +107,39 @@
     "store": "ai_store_embeddings",
     "status": "ai_index_status"
   },
+  "catalogs": [
+    {
+      "name": "thu-tuc",
+      "title": "Thủ tục hành chính",
+      "description": "Danh mục thủ tục, gói thủ tục, phiên bản; mở thủ tục cho từng xã ở trang chi tiết đơn vị.",
+      "page": "/thu-tuc"
+    }
+  ],
   "stats": [
     { "rpc": "xa_stats_by_category", "title": "Hồ sơ nộp theo lĩnh vực" },
     { "rpc": "xa_stats_top_procedures", "title": "Thủ tục nhiều hồ sơ nhất" },
     { "rpc": "xa_stats_supplement_rate", "title": "Tỷ lệ phải bổ sung giấy tờ theo lĩnh vực", "unit": "%" },
     { "rpc": "xa_stats_overdue_by_category", "title": "Hồ sơ đang quá hạn theo lĩnh vực" }
+  ],
+  "agents": [
+    {
+      "name": "goi-y-phan-cong",
+      "title": "Gợi ý phân công hồ sơ",
+      "description": "Hồ sơ chưa ai nhận sau 2 giờ: gợi ý giao cho cán bộ đang ít hồ sơ nhất. Lãnh đạo duyệt thì hồ sơ được giao.",
+      "detect": "xa_agent_unassigned",
+      "action": "assign_dossier",
+      "approver": "leader",
+      "everyMinutes": 30
+    },
+    {
+      "name": "nhac-han-xu-ly",
+      "title": "Nhắc hạn xử lý",
+      "description": "Hồ sơ quá hạn hoặc đến hạn trong 1 ngày: đề xuất gửi thông báo nhắc cho cán bộ đang giữ hồ sơ.",
+      "detect": "xa_agent_due",
+      "action": "xa_agent_notify_due",
+      "approver": "staff",
+      "everyMinutes": 60
+    }
   ],
   "workflows": [
     {

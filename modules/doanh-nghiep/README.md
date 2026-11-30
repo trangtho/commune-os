@@ -11,9 +11,9 @@ không dùng bảng nào của gói nghiệp vụ xã. Chưa có giao diện; m�
 
 | Tệp | Nội dung |
 | --- | --- |
-| [`db/nghi-phep.sql`](db/nghi-phep.sql) | Bảng đơn nghỉ phép (schema `nghi_phep`), RLS theo đơn vị, API `api.leave_requests`, `api.leave_request_create`, `api.set_leave_request_status` |
+| [`db/nghi-phep.sql`](db/nghi-phep.sql) | Bảng đơn nghỉ phép (schema `nghi_phep`), RLS theo đơn vị, API `api.leave_requests`, `api.leave_request_create` (ghi loại đơn `leave_type` nếu có), `api.set_leave_request_status`; danh mục loại đơn (`api.leave_types`, `api.leave_type_save`, `api.leave_type_set_tenant`); tác tử ưu tiên đơn sắp đến ngày nghỉ |
 | [`bpmn/duyet-nghi-phep.bpmn20.xml`](bpmn/duyet-nghi-phep.bpmn20.xml) | Quy trình: nhân viên nộp đơn → trưởng phòng duyệt → giám đốc duyệt; không đồng ý ở bước nào cũng bắt buộc lý do |
-| [`module.json`](module.json) | Khai báo gói: tệp SQL, vai trò riêng `truong-phong`, loại đối tượng `leave-requests` cho dịch vụ điều phối và dịch vụ tệp của lõi, tài liệu tri thức, biểu đồ ngày nghỉ theo tháng (`stats`) |
+| [`module.json`](module.json) | Khai báo gói: tệp SQL, loại đơn vị "Doanh nghiệp" (`tenantKind`), vai trò riêng `truong-phong`, loại đối tượng `leave-requests` cho dịch vụ điều phối và dịch vụ tệp của lõi, tài liệu tri thức, biểu đồ ngày nghỉ theo tháng (`stats`), danh mục "Loại đơn nghỉ phép" trong bảng quản trị (`catalogs`), tác tử (`agents`) |
 | [`kb/quy-che-nghi-phep.md`](kb/quy-che-nghi-phep.md) | Quy chế nghỉ phép mẫu, nạp vào kho tri thức của lõi khi cài gói; trợ lý AI trả lời nhân viên theo tài liệu này |
 | [`test.sh`](test.sh) | Kiểm thử qua cổng API |
 

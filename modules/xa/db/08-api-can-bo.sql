@@ -39,7 +39,7 @@ WHERE a.status <> 'draft';
 -- Số hồ sơ mỗi xã cũng tính theo xã tiếp nhận.
 DROP VIEW IF EXISTS api.tenants;
 CREATE VIEW api.tenants AS
-SELECT t.id, t.code, t.name, t.status, t.created_at,
+SELECT t.id, t.code, t.name, t.status, t.created_at, t.kind,
        (SELECT count(*) FROM applications a
          WHERE coalesce(a.receiving_tenant_id, a.tenant_id) = t.id
            AND a.status <> 'draft') AS dossier_count

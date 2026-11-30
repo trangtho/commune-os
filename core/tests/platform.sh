@@ -85,6 +85,17 @@ else
     fail "Chỉ có lõi: gói của đơn vị '$m1', quản trị bật gói lạ $c2, lãnh đạo $c3"
 fi
 
+# 3c. Loại đơn vị: đơn vị nhận loại của gói được chọn khi tạo; gói chỉ bật được cho đúng loại gói khai báo.
+kind=$(curl -s -H "Authorization: Bearer $QT" "$GW/rest/tenants?code=eq.$T&select=kind" | jget 'd[0]["kind"] if d else ""')
+other=$(curl -s -H "Authorization: Bearer $QT" "$GW/rest/modules?select=name,kind_code&kind_code=neq.$kind" | jget 'd[0]["name"] if d else ""')
+if [ -n "$kind" ] && [ -n "$other" ]; then
+  c=$(setm "$QT" "$other" true)
+  [ "$c" = "400" ] && ok "Loại đơn vị: đơn vị loại '$kind' không bật được gói '$other' của loại khác (400)" ||
+    fail "Loại đơn vị: đơn vị loại '$kind' bật gói '$other' trả $c, phải 400"
+else
+  ok "Loại đơn vị: đơn vị mới loại '${kind:-chưa phân loại}' (chỉ một loại đơn vị được cài, không có gói loại khác để thử)"
+fi
+
 # 4. Sổ ghi nhận: chuỗi của mọi đơn vị nguyên vẹn; không sửa được qua API.
 bad=$(curl -s -X POST -H "Authorization: Bearer $QT" -H 'Content-Type: application/json' -d '{}' "$GW/rest/rpc/verify_ledger" |
   python3 -c 'import json,sys
@@ -94,6 +105,17 @@ print(",".join(r["tenant_code"] for r in d if not r["ok"]) if isinstance(d,list)
 c=$(code -X DELETE -H "Authorization: Bearer $QT" "$GW/rest/ledger?seq=eq.1")
 [ "$bad" = "" ] && [ "$c" != "000" ] && [ "$c" != "200" ] && [ "$c" != "204" ] && ok "Sổ ghi nhận của mọi đơn vị nguyên vẹn; không xóa được qua API" ||
   fail "Sổ ghi nhận hỏng ở '$bad', xóa qua API trả $c"
+
+# 4b. Tác tử AI và thông báo của lõi chạy khi không có gói nào: tác tử "theo dõi tiến độ" có sẵn; người của đơn vị gửi,
+#     đọc thông báo dùng chung (core/db/init/13-thong-bao.sql, 14-tac-tu.sql).
+ag=$(curl -s -X POST -H "Authorization: Bearer $QT" -H 'Content-Type: application/json' -d '{}' "$GW/rest/rpc/agent_overview" |
+  jget '",".join(a["module"]+"/"+a["name"] for a in d) if isinstance(d,list) else "LOI"')
+c1=$(code -X POST -H "Authorization: Bearer $LT" -H 'Content-Type: application/json' \
+  -d '{"p_title":"Thông báo kiểm thử","p_role":"staff"}' "$GW/rest/rpc/notification_send")
+nt=$(curl -s -H "Authorization: Bearer $LT" "$GW/rest/notifications?select=title" | jget '",".join(n["title"] for n in d) if isinstance(d,list) else "LOI"')
+echo "$ag" | grep -q "core/theo-doi-tien-do" && [ "$c1" = "200" ] && [ "$nt" = "Thông báo kiểm thử" ] &&
+  ok "Tác tử AI của lõi có sẵn ($ag); thông báo của lõi gửi, đọc được trong đơn vị" ||
+  fail "Tác tử của lõi '$ag', gửi thông báo $c1, đọc được '$nt'"
 
 # 5. Quy trình: loại đối tượng chưa khai báo trong gói nào → 404; dịch vụ điều phối và Flowable chạy.
 c1=$(code -H "Authorization: Bearer $QT" "$GW/workflow/khong-co/1/actions"); c2=$(code -H "Authorization: Bearer $QT" "$GW/workflow/health")

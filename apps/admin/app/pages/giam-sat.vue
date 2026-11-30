@@ -19,9 +19,17 @@ onBeforeUnmount(()=>{if(timer)clearInterval(timer)})
       <button class="rounded-lg border px-3 py-2 text-sm font-semibold" :disabled="pending" @click="refresh()"><RefreshCw class="inline h-4 w-4"/> Làm mới</button>
     </header>
     <p v-if="error" role="alert" class="rounded-lg bg-red-50 p-3 text-sm text-red-700">Không tải được dữ liệu giám sát.</p>
-    <p v-else-if="data && !data.enabled" class="rounded-lg bg-amber-50 p-3 text-sm text-amber-800">Không kết nối được Prometheus. Kiểm tra profile monitoring hoặc chạy make monitoring-up.</p>
+    <!-- Giám sát là phần tùy chọn (profile monitoring): chưa bật thì chỉ hướng dẫn cách bật, không hiện bảng số trống. -->
+    <div v-else-if="data && !data.enabled" class="rounded-xl border bg-white p-5 space-y-3">
+      <h2 class="font-bold text-lg"><Activity class="inline h-5 w-5"/> Giám sát hệ thống chưa bật</h2>
+      <p class="text-sm text-slate-600">Prometheus, Grafana, Alertmanager là phần tùy chọn, cần thêm khoảng 0,5 GB RAM. Hệ thống vẫn chạy bình thường khi chưa bật; tình trạng từng dịch vụ xem ở trang Tình trạng hệ thống.</p>
+      <p class="text-sm text-slate-600">Bật trên máy chủ (thư mục mã nguồn):</p>
+      <pre class="overflow-x-auto rounded-lg bg-slate-900 p-3 text-sm text-slate-100">make secrets          # sinh bí mật cho Grafana nếu .env còn thiếu
+make monitoring-up</pre>
+      <p class="text-sm text-slate-600">Sau đó trang này hiện số liệu thật; Grafana mở ở {{ grafana || 'http://localhost:3300' }}.</p>
+    </div>
     <p v-if="data?.enabled && data.state!=='available'" class="rounded-lg bg-amber-50 p-3 text-sm text-amber-800">Dữ liệu giám sát thiếu hoặc chưa sẵn sàng ({{data.state}}). Không thể kết luận dịch vụ đang khỏe.</p>
-    <div class="grid gap-3 sm:grid-cols-2 xl:grid-cols-3">
+    <div v-if="data?.enabled" class="grid gap-3 sm:grid-cols-2 xl:grid-cols-3">
       <div v-for="item in [{label:'Dịch vụ lõi phản hồi',value:fmt('up')+' / '+fmt('total')},{label:'Request / giây',value:fmt('requests')},{label:'API p95 (ms)',value:fmt('latency')},{label:'Telemetry nóng',value:fmt('hot')},{label:'Telemetry lạnh',value:fmt('cold')},{label:'CPU Linux host/VM (%)',value:fmt('cpu')},{label:'RAM Linux host/VM (%)',value:fmt('ram')},{label:'Cảnh báo đang hoạt động',value:fmt('alerts')}]" :key="item.label" class="rounded-xl border bg-white p-4">
         <p class="text-sm text-slate-600">{{item.label}}</p><p class="mt-2 text-2xl font-bold text-brand-800">{{item.value}}</p>
       </div>
@@ -34,12 +42,12 @@ onBeforeUnmount(()=>{if(timer)clearInterval(timer)})
       <p v-if="data.alerts==null" class="text-sm text-slate-500">Không lấy được cảnh báo.</p><p v-else-if="!data.alerts.length" class="text-sm">Không có cảnh báo firing tại lần truy vấn này.</p>
       <div v-for="(a,i) in data.alerts||[]" :key="i" class="flex flex-wrap justify-between gap-2 text-sm"><span>{{a.name}} {{a.job}}</span><b>{{a.severity}}</b></div>
     </div>
-    <div class="rounded-xl border bg-white p-5 space-y-3">
+    <div v-if="data?.enabled" class="rounded-xl border bg-white p-5 space-y-3">
       <h2 class="font-bold text-lg"><Activity class="inline h-5 w-5"/> Grafana Dashboard</h2>
       <p class="text-sm text-slate-600">Giám sát hạ tầng, Gateway, PostgreSQL, IT/OT và dữ liệu lạnh. Grafana sử dụng đăng nhập quản trị riêng; không chuyển token CommuneOS.</p>
-      <a v-if="grafana && data?.enabled" :href="grafana" target="_blank" rel="noopener noreferrer" class="inline-flex gap-2 items-center rounded-lg bg-brand-700 px-4 py-2 font-semibold text-white">Mở Grafana Dashboard <ExternalLink class="h-4 w-4"/></a>
+      <a v-if="grafana" :href="grafana" target="_blank" rel="noopener noreferrer" class="inline-flex gap-2 items-center rounded-lg bg-brand-700 px-4 py-2 font-semibold text-white">Mở Grafana Dashboard <ExternalLink class="h-4 w-4"/></a>
       <p v-else class="text-sm text-slate-500">Chưa cấu hình đường dẫn Grafana.</p>
     </div>
-    <p class="text-xs text-slate-500">Dấu —: chưa có mẫu metrics hoặc dịch vụ không truy cập được. Tự làm mới mỗi 15 giây.</p>
+    <p v-if="data?.enabled" class="text-xs text-slate-500">Dấu —: chưa có mẫu metrics hoặc dịch vụ không truy cập được. Tự làm mới mỗi 15 giây.</p>
   </section>
 </template>

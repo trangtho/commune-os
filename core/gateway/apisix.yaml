@@ -5,6 +5,12 @@ global_rules:
   - id: 1
     plugins:
       prometheus: {}
+      # Mã truy vết cho mỗi yêu cầu (giữ mã client gửi nếu có): chuyển cho dịch vụ phía sau, trả lại trong header
+      # X-Request-Id, ghi vào nhật ký truy cập của cổng; dịch vụ của lõi ghi kèm lỗi và trả trong thông báo lỗi 5xx.
+      request-id:
+        header_name: X-Request-Id
+        include_in_response: true
+        algorithm: uuid
 
 routes:
   - id: ping

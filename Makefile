@@ -56,8 +56,8 @@ test: demo ## Kiểm thử cách ly xã qua gateway (cần docker compose up; t�
 
 .PHONY: test-architecture test-commune portal-smoke workflow-expected-status-test example-enterprise test-platform
 
-test-architecture: ## Kiểm thử hợp đồng kiến trúc và mã hóa cookie (Node 22)
-	docker run --rm -v "$(CURDIR)":/w -w /w node:22-alpine node --experimental-strip-types --test core/tests/architecture.test.mjs core/tests/demo-login.test.mjs
+test-architecture: ## Kiểm thử hợp đồng kiến trúc, mã hóa cookie, đọc kết quả OCR (Node 22)
+	docker run --rm -v "$(CURDIR)":/w -w /w node:22-alpine node --experimental-strip-types --test core/tests/architecture.test.mjs core/tests/demo-login.test.mjs core/tests/ocr.test.mjs
 
 workflow-expected-status-test: demo ## Kiểm thử điều kiện trạng thái trong RPC workflow (ROLLBACK)
 	$(COMPOSE) exec -T db sh -c 'psql -v ON_ERROR_STOP=1 -U "$$POSTGRES_USER" -d "$$POSTGRES_DB"' < modules/xa/db/tests/workflow-expected-status.sql

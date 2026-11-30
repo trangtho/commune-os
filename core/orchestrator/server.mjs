@@ -15,12 +15,15 @@
 //   GET  /<loại>/:id/actions               → bước hiện tại và các bước được phép đi tiếp
 //   POST /<loại>/:id/actions {action, note} → thực hiện một bước
 //   GET  /health   (qua cổng: /workflow/health) dịch vụ và động cơ Flowable
+//   GET  /ledger/signatures                → kiểm mốc đã ký của sổ ghi nhận (core/db/init/15-ky-so-so-ghi-nhan.sql)
+//   POST /ledger/sign                      → ký ngay đầu chuỗi mới (quản trị hệ thống)
 // Việc định kỳ của gói (mục "jobs"), mỗi việc bật bằng biến môi trường riêng (enabledBy=true).
+// Tác tử AI có người duyệt (mục "agents"): chạy định kỳ, tạo đề xuất cho cán bộ duyệt (core/db/init/14-tac-tu.sql).
 //
 // Không dùng thư viện ngoài: chỉ Node.js 22 (http, fetch, crypto, fs).
 import { createServer } from 'node:http'
-import { createHash } from 'node:crypto'
-import { existsSync, readdirSync, readFileSync } from 'node:fs'
+import { createHash, createPrivateKey, createPublicKey, generateKeyPairSync, sign, verify } from 'node:crypto'
+import { existsSync, mkdirSync, readdirSync, readFileSync, writeFileSync } from 'node:fs'
 import { join } from 'node:path'
 
 const PORT = Number(process.env.PORT || 3000)
@@ -183,11 +186,12 @@ async function loadItem(resource, id, auth) {
   return rows[0]
 }
 
+function claimsOf(auth) {
+  try { return JSON.parse(Buffer.from(String(auth || '').split('.')[1], 'base64url').toString()) } catch { return {} }
+}
 function actorName(auth) {
-  try {
-    const claims = JSON.parse(Buffer.from(auth.split('.')[1], 'base64url').toString())
-    return claims.name || claims.preferred_username || 'Cán bộ'
-  } catch { return 'Cán bộ' }
+  const claims = claimsOf(auth)
+  return claims.name || claims.preferred_username || 'Cán bộ'
 }
 
 // ---------- Xử lý yêu cầu ----------
@@ -202,6 +206,20 @@ async function handle(req) {
       throw new HttpError(503, 'Động cơ quy trình Flowable không trả lời')
     }
     return { status: 'ok', flowable: { ok: true, ms: Date.now() - t } }
+  }
+
+  if (url.pathname === '/ledger/signatures' && req.method === 'GET') {
+    const auth = req.headers.authorization
+    if (!auth?.startsWith('Bearer ')) throw new HttpError(401, 'Thiếu token')
+    return ledgerSignatures(auth)
+  }
+  if (url.pathname === '/ledger/sign' && req.method === 'POST') {
+    // Cổng APISIX đã kiểm chữ ký và hạn của token trên tuyến /workflow; ở đây chỉ đọc vai trò.
+    if (!claimsOf(req.headers.authorization).realm_access?.roles?.includes('sys_admin')) {
+      throw new HttpError(403, 'Chỉ quản trị hệ thống được ký ngay')
+    }
+    if (!SIGNING) throw new HttpError(503, 'Chưa có khóa ký số')
+    return { signed: await signLedgerHeads(), key_id: SIGNING.keyId }
   }
 
   const match = /^\/([a-z][a-z0-9_-]*)\/([^/]+)\/actions$/.exec(url.pathname)
@@ -241,6 +259,8 @@ async function handle(req) {
   return result
 }
 
+// Mã truy vết do cổng APISIX gắn (plugin request-id): ghi kèm lỗi để đối chiếu với nhật ký của cổng.
+const requestId = (req) => String(req.headers['x-request-id'] || '').replace(/[^\w-]/g, '').slice(0, 64)
 const server = createServer(async (req, res) => {
   try {
     const data = await handle(req)
@@ -248,9 +268,9 @@ const server = createServer(async (req, res) => {
     res.end(JSON.stringify(data))
   } catch (e) {
     const status = e instanceof HttpError ? e.status : 500
-    if (status === 500) console.error(e)
+    if (status === 500) console.error(`[${requestId(req)}]`, e)
     res.writeHead(status, { 'Content-Type': 'application/json; charset=utf-8' })
-    res.end(JSON.stringify({ message: status === 500 ? 'Lỗi dịch vụ điều phối' : e.message }))
+    res.end(JSON.stringify(status === 500 ? { message: 'Lỗi dịch vụ điều phối', requestId: requestId(req) } : { message: e.message }))
   }
 })
 
@@ -267,15 +287,18 @@ server.listen(PORT, () => console.log(`Dịch vụ điều phối chạy ở c�
 // ---------- Việc định kỳ của các gói (tắt mặc định) ----------
 // Gọi hàm hệ thống của gói bằng khóa nội bộ (api.<rpc>, kiểm tra public.is_workflow_call()), không qua cổng.
 // Nhiều bản chạy cùng lúc vẫn an toàn nếu hàm của gói tự chống trùng (gói xã: ON CONFLICT DO NOTHING, kiểm tra trùng).
+async function systemRpc(fn, args = {}) {
+  const res = await fetch(`${REST}/rpc/${fn}`, {
+    method: 'POST', headers: { 'Content-Type': 'application/json', 'X-Workflow-Token': WORKFLOW_TOKEN },
+    body: JSON.stringify(args), signal: AbortSignal.timeout(120000),
+  })
+  const body = await res.json().catch(() => null)
+  if (!res.ok) throw new Error(body?.message || `HTTP ${res.status}`)
+  return body
+}
 async function systemJob(name, fn) {
   try {
-    const res = await fetch(`${REST}/rpc/${fn}`, {
-      method: 'POST', headers: { 'Content-Type': 'application/json', 'X-Workflow-Token': WORKFLOW_TOKEN }, body: '{}',
-      signal: AbortSignal.timeout(120000),
-    })
-    const body = await res.json().catch(() => null)
-    if (!res.ok) throw new Error(body?.message || `HTTP ${res.status}`)
-    console.log(`[${name}]`, JSON.stringify(body))
+    console.log(`[${name}]`, JSON.stringify(await systemRpc(fn)))
   } catch (e) {
     console.error(`[${name}] thất bại: ${e.message}`)
   }
@@ -287,4 +310,113 @@ for (const j of JOBS) {
   setTimeout(job, Math.min(ms, 30000)).unref()
   setInterval(job, ms).unref()
   console.log(`Việc định kỳ ${j.module}: ${j.name} mỗi ${j.everyMinutes} phút`)
+}
+
+// ---------- Tác tử AI có người duyệt (bật mặc định; tắt: AGENTS_ENABLED=false) ----------
+// Lõi giữ lịch của từng tác tử (everyMinutes); ở đây chỉ nhắc lõi 5 phút một lần. Tác tử chỉ tạo đề xuất, không tự
+// làm gì: cán bộ duyệt thì lõi mới gọi hàm hành động bằng quyền của cán bộ. Đề xuất mới được gửi sang AI cục bộ
+// (ai-gateway, mạng nội bộ) để viết một câu giải thích; AI chưa sẵn sàng thì để lần sau, đề xuất vẫn có lý do của gói.
+const AI_GATEWAY = (process.env.AI_GATEWAY_URL || 'http://ai-gateway:3000').replace(/\/$/, '')
+let agentBusy = false
+async function agentTick() {
+  if (agentBusy) return
+  agentBusy = true
+  try {
+    const run = await systemRpc('system_run_agents')
+    if (run?.created) console.log('[tác tử]', JSON.stringify(run))
+    for (const p of await systemRpc('system_agent_notes_pending')) {
+      const res = await fetch(`${AI_GATEWAY}/internal/agent-note`, {
+        method: 'POST', headers: { 'Content-Type': 'application/json', 'X-Workflow-Token': WORKFLOW_TOKEN },
+        body: JSON.stringify(p), signal: AbortSignal.timeout(90000),
+      }).catch(() => null)
+      if (!res?.ok) break
+      const { note } = await res.json().catch(() => ({}))
+      if (note) await systemRpc('system_agent_note_store', { p_id: p.id, p_note: note })
+    }
+  } catch (e) {
+    console.error(`[tác tử] thất bại: ${e.message}`)
+  } finally {
+    agentBusy = false
+  }
+}
+if (process.env.AGENTS_ENABLED !== 'false') {
+  setTimeout(agentTick, 60000).unref()
+  setInterval(agentTick, 5 * 60000).unref()
+  console.log('Tác tử AI: kiểm tra mỗi 5 phút (lịch từng tác tử theo module.json)')
+}
+
+// ---------- Ký số mốc của sổ ghi nhận (core/db/init/15-ky-so-so-ghi-nhan.sql) ----------
+// Khóa Ed25519 sinh ở lần chạy đầu, nằm trong volume riêng của dịch vụ này (/keys), không bao giờ vào cơ sở dữ liệu;
+// make backup sao lưu volume này. Mỗi LEDGER_SIGN_EVERY_MINUTES phút ký đầu chuỗi mới của từng đơn vị.
+const KEY_FILE = join(process.env.SIGNING_KEY_DIR || '/keys', 'ledger-ed25519.pem')
+function loadSigningKey() {
+  try {
+    if (!existsSync(KEY_FILE)) {
+      mkdirSync(join(KEY_FILE, '..'), { recursive: true, mode: 0o700 })
+      const { privateKey } = generateKeyPairSync('ed25519')
+      writeFileSync(KEY_FILE, privateKey.export({ type: 'pkcs8', format: 'pem' }), { mode: 0o600, flag: 'wx' })
+      console.log('Ký số sổ ghi nhận: đã sinh khóa Ed25519 mới')
+    }
+    const privateKey = createPrivateKey(readFileSync(KEY_FILE))
+    const publicKey = createPublicKey(privateKey)
+    const der = publicKey.export({ type: 'spki', format: 'der' })
+    return { privateKey, publicKey, keyId: createHash('sha256').update(der).digest('hex').slice(0, 16),
+             publicPem: publicKey.export({ type: 'spki', format: 'pem' }) }
+  } catch (e) {
+    console.error(`Ký số sổ ghi nhận: không đọc được khóa (${e.message}); tắt chức năng ký`)
+    return null
+  }
+}
+const SIGNING = loadSigningKey()
+
+export function checkpointMessage(tenant, seq, hash, at = new Date()) {
+  return `communeos-ledger-v1|${tenant}|${seq}|${hash}|${at.toISOString()}`
+}
+
+async function signLedgerHeads() {
+  try {
+    let n = 0
+    for (const h of await systemRpc('system_ledger_heads', { p_key_id: SIGNING.keyId })) {
+      const message = checkpointMessage(h.tenant_code, h.seq, h.hash)
+      const signature = sign(null, Buffer.from(message), SIGNING.privateKey).toString('base64')
+      await systemRpc('system_ledger_checkpoint_store', {
+        p_tenant: h.tenant_code, p_seq: h.seq, p_hash: h.hash, p_message: message, p_key_id: SIGNING.keyId, p_signature: signature,
+      })
+      n += 1
+    }
+    if (n) console.log(`[ký số sổ ghi nhận] đã ký ${n} mốc (khóa ${SIGNING.keyId})`)
+    return n
+  } catch (e) {
+    console.error(`[ký số sổ ghi nhận] thất bại: ${e.message}`)
+    return 0
+  }
+}
+
+// Mốc mới nhất của từng đơn vị người gọi được xem (RLS như api.ledger): chữ ký hợp lệ với khóa của máy chủ này,
+// thông điệp khớp các cột, mã băm tại seq đó trong sổ hiện tại khớp mã băm đã ký.
+async function ledgerSignatures(auth) {
+  if (!SIGNING) throw new HttpError(503, 'Chưa có khóa ký số')
+  const rows = await rest('/ledger_checkpoints?select=tenant_code,seq,hash,message,key_id,signature,signed_at,current_hash&order=id.desc&limit=500', auth)
+  const latest = new Map()
+  for (const r of rows) if (!latest.has(r.tenant_code)) latest.set(r.tenant_code, r)
+  const tenants = [...latest.values()].map((r) => {
+    const ownKey = r.key_id === SIGNING.keyId
+    let signatureOk = false
+    try { signatureOk = ownKey && verify(null, Buffer.from(r.message), SIGNING.publicKey, Buffer.from(r.signature, 'base64')) } catch { /* chữ ký hỏng */ }
+    const parts = String(r.message).split('|')
+    const messageOk = parts.length === 5 && parts[0] === 'communeos-ledger-v1' && parts[1] === r.tenant_code
+      && parts[2] === String(r.seq) && parts[3] === r.hash
+    const chainOk = r.current_hash === r.hash
+    return { tenant_code: r.tenant_code, seq: r.seq, signed_at: parts[4] || r.signed_at, key_id: r.key_id,
+             own_key: ownKey, signature_ok: signatureOk, message_ok: messageOk, chain_ok: chainOk,
+             ok: signatureOk && messageOk && chainOk }
+  }).sort((a, b) => a.tenant_code.localeCompare(b.tenant_code))
+  return { key_id: SIGNING.keyId, algorithm: 'Ed25519', public_key: SIGNING.publicPem, tenants }
+}
+
+if (SIGNING) {
+  const every = Math.max(5, Number(process.env.LEDGER_SIGN_EVERY_MINUTES || 60))
+  setTimeout(signLedgerHeads, 45000).unref()
+  setInterval(signLedgerHeads, every * 60000).unref()
+  console.log(`Ký số sổ ghi nhận: khóa ${SIGNING.keyId}, ký mỗi ${every} phút`)
 }

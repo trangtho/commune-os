@@ -16,6 +16,7 @@ make restore BACKUP=backups/20261122-215327    # GHI ĐÈ dữ liệu hiện t�
 | --- | --- |
 | `communeos.dump`, `keycloak.dump`, `flowable.dump` | Ba cơ sở dữ liệu, `pg_dump` dạng custom: nhất quán khi hệ thống đang chạy |
 | `storage-data.tgz` | Kho đối tượng SeaweedFS (tệp của mọi gói). Kho dừng vài giây trong lúc sao lưu |
+| `signing-keys.tgz` | Khóa Ed25519 ký mốc sổ ghi nhận (volume `signing-keys` của dịch vụ điều phối); mất khóa thì không kiểm được các mốc đã ký |
 | `<dịch vụ>-app-storage.tgz` | Thư mục tệp riêng của ứng dụng (volume gắn vào `/app/storage`, quy ước chung; ví dụ tệp cũ của Kênh người dân từ trước khi có kho đối tượng). Bản sao lưu cũ có tên `citizen-uploads.tgz` vẫn khôi phục được |
 | `MANIFEST.txt`, `SHA256SUMS` | Thời điểm, commit mã nguồn, ảnh `db`; mã băm SHA-256 của từng tệp |
 

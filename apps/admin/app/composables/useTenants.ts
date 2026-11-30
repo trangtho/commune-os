@@ -13,6 +13,8 @@ export interface NewTenantForm {
   leaderUsername: string;
   leaderFullName: string;
   leaderEmail: string;
+  /** Loại đơn vị (xa, doanh-nghiep...), quyết định gói nào bật được. */
+  kind: string;
   /** Gói nghiệp vụ bật cho đơn vị, ví dụ ["xa"]. */
   modules: string[];
 }
@@ -64,6 +66,7 @@ export function useTenants() {
         body: {
           code: form.code.trim(),
           name: form.name.trim(),
+          kind: form.kind || undefined,
           modules: form.modules,
           leaderUsername: form.leaderUsername.trim().toLowerCase(),
           leaderFullName: form.leaderFullName.trim(),

@@ -6,6 +6,12 @@ apisix:
   # (mặc định theo TTL của DNS), để cổng không gọi vào IP cũ và trả 502.
   dns_resolver_valid: 5
 
+nginx_config:
+  http:
+    # Nhật ký truy cập kèm mã truy vết (plugin request-id) để đối chiếu với nhật ký của từng dịch vụ.
+    access_log_format: '$remote_addr [$time_local] "$request" $status $body_bytes_sent $request_time rid=$http_x_request_id upstream=$upstream_addr $upstream_status $upstream_response_time'
+    access_log_format_escape: default
+
 plugin_attr:
   prometheus:
     export_addr:

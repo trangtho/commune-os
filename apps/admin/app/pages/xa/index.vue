@@ -10,7 +10,7 @@ const { tenants, loading, loadError, load, addTenant, toggleLock } =
   useTenants();
 
 // Gói nghiệp vụ đã cài và gói bật cho từng đơn vị.
-const { modules, load: loadModules, modulesOf, has, xaInstalled } = useModules();
+const { load: loadModules, modulesOf, has, kinds, kindTitle, modulesForKind } = useModules();
 
 // Số thủ tục đang mở của từng xã lấy từ danh mục thủ tục (chỉ khi cài gói xã).
 const { procedures, load: loadProcedures, openCount } = useProcedures();
@@ -34,13 +34,17 @@ const visible = computed(() => {
 });
 
 // Thêm đơn vị kèm gói nghiệp vụ và tài khoản lãnh đạo: một lần gọi lõi, mật khẩu tạm chỉ hiện một lần.
-// Mặc định chọn gói xã nếu lõi có cài.
+// Chọn loại đơn vị trước (mặc định loại đầu tiên); chỉ hiện, chỉ chọn được gói dùng cho loại đó, gói định nghĩa loại
+// được chọn sẵn.
 const showForm = ref(false);
-const emptyForm = () => ({
-  code: "", name: "", leaderUsername: "", leaderFullName: "", leaderEmail: "",
-  modules: (xaInstalled.value ? ["xa"] : []) as string[],
-});
+const defaultModules = (kind: string) => modulesForKind(kind).filter((m) => m.kind_code === kind).map((m) => m.name);
+const emptyForm = () => {
+  const kind = kinds.value[0]?.code ?? "";
+  return { code: "", name: "", leaderUsername: "", leaderFullName: "", leaderEmail: "", kind, modules: defaultModules(kind) };
+};
 const form = reactive(emptyForm());
+const formModules = computed(() => modulesForKind(form.kind));
+watch(() => form.kind, (kind) => { form.modules = defaultModules(kind); });
 const error = ref<string | null>(null);
 const saving = ref(false);
 const issued = ref<IssuedPassword | null>(null);
@@ -146,16 +150,22 @@ async function confirmToggle(tenant: Tenant) {
       </div>
 
       <fieldset class="mt-5 border-t border-slate-200 pt-4">
-        <legend class="pr-2 text-base font-semibold">Gói nghiệp vụ</legend>
-        <p class="text-sm text-slate-500">
-          Đơn vị chỉ dùng được các gói được chọn. Đổi được sau ở trang chi tiết đơn vị.
+        <legend class="pr-2 text-base font-semibold">Loại đơn vị và gói nghiệp vụ</legend>
+        <div v-if="kinds.length" class="mt-2 max-w-sm">
+          <label for="tenant-kind" class="block text-sm font-medium">Loại đơn vị</label>
+          <select id="tenant-kind" v-model="form.kind" class="mt-1 h-11 w-full rounded-md border border-slate-300 bg-white px-3">
+            <option v-for="k in kinds" :key="k.code" :value="k.code">{{ k.title }}</option>
+          </select>
+        </div>
+        <p class="mt-3 text-sm text-slate-500">
+          Chỉ hiện gói dùng được cho loại đơn vị đã chọn. Đổi được sau ở trang chi tiết đơn vị.
         </p>
         <div class="mt-3 flex flex-wrap gap-x-6 gap-y-2">
-          <label v-for="m in modules" :key="m.name" class="flex items-center gap-2 text-sm">
+          <label v-for="m in formModules" :key="m.name" class="flex items-center gap-2 text-sm">
             <input v-model="form.modules" type="checkbox" :value="m.name" class="h-4 w-4" />
-            <span><b>{{ m.title }}</b> <code class="text-slate-500">{{ m.name }}</code></span>
+            <b>{{ m.title }}</b>
           </label>
-          <span v-if="modules.length === 0" class="text-sm text-slate-500">Lõi chưa cài gói nghiệp vụ nào.</span>
+          <span v-if="formModules.length === 0" class="text-sm text-slate-500">Chưa có gói nghiệp vụ nào cho loại đơn vị này.</span>
         </div>
       </fieldset>
 
@@ -265,17 +275,19 @@ async function confirmToggle(tenant: Tenant) {
     <div
       class="mt-6 overflow-x-auto rounded-lg border border-slate-200 bg-white"
     >
-      <table class="w-full text-left text-sm">
+      <!-- Bề rộng tối thiểu: màn hình hẹp thì cuộn ngang trong khung, không bóp cột làm chữ xuống từng dòng. -->
+      <table class="w-full min-w-[1100px] text-left text-sm">
         <thead class="bg-slate-100 text-slate-700">
           <tr>
-            <th scope="col" class="px-4 py-3 font-semibold">Mã</th>
-            <th scope="col" class="px-4 py-3 font-semibold">Tên đơn vị</th>
-            <th scope="col" class="px-4 py-3 font-semibold">Gói nghiệp vụ</th>
-            <th scope="col" class="px-4 py-3 font-semibold">Số hồ sơ</th>
-            <th scope="col" class="px-4 py-3 font-semibold">Thủ tục đang mở</th>
-            <th scope="col" class="px-4 py-3 font-semibold">Trạng thái</th>
-            <th scope="col" class="px-4 py-3 font-semibold">Ngày tạo</th>
-            <th scope="col" class="px-4 py-3 text-right font-semibold">
+            <th scope="col" class="whitespace-nowrap px-4 py-3 font-semibold">Mã</th>
+            <th scope="col" class="whitespace-nowrap px-4 py-3 font-semibold">Tên đơn vị</th>
+            <th scope="col" class="whitespace-nowrap px-4 py-3 font-semibold">Loại</th>
+            <th scope="col" class="whitespace-nowrap px-4 py-3 font-semibold">Gói nghiệp vụ</th>
+            <th scope="col" class="whitespace-nowrap px-4 py-3 font-semibold">Số hồ sơ</th>
+            <th scope="col" class="whitespace-nowrap px-4 py-3 font-semibold">Thủ tục đang mở</th>
+            <th scope="col" class="whitespace-nowrap px-4 py-3 font-semibold">Trạng thái</th>
+            <th scope="col" class="whitespace-nowrap px-4 py-3 font-semibold">Ngày tạo</th>
+            <th scope="col" class="whitespace-nowrap px-4 py-3 text-right font-semibold">
               Thao tác
             </th>
           </tr>
@@ -287,11 +299,12 @@ async function confirmToggle(tenant: Tenant) {
             class="border-t border-slate-200"
           >
             <td class="px-4 py-3 font-mono whitespace-nowrap">{{ tenant.code }}</td>
-            <td class="px-4 py-3">
+            <td class="min-w-[13rem] px-4 py-3">
               <NuxtLink :to="`/xa/${tenant.code}`" class="font-semibold text-brand-700 hover:underline">
                 {{ tenant.name }}
               </NuxtLink>
             </td>
+            <td class="whitespace-nowrap px-4 py-3">{{ kindTitle(tenant.kind) }}</td>
             <td class="px-4 py-3">
               <span
                 v-for="m in modulesOf(tenant.code)"
@@ -301,14 +314,14 @@ async function confirmToggle(tenant: Tenant) {
               >{{ m.module }}</span>
               <span v-if="modulesOf(tenant.code).length === 0" class="text-slate-400">Chưa bật</span>
             </td>
-            <td class="px-4 py-3">{{ has(tenant.code, "xa") ? tenant.dossier_count ?? 0 : "—" }}</td>
-            <td class="px-4 py-3">
+            <td class="whitespace-nowrap px-4 py-3">{{ has(tenant.code, "xa") ? tenant.dossier_count ?? 0 : "—" }}</td>
+            <td class="whitespace-nowrap px-4 py-3">
               <template v-if="has(tenant.code, 'xa')">{{ openCount(tenant.code) }} / {{ procedures.length }}</template>
               <template v-else>—</template>
             </td>
             <td class="px-4 py-3">
               <span
-                class="inline-flex items-center gap-1 rounded-full px-2.5 py-1 text-xs font-semibold"
+                class="inline-flex items-center gap-1 whitespace-nowrap rounded-full px-2.5 py-1 text-xs font-semibold"
                 :class="
                   tenant.status === 'active'
                     ? 'bg-green-100 text-green-800'
@@ -348,17 +361,17 @@ async function confirmToggle(tenant: Tenant) {
             </td>
           </tr>
           <tr v-if="loading && tenants.length === 0">
-            <td colspan="8" class="px-4 py-8 text-center text-slate-500">
+            <td colspan="9" class="px-4 py-8 text-center text-slate-500">
               Đang tải...
             </td>
           </tr>
           <tr v-else-if="tenants.length > 0 && visible.length === 0">
-            <td colspan="8" class="px-4 py-8 text-center text-slate-500">
+            <td colspan="9" class="px-4 py-8 text-center text-slate-500">
               Không có đơn vị nào khớp điều kiện tìm.
             </td>
           </tr>
           <tr v-else-if="tenants.length === 0">
-            <td colspan="8" class="px-4 py-8 text-center text-slate-500">
+            <td colspan="9" class="px-4 py-8 text-center text-slate-500">
               Chưa có đơn vị nào. Bấm "Thêm đơn vị" để tạo đơn vị đầu tiên.
             </td>
           </tr>

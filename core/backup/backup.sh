@@ -71,6 +71,9 @@ if [ -n "$STORAGE" ]; then
   archive "$STORAGE" storage-data.tgz || { $COMPOSE start storage >/dev/null; exit 1; }
   $COMPOSE start storage >/dev/null
 fi
+# Khóa ký số sổ ghi nhận (core/orchestrator): mất khóa thì không kiểm được các mốc đã ký.
+KEYS=$(volume_of orchestrator /keys)
+[ -n "$KEYS" ] && archive "$KEYS" signing-keys.tgz
 # Generic explicit extension volume entries: service:mount:archive-name (no spaces).
 for entry in $EXTRA_BACKUP_VOLUMES; do
   svc=${entry%%:*}; rest=${entry#*:}; mount=${rest%%:*}; filename=${rest#*:}

@@ -402,11 +402,13 @@ async function handle(req, res) {
   throw new HttpError(404, 'Không có đường dẫn này')
 }
 
+// Mã truy vết do cổng APISIX gắn (plugin request-id): ghi kèm lỗi để đối chiếu với nhật ký của cổng.
+const requestId = (req) => String(req.headers['x-request-id'] || '').replace(/[^\w-]/g, '').slice(0, 64)
 createServer((req, res) => {
   handle(req, res).catch((e) => {
     const status = e instanceof HttpError ? e.status : 500
-    if (status === 500) console.error(e)
-    if (!res.headersSent) json(res, status, { message: status === 500 ? 'Lỗi dịch vụ tệp' : e.message })
+    if (status === 500) console.error(`[${requestId(req)}]`, e)
+    if (!res.headersSent) json(res, status, status === 500 ? { message: 'Lỗi dịch vụ tệp', requestId: requestId(req) } : { message: e.message })
     else res.destroy()
   })
 }).listen(PORT, () => console.log(`Dịch vụ tệp chạy ở cổng ${PORT}`))

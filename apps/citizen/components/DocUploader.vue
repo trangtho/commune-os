@@ -71,7 +71,6 @@ async function uploadSelected() {
     data.set('file', file)
     data.set('documentCode', code)
     const result = await $fetch<CaseDocument>(`/api/applications/${encodeURIComponent(props.applicationId)}/documents`, { method: 'POST', body: data })
-    emit('uploaded', result)
     if (Object.keys(reviewedFields.value).length) {
       try { await $fetch(`/api/applications/${encodeURIComponent(props.applicationId)}/observations`,{
        method:'POST',body:{documentId:result.id,fields:reviewedFields.value,confirmed:true}}) }
@@ -79,6 +78,10 @@ async function uploadSelected() {
     }
     successText.value ||= 'Tài liệu đã tải lên. Nếu đã có phiên bản cũ, phiên bản mới sẽ được ưu tiên.'
     cancelSelection()
+    // Mở khóa trước khi báo cho trang cha: tệp vừa tải hiện trong danh sách thì người dùng chọn được tệp tiếp theo ngay
+    // (trước đây lựa chọn trong lúc còn khóa bị bỏ qua, không báo gì).
+    busy.value = ''
+    emit('uploaded', result)
   } catch (error) { errorText.value = readableError(error) }
   finally { busy.value = '' }
 }

@@ -15,7 +15,7 @@
 //   DELETE /accounts/staff/:id                     xóa hẳn (phải khóa trước)
 //
 // Quản trị hệ thống (vai trò sys_admin):
-//   POST  /accounts/tenants                        tạo đơn vị kèm lãnh đạo { code, name, modules?, leaderUsername, leaderFullName, leaderEmail? }
+//   POST  /accounts/tenants                        tạo đơn vị kèm lãnh đạo { code, name, kind?, modules?, leaderUsername, leaderFullName, leaderEmail? }
 //                                                  → { tenant, modules, leader: { id, username, temporaryPassword } }
 //   GET   /accounts/tenants/:code/leaders          lãnh đạo của đơn vị
 //   POST  /accounts/tenants/:code/leaders          thêm lãnh đạo         { username, fullName, email? }
@@ -334,6 +334,13 @@ async function coreRpc(fn, body, { token, workflow } = {}) {
   return data
 }
 
+// Đọc bảng ảo của lõi qua PostgREST bằng token của người gọi.
+async function coreGet(path, token) {
+  const r = await fetch(`${REST_URL}${path}`, { headers: { authorization: `Bearer ${token}` } })
+  if (!r.ok) throw new HttpError(502, 'API dữ liệu từ chối yêu cầu')
+  return r.json()
+}
+
 const USERNAME_RE = /^[a-z0-9][a-z0-9._-]{2,49}$/
 const EMAIL_RE = /^[^\s@]+@[^\s@]+\.[^\s@]+$/
 // "Nguyễn Văn An" → họ "Nguyễn Văn", tên "An" (Keycloak lưu họ, tên riêng).
@@ -410,16 +417,25 @@ async function tenantsRoute(req, res, parts) {
     if (!Array.isArray(modules) || modules.length > 20 || !modules.every((m) => typeof m === 'string' && /^[a-z][a-z0-9-]{0,62}$/.test(m))) {
       throw new HttpError(400, 'modules phải là danh sách tên gói, ví dụ ["doanh-nghiep"]')
     }
+    // Loại đơn vị (xã, doanh nghiệp...) do gói định nghĩa; không gửi thì lấy loại của gói đầu tiên có định nghĩa loại.
+    // Lõi chỉ bật gói đúng loại (api.set_tenant_module).
+    let kind = b.kind === undefined || b.kind === null || b.kind === '' ? '' : String(b.kind)
+    if (kind && !/^[a-z][a-z0-9-]{0,40}$/.test(kind)) throw new HttpError(400, 'kind là mã loại đơn vị, ví dụ "xa"')
+    if (!kind && modules.length) {
+      const defs = await coreGet(`/modules?select=name,kind_code&kind_code=not.is.null`, admin.token)
+      kind = modules.map((m) => defs.find((d) => d.name === m)?.kind_code).find(Boolean) || ''
+    }
     if ((await kcJson('GET', `/users?username=${encodeURIComponent(leader.username)}&exact=true`)).length) {
       throw new HttpError(409, 'Tên đăng nhập lãnh đạo đã được dùng')
     }
     const tenant = await coreRpc('add_tenant', { code, name: String(b.name || '') }, { token: admin.token })
     const password = temporaryPassword()
     try {
+      if (kind) await coreRpc('set_tenant_kind', { tenant_code: tenant.code, kind }, { token: admin.token })
       for (const m of modules) await coreRpc('set_tenant_module', { tenant_code: tenant.code, module: m, enabled: true }, { token: admin.token })
       const id = await createAccount({ ...leader, attributes: { tenant_id: [tenant.code] }, role: 'leader', password, temporary: true })
-      console.log(`Tạo đơn vị ${tenant.code} (gói: ${modules.join(', ') || 'chưa bật'}) kèm lãnh đạo ${leader.username}`)
-      return json(res, 201, { tenant, modules, leader: { id, username: leader.username, temporaryPassword: password } })
+      console.log(`Tạo đơn vị ${tenant.code} (loại: ${kind || 'chưa phân loại'}, gói: ${modules.join(', ') || 'chưa bật'}) kèm lãnh đạo ${leader.username}`)
+      return json(res, 201, { tenant: { ...tenant, kind: kind || null }, modules, leader: { id, username: leader.username, temporaryPassword: password } })
     } catch (e) {
       await coreRpc('remove_new_tenant', { p_code: tenant.code }, { token: admin.token })
         .catch((x) => console.error(`Không hủy được đơn vị ${tenant.code}: ${x.message}`))
@@ -648,10 +664,12 @@ async function handle(req, res) {
   throw new HttpError(404, 'Không có đường dẫn này')
 }
 
+// Mã truy vết do cổng APISIX gắn (plugin request-id): ghi kèm lỗi để đối chiếu với nhật ký của cổng.
+const requestId = (req) => String(req.headers['x-request-id'] || '').replace(/[^\w-]/g, '').slice(0, 64)
 createServer((req, res) => {
   handle(req, res).catch((e) => {
     const status = e instanceof HttpError ? e.status : 500
-    if (status === 500) console.error(e)
-    if (!res.headersSent) json(res, status, { message: status === 500 ? 'Lỗi dịch vụ tài khoản' : e.message })
+    if (status === 500) console.error(`[${requestId(req)}]`, e)
+    if (!res.headersSent) json(res, status, status === 500 ? { message: 'Lỗi dịch vụ tài khoản', requestId: requestId(req) } : { message: e.message })
   })
 }).listen(PORT, () => console.log(`Dịch vụ tài khoản chạy ở cổng ${PORT}`))

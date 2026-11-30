@@ -28,6 +28,8 @@ Cán bộ bấm nút → APISIX /workflow/<loại>/<mã>/actions (kiểm tra tok
 | `GET /workflow/<loại>/<mã>/actions`    | Bước hiện tại và các bước được phép đi tiếp                |
 | `POST /workflow/<loại>/<mã>/actions`   | Thực hiện một bước: `{"action":"processing","note":"..."}` |
 | `GET /workflow/health`                 | Kiểm tra dịch vụ và động cơ Flowable (Flowable không trả lời thì 503) |
+| `GET /workflow/ledger/signatures`      | Mốc đã ký mới nhất của từng đơn vị người gọi được xem: chữ ký hợp lệ, khớp sổ hiện tại |
+| `POST /workflow/ledger/sign`           | Ký ngay đầu chuỗi mới (chỉ `sys_admin`) |
 
 | Mã lỗi | Nghĩa                                                  |
 | ------ | ------------------------------------------------------ |
@@ -81,5 +83,12 @@ hồ sơ nộp sau dùng phiên bản mới, hồ sơ đang xử lý giữ phiê
 | `WORKFLOW_TOKEN`                     | Bí mật để database nhận ra lời gọi từ dịch vụ này |
 | `COMMUNEOS_MODULES`                  | Gói nghiệp vụ đang bật (cùng danh sách với `db-setup`) |
 | `MODULES_DIR`                        | Thư mục các gói (mặc định `/modules`)             |
+| `AGENTS_ENABLED`                     | Chạy tác tử AI có người duyệt (mặc định `true`)   |
+| `LEDGER_SIGN_EVERY_MINUTES`          | Chu kỳ ký số mốc sổ ghi nhận (mặc định 60)        |
 
 Gọi thẳng `/rest/rpc/set_dossier_status` (hay hàm đổi trạng thái của gói khác) mà không qua dịch vụ này sẽ bị từ chối (403).
+
+Việc nền: 5 phút một lần chạy các tác tử AI tới hạn (`api.system_run_agents`, lịch từng tác tử do lõi giữ) rồi nhờ
+`ai-gateway` viết lời giải thích cho đề xuất mới ([core/db/init/14-tac-tu.sql](../db/init/14-tac-tu.sql)); mỗi
+`LEDGER_SIGN_EVERY_MINUTES` phút ký đầu chuỗi sổ ghi nhận của từng đơn vị bằng khóa Ed25519 trong volume `signing-keys`
+(sinh ở lần chạy đầu, không vào cơ sở dữ liệu, `make backup` sao lưu; [cơ chế](../db/init/15-ky-so-so-ghi-nhan.sql)).

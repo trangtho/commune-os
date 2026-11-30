@@ -4,7 +4,8 @@
 -- Gói nghiệp vụ bật cho từng đơn vị. Một gói đã cài (core_modules) chỉ phục vụ đơn vị đã bật gói đó:
 -- xã A bật gói "xa", Công ty A bật gói "doanh-nghiep". Gói tự kiểm tra trong RLS và hàm của mình bằng
 -- public.tenant_has_module() / public.require_module(). Gói bị gỡ khỏi COMMUNEOS_MODULES thì coi như tắt ở mọi đơn vị.
--- Chỉ quản trị hệ thống bật, tắt (api.set_tenant_module; dịch vụ tài khoản gọi khi tạo đơn vị).
+-- Chỉ quản trị hệ thống bật, tắt (api.set_tenant_module; dịch vụ tài khoản gọi khi tạo đơn vị). Gói chỉ bật được cho
+-- đơn vị đúng loại gói khai báo (core_modules.tenant_kinds; rỗng: mọi loại), cơ sở dữ liệu chặn cả lời gọi thẳng API.
 -- Chạy lại nhiều lần không lỗi.
 
 CREATE TABLE IF NOT EXISTS tenant_modules (
@@ -63,12 +64,12 @@ $$;
 -- Tắt gói không xóa dữ liệu của gói; bật lại thì thấy lại.
 CREATE OR REPLACE FUNCTION api.set_tenant_module(tenant_code text, module text, enabled boolean) RETURNS json
 LANGUAGE plpgsql SECURITY DEFINER SET search_path = public AS $$
-DECLARE v_tenant uuid;
+DECLARE v_tenant uuid; v_kind text; m core_modules;
 BEGIN
   IF NOT public.is_sys_admin() THEN
     RAISE EXCEPTION 'Chỉ quản trị hệ thống được bật, tắt gói cho đơn vị' USING ERRCODE = '42501';
   END IF;
-  SELECT id INTO v_tenant FROM tenants WHERE code = set_tenant_module.tenant_code;
+  SELECT id, kind INTO v_tenant, v_kind FROM tenants WHERE code = set_tenant_module.tenant_code;
   IF v_tenant IS NULL THEN
     RAISE EXCEPTION 'Không tìm thấy đơn vị %', tenant_code USING ERRCODE = 'P0002';
   END IF;
@@ -76,8 +77,16 @@ BEGIN
     RAISE EXCEPTION 'Thiếu enabled (true/false)' USING ERRCODE = '22023';
   END IF;
   IF enabled THEN
-    IF NOT EXISTS (SELECT 1 FROM core_modules WHERE name = set_tenant_module.module) THEN
+    SELECT * INTO m FROM core_modules WHERE name = set_tenant_module.module;
+    IF NOT FOUND THEN
       RAISE EXCEPTION 'Gói % chưa được cài (COMMUNEOS_MODULES)', module USING ERRCODE = '22023';
+    END IF;
+    IF cardinality(m.tenant_kinds) > 0 AND (v_kind IS NULL OR v_kind <> ALL (m.tenant_kinds)) THEN
+      RAISE EXCEPTION 'Gói "%" chỉ dành cho đơn vị loại: %; đơn vị % thuộc loại %', m.title,
+        (SELECT string_agg(coalesce(k.kind_title, x), ', ') FROM unnest(m.tenant_kinds) x
+          LEFT JOIN core_modules k ON k.kind_code = x),
+        tenant_code, coalesce((SELECT kind_title FROM core_modules WHERE kind_code = v_kind LIMIT 1), v_kind, 'chưa phân loại')
+        USING ERRCODE = '22023';
     END IF;
     INSERT INTO tenant_modules (tenant_id, module) VALUES (v_tenant, set_tenant_module.module)
     ON CONFLICT DO NOTHING;
@@ -86,14 +95,37 @@ BEGIN
   END IF;
   RETURN json_build_object('tenant_code', tenant_code, 'module', module, 'enabled', enabled);
 END $$;
+-- Đặt loại cho đơn vị (chỉ sys_admin; dịch vụ tài khoản gọi khi tạo đơn vị). Không đổi được sang loại mà một gói đang
+-- bật của đơn vị không dùng được.
+CREATE OR REPLACE FUNCTION api.set_tenant_kind(tenant_code text, kind text) RETURNS json
+LANGUAGE plpgsql SECURITY DEFINER SET search_path = public AS $$
+DECLARE v_tenant uuid; v_bad text;
+BEGIN
+  IF NOT public.is_sys_admin() THEN
+    RAISE EXCEPTION 'Chỉ quản trị hệ thống được đặt loại đơn vị' USING ERRCODE = '42501';
+  END IF;
+  IF NOT EXISTS (SELECT 1 FROM core_modules WHERE kind_code = set_tenant_kind.kind) THEN
+    RAISE EXCEPTION 'Không có loại đơn vị % (chưa cài gói định nghĩa loại này)', kind USING ERRCODE = '22023';
+  END IF;
+  SELECT id INTO v_tenant FROM tenants WHERE code = set_tenant_kind.tenant_code;
+  IF v_tenant IS NULL THEN RAISE EXCEPTION 'Không tìm thấy đơn vị %', tenant_code USING ERRCODE = 'P0002'; END IF;
+  SELECT string_agg(m.title, ', ') INTO v_bad FROM tenant_modules tm JOIN core_modules m ON m.name = tm.module
+   WHERE tm.tenant_id = v_tenant AND cardinality(m.tenant_kinds) > 0 AND set_tenant_kind.kind <> ALL (m.tenant_kinds);
+  IF v_bad IS NOT NULL THEN
+    RAISE EXCEPTION 'Đơn vị đang bật gói không dùng được cho loại này: %', v_bad USING ERRCODE = '22023';
+  END IF;
+  UPDATE tenants SET kind = set_tenant_kind.kind WHERE id = v_tenant;
+  RETURN json_build_object('tenant_code', tenant_code, 'kind', kind);
+END $$;
+
 REVOKE ALL ON FUNCTION api.set_tenant_module(text, text, boolean), api.my_modules(),
-  public.require_module(text) FROM PUBLIC;
+  public.require_module(text), api.set_tenant_kind(text, text) FROM PUBLIC;
 
 DO $$ BEGIN
   IF EXISTS (SELECT FROM pg_roles WHERE rolname = 'commune-app') THEN
     GRANT SELECT ON api.tenant_modules TO "commune-app";
     GRANT EXECUTE ON FUNCTION api.set_tenant_module(text, text, boolean), api.my_modules(),
-      public.require_module(text) TO "commune-app";
+      public.require_module(text), api.set_tenant_kind(text, text) TO "commune-app";
   END IF;
 END $$;
 

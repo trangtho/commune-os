@@ -28,7 +28,7 @@ const SEMVER_RE = /^\d+\.\d+\.\d+(-[0-9A-Za-z.-]+)?$/
 const SPDX_TAG = 'SPDX-' + 'License-Identifier:'
 const RESERVED = new Set(['core', 'api', 'public', 'lo-i', 'loi'])
 const KEYS = new Set(['name', 'title', 'version', 'description', 'db', 'identity', 'registration', 'publicRpc', 'files',
-  'attachments', 'knowledge', 'knowledgeProvider', 'roles', 'workflows', 'jobs', 'stats'])
+  'attachments', 'knowledge', 'knowledgeProvider', 'roles', 'workflows', 'jobs', 'stats', 'agents', 'tenantKind', 'tenantKinds', 'catalogs'])
 const IDENTITY_KEYS = new Set(['_comment', 'roles', 'clients', 'userProfileAttributes', 'confidentialClients'])
 
 const isObj = (v) => v !== null && typeof v === 'object' && !Array.isArray(v)
@@ -210,6 +210,62 @@ export function validateModule(dir, name) {
     if (st.chart !== undefined && st.chart !== 'bar') err(`"stats" ${st.rpc}: "chart" hiện chỉ nhận "bar"`)
     if (st.unit !== undefined && (typeof st.unit !== 'string' || st.unit.length > 20)) err(`"stats" ${st.rpc}: "unit" tối đa 20 ký tự`)
     needFn(st.rpc, `"stats" ${st.rpc}`)
+  }
+
+  // tenantKind, tenantKinds (loại đơn vị: core/db/init/07-goi-nghiep-vu.sql, 08-goi-theo-don-vi.sql)
+  const KIND_RE = /^[a-z][a-z0-9-]{0,40}$/
+  if (m.tenantKind !== undefined && (!isObj(m.tenantKind) || !KIND_RE.test(m.tenantKind.code || '')
+      || typeof m.tenantKind.title !== 'string' || !m.tenantKind.title.trim() || m.tenantKind.title.length > 80)) {
+    err('"tenantKind" là { "code": "chu-thuong", "title": "Tên loại đơn vị (tối đa 80 ký tự)" }')
+  }
+  if (m.tenantKinds !== undefined && !(Array.isArray(m.tenantKinds) && m.tenantKinds.every((k) => typeof k === 'string' && KIND_RE.test(k)))) {
+    err('"tenantKinds" là danh sách mã loại đơn vị dùng được gói, ví dụ ["xa", "doanh-nghiep"]; [] là mọi loại')
+  }
+
+  // catalogs (danh mục cấu hình trong bảng quản trị: core/db/init/16-danh-muc.sql, catalogs_sync)
+  if (m.catalogs !== undefined && !Array.isArray(m.catalogs)) err('"catalogs" phải là danh sách { name, title, view, key, fields, save, tenantToggle, page }')
+  const catalogNames = new Set()
+  for (const c of m.catalogs || []) {
+    if (!isObj(c) || !/^[a-z][a-z0-9-]{0,62}$/.test(c.name || '')) { err(`"catalogs": tên danh mục "${c?.name}" không hợp lệ`); continue }
+    if (catalogNames.has(c.name)) err(`"catalogs": danh mục ${c.name} khai báo hai lần`)
+    catalogNames.add(c.name)
+    if (typeof c.title !== 'string' || !c.title.trim() || c.title.length > 120) err(`"catalogs" ${c.name}: "title" bắt buộc, tối đa 120 ký tự`)
+    if (c.page !== undefined && !/^\/[a-z0-9/-]{1,100}$/.test(c.page)) err(`"catalogs" ${c.name}: "page" là đường dẫn trong bảng quản trị, ví dụ "/thu-tuc"`)
+    if (c.page === undefined) {
+      // Trang dựng sẵn: cần bảng ảo, khóa, trường, hàm lưu.
+      if (!FN_RE.test(c.view || '')) err(`"catalogs" ${c.name}: "view" là bảng ảo api.* (hoặc khai báo "page")`)
+      else needView(c.view, `"catalogs" ${c.name}`)
+      if (c.key !== undefined && !FN_RE.test(c.key)) err(`"catalogs" ${c.name}: "key" là tên cột`)
+      if (!Array.isArray(c.fields) || !c.fields.length || !c.fields.every((f) => isObj(f) && FN_RE.test(f.name || '')
+          && typeof f.label === 'string' && f.label.trim() && ['text', 'textarea', 'number', 'boolean'].includes(f.type ?? 'text'))) {
+        err(`"catalogs" ${c.name}: "fields" là danh sách { name, label, type: text | textarea | number | boolean, required }`)
+      }
+      if (!FN_RE.test(c.save || '')) err(`"catalogs" ${c.name}: "save" là hàm api.<save>(p_data jsonb)`)
+      else needFn(c.save, `"catalogs" ${c.name}.save`)
+    }
+    if (c.tenantToggle !== undefined) {
+      if (!FN_RE.test(c.tenantToggle)) err(`"catalogs" ${c.name}: "tenantToggle" là hàm api.<hàm>(p_tenant, p_key, p_enabled)`)
+      else needFn(c.tenantToggle, `"catalogs" ${c.name}.tenantToggle`)
+    }
+  }
+
+  // agents (tác tử AI có người duyệt: core/db/init/14-tac-tu.sql, agents_sync)
+  if (m.agents !== undefined && !Array.isArray(m.agents)) err('"agents" phải là danh sách { name, title, detect, action, approver, everyMinutes }')
+  const agentNames = new Set()
+  for (const a of m.agents || []) {
+    if (!isObj(a) || !/^[a-z][a-z0-9-]{0,62}$/.test(a.name || '')) { err(`"agents": tên tác tử "${a?.name}" không hợp lệ (chữ thường, số, gạch nối)`); continue }
+    if (agentNames.has(a.name)) err(`"agents": tác tử ${a.name} khai báo hai lần`)
+    agentNames.add(a.name)
+    if (typeof a.title !== 'string' || !a.title.trim() || a.title.length > 120) err(`"agents" ${a.name}: "title" bắt buộc, tối đa 120 ký tự`)
+    if (a.description !== undefined && (typeof a.description !== 'string' || a.description.length > 500)) err(`"agents" ${a.name}: "description" tối đa 500 ký tự`)
+    if (a.approver !== undefined && !['leader', 'staff'].includes(a.approver)) err(`"agents" ${a.name}: "approver" là "leader" hoặc "staff"`)
+    if (a.everyMinutes !== undefined && !(Number.isInteger(a.everyMinutes) && a.everyMinutes >= 5 && a.everyMinutes <= 10080)) {
+      err(`"agents" ${a.name}: "everyMinutes" là số nguyên từ 5 đến 10080`)
+    }
+    for (const k of ['detect', 'action']) {
+      if (!FN_RE.test(a[k] || '')) err(`"agents" ${a.name}: "${k}" phải là tên hàm api.*`)
+      else needFn(a[k], `"agents" ${a.name}.${k}`)
+    }
   }
 
   const docs = join(root, 'api-docs.yaml')

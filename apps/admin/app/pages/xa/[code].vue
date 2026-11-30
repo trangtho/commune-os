@@ -22,24 +22,58 @@ import type { IssuedPassword, LedgerCheck, Leader, Procedure } from "~/types";
 // Quản trị hệ thống cấu hình đơn vị nhưng KHÔNG xem nội dung hồ sơ của dân (chỉ số liệu tổng hợp).
 const code = String(useRoute().params.code);
 const { tenants, load: loadTenants, toggleLock } = useTenants();
-const { modules, load: loadModules, has, setModule, xaInstalled } = useModules();
+const { modules, load: loadModules, has, setModule, xaInstalled, kindTitle, modulesForKind } = useModules();
 const usesXa = computed(() => has(code, "xa"));
 const { procedures, load: loadProcedures, setForTenant, loadError } = useProcedures();
 const { api } = useApi();
 const config = useRuntimeConfig().public;
 const communeUrl = useCommuneUrl();
 
-const tab = ref<"tong-quan" | "thu-tuc" | "tai-khoan">("tong-quan");
+const tab = ref<string>("tong-quan");
+
+// Danh mục của các gói đơn vị đang bật, bật/tắt theo đơn vị bằng trang dựng sẵn (mục "catalogs" của module.json). Gói có
+// trang riêng tự lo phần này (thủ tục của gói xã: tab Thủ tục bên dưới).
+const { catalogs, load: loadCatalogs } = useCatalogs();
+const tenantCatalogs = computed(() => catalogs.value.filter((c) => c.tenant_toggle && c.view && !c.page && has(code, c.module)));
+const catalogTab = computed(() => tenantCatalogs.value.find((c) => tab.value === `dm:${c.module}/${c.name}`));
+const catalogRows = ref<Record<string, unknown>[]>([]);
+async function loadCatalogRows() {
+  if (!catalogTab.value?.view) return;
+  try {
+    catalogRows.value = await api<Record<string, unknown>[]>(`/${catalogTab.value.view}`);
+  } catch (e) {
+    message.value = (e as Error).message;
+  }
+}
+watch(catalogTab, loadCatalogRows);
+async function setCatalogItem(key: string, enabled: boolean) {
+  const c = catalogTab.value;
+  if (!c?.tenant_toggle) return;
+  busy.value = true;
+  message.value = null;
+  try {
+    await api(`/rpc/${c.tenant_toggle}`, { method: "POST", body: { p_tenant: code, p_key: key, p_enabled: enabled } });
+    await loadCatalogRows();
+  } catch (e) {
+    message.value = (e as Error).message;
+  } finally {
+    busy.value = false;
+  }
+}
 const ledger = ref<LedgerCheck | null>(null);
 const message = ref<string | null>(null);
 const busy = ref(false);
 
 const tenant = computed(() => tenants.value.find((t) => t.code === code));
+// Chỉ gói dùng được cho loại của đơn vị; gói đang bật mà không hợp loại (cài trước khi có loại đơn vị) vẫn hiện để tắt.
+const tenantModules = computed(() =>
+  modules.value.filter((m) => modulesForKind(tenant.value?.kind).includes(m) || has(code, m.name)),
+);
 const isOpen = (p: Procedure) => p.enabled_tenants.includes(code);
 const openTotal = computed(() => procedures.value.filter(isOpen).length);
 
 async function loadAll() {
-  await Promise.all([loadTenants(), loadModules()]);
+  await Promise.all([loadTenants(), loadModules(), loadCatalogs()]);
   if (xaInstalled.value) await loadProcedures();
   try {
     const rows = await api<LedgerCheck[]>("/rpc/verify_ledger", {
@@ -138,7 +172,7 @@ async function toggleTenant() {
         <div>
           <h1 class="text-2xl font-bold">{{ tenant.name }}</h1>
           <p class="mt-1 text-slate-600">
-            Mã đơn vị <code>{{ tenant.code }}</code> ·
+            Mã đơn vị {{ tenant.code }} · {{ kindTitle(tenant.kind) }} ·
             <span :class="tenant.status === 'active' ? 'text-green-700' : 'text-slate-600'">
               {{ tenant.status === "active" ? "Đang hoạt động" : "Đã khóa" }}
             </span>
@@ -159,6 +193,7 @@ async function toggleTenant() {
           v-for="t in [
             { id: 'tong-quan', label: 'Tổng quan' },
             ...(usesXa ? [{ id: 'thu-tuc', label: `Thủ tục (${openTotal}/${procedures.length})` }] : []),
+            ...tenantCatalogs.map((c) => ({ id: `dm:${c.module}/${c.name}`, label: c.title })),
             { id: 'tai-khoan', label: 'Tài khoản quản lý' },
           ]"
           :key="t.id"
@@ -167,7 +202,7 @@ async function toggleTenant() {
           :aria-selected="tab === t.id"
           class="-mb-px border-b-2 px-4 py-2 text-sm font-semibold"
           :class="tab === t.id ? 'border-brand-700 text-brand-700' : 'border-transparent text-slate-600 hover:text-slate-900'"
-          @click="tab = t.id as typeof tab"
+          @click="tab = t.id"
         >
           {{ t.label }}
         </button>
@@ -184,13 +219,12 @@ async function toggleTenant() {
             <Package class="h-5 w-5 text-brand-700" aria-hidden="true" /> Gói nghiệp vụ
           </h2>
           <p class="mt-1 text-sm text-slate-600">
-            Đơn vị chỉ dùng được chức năng của các gói đang bật. Tắt gói không xóa dữ liệu của gói.
+            Đơn vị chỉ dùng được chức năng của các gói đang bật; chỉ hiện gói dùng được cho loại đơn vị
+            {{ kindTitle(tenant.kind).toLowerCase() }}. Tắt gói không xóa dữ liệu của gói.
           </p>
           <ul class="mt-3 divide-y divide-slate-200">
-            <li v-for="m in modules" :key="m.name" class="flex flex-wrap items-center justify-between gap-3 py-2">
-              <span>
-                <b>{{ m.title }}</b> <code class="text-sm text-slate-500">{{ m.name }} {{ m.version }}</code>
-              </span>
+            <li v-for="m in tenantModules" :key="m.name" class="flex flex-wrap items-center justify-between gap-3 py-2">
+              <b>{{ m.title }}</b>
               <button
                 type="button"
                 :disabled="busy"
@@ -241,7 +275,7 @@ async function toggleTenant() {
               <button type="button" class="font-semibold text-brand-700 hover:underline" @click="tab = 'tai-khoan'">Tài khoản quản lý</button>.
             </li>
             <li v-if="usesXa">Lãnh đạo xã tự tạo, khóa và cấp lại mật khẩu cho cán bộ xử lý ở màn hình cán bộ xã (mục Nhân viên).</li>
-            <li v-else>Lãnh đạo tự tạo, khóa và cấp lại mật khẩu cho nhân viên qua API tài khoản của lõi (<code>/accounts/staff</code>).</li>
+            <li v-else>Lãnh đạo tự tạo, khóa và cấp lại mật khẩu cho nhân viên trong màn hình cán bộ.</li>
             <li>
               Quản trị hệ thống không đăng nhập thay cán bộ và không xem nội dung hồ sơ của dân;
               cách ly dữ liệu giữa các đơn vị được giữ ở cơ sở dữ liệu.
@@ -362,6 +396,46 @@ async function toggleTenant() {
         </div>
       </div>
 
+      <!-- Danh mục của gói (trang dựng sẵn): bật, tắt từng mục cho đơn vị này -->
+      <div v-else-if="catalogTab" class="mt-6">
+        <p class="text-sm text-slate-600">{{ catalogTab.description }}</p>
+        <div class="mt-4 overflow-x-auto rounded-lg border border-slate-200 bg-white">
+          <table class="w-full min-w-[560px] text-left text-sm">
+            <thead class="bg-slate-100 text-slate-700">
+              <tr>
+                <th
+                  v-for="f in catalogTab.fields.filter((x) => x.type !== 'boolean').slice(0, 3)"
+                  :key="f.name"
+                  scope="col"
+                  class="whitespace-nowrap px-4 py-3 font-semibold"
+                >
+                  {{ f.label }}
+                </th>
+                <th scope="col" class="whitespace-nowrap px-4 py-3 text-right font-semibold">Dùng ở đơn vị này</th>
+              </tr>
+            </thead>
+            <tbody>
+              <tr v-for="r in catalogRows" :key="String(r[catalogTab.key])" class="border-t border-slate-200">
+                <td v-for="f in catalogTab.fields.filter((x) => x.type !== 'boolean').slice(0, 3)" :key="f.name" class="px-4 py-3">
+                  {{ r[f.name] ?? "—" }}
+                </td>
+                <td class="px-4 py-3 text-right">
+                  <ToggleSwitch
+                    :model-value="((r.enabled_tenants as string[]) ?? []).includes(code)"
+                    :disabled="busy"
+                    :label="`Dùng ${r[catalogTab.key]} ở ${tenant.name}`"
+                    @update:model-value="setCatalogItem(String(r[catalogTab.key]), $event)"
+                  />
+                </td>
+              </tr>
+              <tr v-if="!catalogRows.length">
+                <td colspan="4" class="px-4 py-8 text-center text-slate-500">Danh mục chưa có mục nào.</td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
+      </div>
+
       <!-- Thủ tục -->
       <div v-else class="mt-6">
         <div class="flex flex-wrap items-center gap-3">
@@ -411,7 +485,6 @@ async function toggleTenant() {
               <tr v-for="p in visible" :key="p.id" class="border-t border-slate-200">
                 <td class="px-4 py-3">
                   <NuxtLink :to="`/thu-tuc/${p.id}`" class="font-semibold text-brand-700 hover:underline">{{ p.title }}</NuxtLink>
-                  <span class="block font-mono text-xs text-slate-500">{{ p.id }}</span>
                 </td>
                 <td class="px-4 py-3">{{ p.category }}</td>
                 <td class="px-4 py-3 whitespace-nowrap">{{ p.sla_days }} ngày</td>

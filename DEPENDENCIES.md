@@ -26,6 +26,7 @@ thuộc danh sách OSI (https://opensource.org/licenses).
 | Flowable REST | 8.0.0     | Apache-2.0         | Ảnh chính thức flowable/flowable-rest      | Động cơ quy trình BPMN                      |
 | SeaweedFS     | 4.53      | Apache-2.0         | Ảnh chính thức chrislusf/seaweedfs         | Kho đối tượng chuẩn S3 (giấy tờ hồ sơ)      |
 | Ollama        | 0.12.6    | MIT                | Ảnh chính thức `ollama/ollama`             | Chạy mô hình AI cục bộ (CPU hoặc GPU)       |
+| Tesseract OCR | 5.5.0     | Apache-2.0         | Gói Alpine 3.22 `tesseract-ocr`, `tesseract-ocr-data-vie`, `tesseract-ocr-data-eng` (dữ liệu Apache-2.0), cài khi dựng `core/ocr` trên `node:22-alpine3.22` | Nhận dạng chữ trên ảnh giấy tờ, chạy cục bộ |
 | ClamAV        | 1.5.2     | GPL-2.0-only       | Ảnh chính thức clamav/clamav (tùy chọn)    | Quét mã độc tệp tải lên, chạy dịch vụ riêng |
 | Swagger UI    | 5.17.14   | Apache-2.0         | Ảnh chính thức `swaggerapi/swagger-ui`     | Trang tài liệu API của lõi (`/docs/`)       |
 | Caddy         | 2.10.2    | Apache-2.0         | Ảnh chính thức `caddy` (tùy chọn)          | Proxy HTTPS, tự cấp chứng chỉ (`COMPOSE_PROFILES=https`) |

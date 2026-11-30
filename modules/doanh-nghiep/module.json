@@ -2,6 +2,7 @@
   "name": "doanh-nghiep",
   "title": "Ví dụ doanh nghiệp: duyệt đơn nghỉ phép",
   "version": "0.2.0",
+  "tenantKind": {"code": "doanh-nghiep", "title": "Doanh nghiệp"},
   "db": ["db/nghi-phep.sql"],
   "roles": [
     { "name": "truong-phong", "title": "Trưởng phòng", "description": "Duyệt đơn nghỉ phép của nhân viên trước giám đốc" }
@@ -12,8 +13,37 @@
   "attachments": [
     { "resource": "leave-requests", "view": "leave_requests", "label": "Đơn nghỉ phép", "uploadStatuses": ["submitted"] }
   ],
+  "catalogs": [
+    {
+      "name": "loai-don",
+      "title": "Loại đơn nghỉ phép",
+      "description": "Loại đơn nhân viên được chọn khi nộp, số ngày tối đa mỗi đơn. Bật cho từng đơn vị ở trang chi tiết đơn vị.",
+      "view": "leave_types",
+      "key": "code",
+      "fields": [
+        { "name": "code", "label": "Mã", "type": "text", "required": true },
+        { "name": "title", "label": "Tên loại đơn", "type": "text", "required": true },
+        { "name": "max_days", "label": "Số ngày tối đa", "type": "number", "required": true },
+        { "name": "paid", "label": "Có lương", "type": "boolean" },
+        { "name": "active", "label": "Đang dùng", "type": "boolean" }
+      ],
+      "save": "leave_type_save",
+      "tenantToggle": "leave_type_set_tenant"
+    }
+  ],
   "stats": [
     { "rpc": "leave_stats_days_by_month", "title": "Ngày nghỉ đã duyệt theo tháng", "unit": "ngày" }
+  ],
+  "agents": [
+    {
+      "name": "uu-tien-don-sap-nghi",
+      "title": "Ưu tiên đơn nghỉ phép sắp đến ngày",
+      "description": "Đơn chờ duyệt quá 24 giờ mà còn tối đa 3 ngày nữa đến ngày nghỉ: đề xuất đánh dấu ưu tiên.",
+      "detect": "leave_agent_pending",
+      "action": "leave_request_escalate",
+      "approver": "staff",
+      "everyMinutes": 60
+    }
   ],
   "workflows": [
     {
