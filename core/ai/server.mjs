@@ -42,6 +42,10 @@ const WORKFLOW_TOKEN = env('WORKFLOW_TOKEN')
 const CHAT_MODEL = env('AI_CHAT_MODEL', 'qwen3:1.7b')
 const EMBED_MODEL = env('AI_EMBED_MODEL', 'bge-m3')
 const SELECT_TIMEOUT = Number(process.env.AI_SELECT_TIMEOUT_MS || 45000)
+// Độ dài ngữ cảnh chung cho mọi lời gọi: Ollama nạp lại mô hình khi num_ctx đổi giữa hai lời gọi, và bộ nhớ đệm
+// ngữ cảnh tăng theo num_ctx. 2048 token đủ cho câu hỏi + 3 nguồn (mỗi câu tối đa 220 ký tự) và đoạn tri thức dài
+// nhất đưa đi tạo vector (cắt ở 4000 ký tự).
+const NUM_CTX = Number(process.env.AI_NUM_CTX || 2048)
 // Độ tương đồng cosine tối thiểu để một đoạn được tính là khớp theo nghĩa (bge-m3: liên quan ~0.45–0.7).
 const MIN_SIMILARITY = Number(process.env.AI_MIN_SIMILARITY || 0.45)
 const PORT = Number(process.env.PORT || 3000)
@@ -162,7 +166,7 @@ async function rpc(name, args, internal = false) {
   return r.json()
 }
 async function embed(texts) {
-  const d = await ollama('/api/embed', { model: EMBED_MODEL, input: texts, keep_alive: '24h' }, 120000)
+  const d = await ollama('/api/embed', { model: EMBED_MODEL, input: texts, keep_alive: '24h', options: { num_ctx: NUM_CTX } }, 120000)
   const out = d.embeddings || []
   if (out.length !== texts.length || out.some((v) => v.length !== EMBED_DIM)) {
     throw new Error(`Mô hình nhúng ${EMBED_MODEL} phải trả vector ${EMBED_DIM} chiều`)
@@ -208,7 +212,7 @@ async function selectQuotes(question, chunks) {
     `[${x.shortId}] ${x.chunk.source_title}\n` + x.sentences.map((t, i) => `${i + 1}. ${t}`).join('\n')).join('\n\n')
   const d = await ollama('/api/chat', {
     model: CHAT_MODEL, stream: false, think: false, format: 'json', keep_alive: '24h',
-    options: { temperature: 0, num_predict: 80, num_ctx: 2048 },
+    options: { temperature: 0, num_predict: 80, num_ctx: NUM_CTX },
     messages: [{ role: 'system', content: SYSTEM }, { role: 'user', content: prompt }],
   }, SELECT_TIMEOUT)
   let parsed = null
@@ -220,7 +224,7 @@ async function selectQuotes(question, chunks) {
 async function warmUp() {
   try {
     await ollama('/api/chat', { model: CHAT_MODEL, stream: false, think: false, keep_alive: '24h',
-      options: { num_predict: 1 }, messages: [{ role: 'user', content: 'chào' }] }, 300000)
+      options: { num_predict: 1, num_ctx: NUM_CTX }, messages: [{ role: 'user', content: 'chào' }] }, 300000)
     await embed(['khởi động'])
     console.log('[ai] Đã nạp sẵn mô hình vào bộ nhớ')
   } catch (e) { console.warn(`[ai] Chưa nạp được mô hình (chưa tải?): ${String(e.message).slice(0, 120)}`) }

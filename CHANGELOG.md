@@ -11,6 +11,17 @@ Mọi thay đổi đáng chú ý của dự án được ghi tại đây.
 
 ## [Chưa phát hành]
 
+### Sửa lỗi (AI dùng ít bộ nhớ hơn, 2026-11-30)
+
+- Bước nạp sẵn mô hình không đặt độ dài ngữ cảnh nên Ollama nạp `qwen3:1.7b` với 4096 token, trong khi câu hỏi dùng
+  2048: tốn bộ nhớ đệm và có thể nạp lại mô hình ở câu hỏi đầu tiên. Mọi lời gọi (chọn trích dẫn, tạo vector, nạp
+  sẵn) dùng chung `AI_NUM_CTX` (mặc định 2048), Ollama đặt `OLLAMA_CONTEXT_LENGTH` khớp. Bộ nhớ của dịch vụ AI khi
+  chạy `make test` giảm từ 3,8 GB xuống 3,2 GB.
+- README: yêu cầu hệ thống theo số đo thực tế (CPU, RAM, ổ đĩa; thời gian trả lời của AI theo số nhân CPU).
+- README viết lại gọn: sơ đồ kiến trúc, bảng gói nghiệp vụ, bảng lệnh kiểm thử, cấu hình và triển khai dạng bảng, mục
+  lục tài liệu. Hướng dẫn reverse proxy khác chuyển sang `core/ops/README.md`; chi tiết Kênh người dân ở
+  `apps/citizen/README.md`. `docs/CITIZEN_SETUP.md` cài bằng `make secrets` thay cho sửa `.env` bằng tay.
+
 ### Thay đổi (chuẩn bị phát hành, 2026-11-30)
 
 - Bản phát hành chỉ đóng gói mã nguồn dạng `.tar.gz` (định dạng mở), bỏ tệp `.zip`.
