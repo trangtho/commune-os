@@ -18,16 +18,12 @@ Nguồn dữ liệu: PostgreSQL 17, `modules/xa/db/01-schema.sql`, danh mục `m
 
 ## 2. Chạy trên Ubuntu
 
-Yêu cầu Docker Engine + `docker compose`, `make`, khoảng 6 GB RAM vì `make up`
-dựng toàn bộ lõi (Keycloak, APISIX, PostgREST, Flowable, SeaweedFS) cùng ba ứng dụng. Lệnh:
+Yêu cầu hệ thống: [README](../README.md#yêu-cầu-hệ-thống). `make up` dựng toàn bộ lõi (Keycloak, APISIX, PostgREST,
+Flowable, SeaweedFS, AI) cùng ba ứng dụng. Lệnh:
 
 ```bash
 cd commune-os
-cp .env.example .env
-# Sửa các biến POSTGRES_PASSWORD và POSTGRES_APP_PASSWORD thành hai mật khẩu riêng.
-# Sinh bí mật cookie ít nhất 32 ký tự: openssl rand -hex 32
-# Gán SESSION_SECRET=<kết quả> vào .env
-# Đặt COMMUNEOS_ADMIN_PASSWORD (tài khoản quản trị hệ thống, tối thiểu 10 ký tự, có chữ và số).
+make secrets     # tạo .env, sinh mọi mật khẩu và khóa bí mật, in mật khẩu quản trị hệ thống
 make up
 make demo
 docker compose ps

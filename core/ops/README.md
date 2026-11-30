@@ -25,7 +25,7 @@ localhost và IP nội bộ RFC1918), đưa ra Internet thì luôn dùng HTTPS.
 
 ## Cài mới trên máy chủ (HTTPS)
 
-Cần Docker Engine, Docker Compose, GNU Make, Git; khoảng 8 GB RAM.
+Cần Docker Engine, Docker Compose, GNU Make, Git; tối thiểu 4 nhân CPU, 8 GB RAM, 25 GB ổ đĩa trống (chi tiết: [README](../../README.md#yêu-cầu-hệ-thống)).
 
 ```bash
 git clone https://github.com/trangtho/commune-os.git
@@ -62,6 +62,22 @@ Tường lửa của máy chủ cần mở các cổng 80, 443, 8443–8446. Gi�
   - Firefox dùng kho chứng chỉ riêng: Settings → Privacy & Security → Certificates → View Certificates → Import.
 
 Chứng chỉ và CA nằm trong volume `https-data`; sao lưu volume này để không phải cài lại CA trên các máy cán bộ.
+
+### Dùng reverse proxy HTTPS khác (nginx...)
+
+Không bật profile `https`; giữ `PORTAL_ALLOW_LOCAL_HTTP=false`, `PORTAL_BIND_ADDRESS=127.0.0.1` nếu proxy chạy cùng máy,
+và khai báo origin công khai của từng ứng dụng (mỗi ứng dụng một origin riêng, chỉ gồm scheme, host, port):
+
+```dotenv
+CITIZEN_PORTAL_PUBLIC_ORIGIN=https://congdan.example.org
+COMMUNE_PORTAL_PUBLIC_ORIGIN=https://canbo.example.org
+ADMIN_PORTAL_PUBLIC_ORIGIN=https://quantri.example.org
+```
+
+Proxy giữ `Host` công khai, ghi đè `X-Forwarded-Host`, `X-Forwarded-Proto` thay vì nhận từ client, chuyển HTTP sang
+HTTPS; không mở thẳng backend ra Internet (proxy trong Docker thì dùng mạng Docker riêng). Ứng dụng kiểm tra `Origin`
+theo origin đã khai báo, không theo header chuyển tiếp: yêu cầu ghi từ origin khác (kể cả localhost) bị từ chối (403).
+Áp dụng: `docker compose up -d --build --no-deps citizen commune admin`, rồi đăng nhập lại.
 
 ## Bí mật trong `.env`
 

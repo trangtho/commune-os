@@ -380,6 +380,8 @@ services:
     environment:
       OLLAMA_KEEP_ALIVE: 24h
       OLLAMA_NUM_PARALLEL: "1"
+      # Ngữ cảnh mặc định khi lời gọi không đặt num_ctx; khớp AI_NUM_CTX của ai-gateway để không nạp lại mô hình.
+      OLLAMA_CONTEXT_LENGTH: "2048"
     volumes:
       - ai-models:/root/.ollama
     networks:
