@@ -161,7 +161,7 @@ wid=$(rpcj "$LT" ops_widgets '{}' | jget '",".join(sorted({w["module"] for w in 
 
 # 5f. Quản trị dữ liệu của báo cáo: mỗi báo cáo kèm mốc căn cứ (dòng sổ ghi nhận), phả hệ (số liệu lấy từ đâu) và kiểm
 #     tra chất lượng tự động; chuỗi băm của sổ và mốc ký số đạt.
-gov=$(rpcj "$QT" ops_summary '{"p_days":30}' | jget '"%s|%s|%s" % (d["governance"]["basis"]["ledger_seq"] is not None,
+gov=$(rpcj "$QT" ops_summary '{"p_days":30}' | jget '"%s|%s|%s" % ((d["governance"]["basis"]["ledger_seq"] is not None) == (d["governance"]["basis"]["entries"] > 0),
   d["governance"]["lineage"][0]["module"], "|".join(str({x["code"]: x["ok"] for x in d["governance"]["quality"]}.get(k))
   for k in ("ledger_chain", "ledger_signed", "timestamps")))')
 lgov=$(rpcj "$LT" ops_summary '{"p_days":30}' | jget '"%s|%s" % (sorted(x["code"] for x in d["governance"]["quality"]) ==
