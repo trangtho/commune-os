@@ -20,5 +20,4 @@ persistence_location /mosquitto/data/
 max_packet_size 8192
 max_queued_messages 10000
 EOF
-chown -R mosquitto:mosquitto /tmp/iot-config /mosquitto/data
 exec mosquitto -c /tmp/iot-config/mosquitto.conf

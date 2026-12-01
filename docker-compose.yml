@@ -793,7 +793,8 @@ services:
     profiles: [iot]
     image: eclipse-mosquitto:2.0.22
     restart: unless-stopped
-    user: '0:0'
+    # Chạy bằng người dùng mosquitto của ảnh (uid 1883), không cần root: cấu hình sinh vào /tmp.
+    user: '1883:1883'
     environment:
       IOT_TENANT: ${IOT_TENANT:-quan-ly-thiet-bi-thu}
       IOT_SIM_PASSWORD: ${IOT_SIM_PASSWORD:-}
