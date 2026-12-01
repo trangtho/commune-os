@@ -165,6 +165,24 @@ citizen-api-test: demo ## Kiểm thử API luồng chính của công dân trong
 backup: .env ## Sao lưu cơ sở dữ liệu và kho tệp vào backups/<ngày-giờ>/ (có mã băm SHA-256)
 	sh core/backup/backup.sh
 
+.PHONY: gitops-sync gitops-status gitops-install gitops-uninstall gitops-test
+gitops-sync: ## GitOps: đồng bộ máy chủ với Git ngay một lần (theo GITOPS_REF trong .env, mặc định tag phát hành mới nhất)
+	sh core/ops/gitops.sh
+
+gitops-status: ## GitOps: phiên bản đang chạy, kết quả lần đồng bộ cuối, nhật ký gần nhất
+	@cat .gitops/status 2>/dev/null || echo "Chưa đồng bộ lần nào (make gitops-sync)."
+	@tail -n 5 .gitops/sync.log 2>/dev/null || true
+	@systemctl list-timers communeos-gitops.timer --no-pager 2>/dev/null | head -2 || true
+
+gitops-install: ## GitOps: cài systemd timer tự đồng bộ 5 phút một lần (máy chủ Linux, cần sudo)
+	sh core/ops/gitops-install.sh install
+
+gitops-uninstall: ## GitOps: gỡ systemd timer
+	sh core/ops/gitops-install.sh uninstall
+
+gitops-test: ## Kiểm thử GitOps trên repo Git giả lập (không cần Docker)
+	sh core/tests/gitops.test.sh
+
 restore: .env ## Khôi phục từ bản sao lưu, GHI ĐÈ dữ liệu hiện tại: make restore BACKUP=backups/<ngày-giờ>
 	sh core/backup/restore.sh "$(BACKUP)"
 
