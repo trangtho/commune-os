@@ -120,7 +120,9 @@ make gitops-status     # phiên bản đang chạy, kết quả lần đồng b�
 make gitops-sync       # đồng bộ ngay
 ```
 
-Mỗi lần đồng bộ: tệp do Git quản lý bị sửa tay thì dừng, báo lệch (`drift`); có phiên bản mới thì `make backup`, chuyển
+Mỗi lần đồng bộ: tệp do Git quản lý bị sửa tay thì dừng, báo lệch (`drift`); đang đúng phiên bản thì tự phục hồi
+(`make heal`: dựng lại dịch vụ bị dừng hoặc mất, khởi động lại dịch vụ không đạt healthcheck); có phiên bản mới thì
+`make backup`, chuyển
 sang phiên bản đó, `make up`; `make up` lỗi thì tự quay về phiên bản trước và không thử lại bản lỗi đó (cho tới khi có
 phiên bản mới, hoặc xóa `.gitops/failed`). Trạng thái ở `.gitops/status`, nhật ký ở `.gitops/sync.log`. Quay về bản cũ
 có chủ đích: gắn tag mới trỏ vào commit cũ, hoặc revert trên Git. Gỡ: `make gitops-uninstall`.

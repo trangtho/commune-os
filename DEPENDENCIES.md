@@ -27,7 +27,7 @@ thuộc danh sách OSI (https://opensource.org/licenses).
 | SeaweedFS     | 4.53      | Apache-2.0         | Ảnh chính thức chrislusf/seaweedfs         | Kho đối tượng chuẩn S3 (giấy tờ hồ sơ)      |
 | Ollama        | 0.12.6    | MIT                | Ảnh chính thức `ollama/ollama`             | Chạy mô hình AI cục bộ (CPU hoặc GPU)       |
 | Tesseract OCR | 5.5.0     | Apache-2.0         | Gói Alpine 3.22 `tesseract-ocr`, `tesseract-ocr-data-vie`, `tesseract-ocr-data-eng` (dữ liệu Apache-2.0), cài khi dựng `core/ocr` trên `node:22-alpine3.22` | Nhận dạng chữ trên ảnh giấy tờ, chạy cục bộ |
-| ClamAV        | 1.5.2     | GPL-2.0-only       | Ảnh chính thức clamav/clamav (tùy chọn)    | Quét mã độc tệp tải lên, chạy dịch vụ riêng |
+| ClamAV        | 1.5.2     | GPL-2.0-only       | Ảnh chính thức `clamav/clamav-debian` (amd64, arm64) | Kiểm dịch mã độc tệp tải lên, chạy dịch vụ riêng |
 | Swagger UI    | 5.17.14   | Apache-2.0         | Ảnh chính thức `swaggerapi/swagger-ui`     | Trang tài liệu API của lõi (`/docs/`)       |
 | Caddy         | 2.10.2    | Apache-2.0         | Ảnh chính thức `caddy` (tùy chọn)          | Proxy HTTPS, tự cấp chứng chỉ (`COMPOSE_PROFILES=https`) |
 
@@ -89,15 +89,16 @@ có giấy phép mở (Apache-2.0, MIT).
 | Blackbox Exporter | 0.26.0 | Apache-2.0 | `prom/blackbox-exporter`, health probe |
 | PostgreSQL Exporter | 0.17.1 | Apache-2.0 | `prometheuscommunity/postgres-exporter`, pg_monitor |
 | Eclipse Mosquitto | 2.0.22 | EPL-2.0 OR EDL-1.0 | `eclipse-mosquitto`, MQTT broker |
-| Python | 3.12-slim | PSF-2.0 | `python`, worker/simulator |
+| Python | 3.12-slim | PSF-2.0 | `python`, worker/simulator, hồ dữ liệu `core/lake` |
 | paho-mqtt | 2.1.0 | EPL-2.0 OR EDL-1.0 | PyPI, MQTT |
 | psycopg (binary) | 3.2.9 | LGPL-3.0-only | PyPI, driver PostgreSQL |
 | boto3 | 1.39.3 | Apache-2.0 | PyPI, S3 |
 | pyarrow | 20.0.0 | Apache-2.0 | PyPI, Parquet |
-| duckdb | 1.3.2 | MIT | PyPI, truy vấn lịch sử |
+| duckdb | 1.3.2 | MIT | PyPI, ghi Parquet và truy vấn lịch sử (gói thiết bị, `core/lake`) |
 | prometheus-client | 0.22.1 | Apache-2.0 | PyPI, metrics worker |
 
-Các thư viện Python ghim chính xác trong `modules/quan-ly-thiet-bi/runtime/requirements.txt`.
+Các thư viện Python ghim chính xác trong `modules/quan-ly-thiet-bi/runtime/requirements.txt` và
+`core/lake/requirements.txt`.
 
 ## Tương thích giấy phép
 
@@ -106,7 +107,7 @@ tác phẩm phái sinh gộp với mã của dự án, nên không ảnh hưởn
 
 | Thành phần | Giấy phép | Cách dùng |
 | --- | --- | --- |
-| ClamAV | GPL-2.0-only | Tiến trình riêng trong container riêng (tùy chọn); dịch vụ tệp gửi dữ liệu qua giao thức mạng clamd |
+| ClamAV | GPL-2.0-only | Tiến trình riêng trong container riêng; dịch vụ tệp gửi dữ liệu qua giao thức mạng clamd |
 | Grafana OSS | AGPL-3.0-only | Tiến trình riêng trong container riêng (profile `monitoring`), không sửa mã; chỉ thêm tệp cấu hình, dashboard JSON của dự án |
 | Eclipse Mosquitto | EPL-2.0 hoặc EDL-1.0 | Tiến trình riêng trong container riêng (profile `iot`), giao tiếp qua MQTT |
 | paho-mqtt | EPL-2.0 hoặc EDL-1.0 | Thư viện Python không sửa đổi, dùng theo EDL-1.0 (BSD-3-Clause) |

@@ -95,11 +95,12 @@ gói: [docs/LOI_DUNG_CHUNG.md](docs/LOI_DUNG_CHUNG.md).
 | Dịch vụ compose | Thành phần | Vai trò |
 | --- | --- | --- |
 | `identity`, `identity-setup` | Keycloak | SSO, MFA (TOTP), tài khoản theo đơn vị và vai trò |
-| `gateway` | Apache APISIX | `/rest`, `/workflow`, `/files`, `/accounts`, `/ai` (kiểm JWT), `/public` (khách), `/docs` |
+| `gateway` | Apache APISIX | `/rest`, `/workflow`, `/files`, `/lake`, `/accounts`, `/ai` (kiểm JWT), `/public` (khách), `/docs` |
 | `db`, `rest` | PostgreSQL 17 + pgvector, PostgREST | Dữ liệu có cấu trúc, API tự sinh, RLS theo đơn vị |
 | `workflow-engine`, `orchestrator` | Flowable, Node.js | Quy trình BPMN, việc định kỳ cho mọi gói |
 | `storage`, `files` | SeaweedFS, Node.js | Kho S3 cho giấy tờ; kiểm tra định dạng, SHA-256 ([core/files](core/files/README.md)) |
-| `antivirus` (tùy chọn) | ClamAV | Quét mã độc tệp tải lên |
+| `antivirus` | ClamAV | Kiểm dịch mã độc mọi tệp tải lên trước khi lưu; không quét được thì từ chối |
+| `lake` | Python, DuckDB | Hồ dữ liệu: chép ngày đã khép sổ sang Parquet, phân tích lịch sử ([core/lake](core/lake/README.md)) |
 | `accounts` | Node.js | Quản lý tài khoản cán bộ qua Keycloak ([core/accounts](core/accounts/README.md)) |
 | `ai`, `ai-gateway`, `ai-models` | Ollama, Node.js | Tìm kiếm lai toàn văn + vector, chọn trích dẫn, lời giải thích cho tác tử ([core/ai](core/ai/README.md)) |
 | `ocr` | Tesseract | Nhận dạng chữ trên ảnh giấy tờ (tiếng Việt), chỉ trong mạng nội bộ |
@@ -136,10 +137,10 @@ AI chạy trong mạng Docker không có đường ra Internet; không gọi API
 
 | Nguyên lý | Cách làm |
 | --- | --- |
-| Phân tách theo vòng đời dữ liệu | Sự kiện thiết bị nóng trong PostgreSQL, quá hạn chuyển sang Parquet trên kho lạnh, truy vấn lịch sử bằng DuckDB |
+| Phân tách theo vòng đời dữ liệu | Giao dịch tác nghiệp chạy trên PostgreSQL; lõi tự chép dữ liệu của ngày đã khép sổ sang Parquet trong kho S3 (hồ dữ liệu, có SHA-256 và đối chiếu số dòng), phân tích lịch sử bằng DuckDB trên kho đó ([core/lake](core/lake/README.md)); gói khai báo tập dữ liệu riêng bằng mục `lake`. Gói thiết bị còn chuyển hẳn sự kiện cảm biến quá hạn khỏi PostgreSQL |
 | Hội tụ IT/OT | Cảm biến ảo → MQTT → bản sao số → bất thường mở quy trình BPMN cho cán bộ (`make iot-scenario`) |
-| Quản trị dữ liệu | Sổ ghi nhận hash-chain ghi nguồn gốc thay đổi, mốc ký số chống viết lại cả chuỗi; nhật ký truy cập dữ liệu cá nhân; thời hạn lưu trữ |
-| Zero-trust, GitOps | JWT tại cổng, RLS tại cơ sở dữ liệu, quét mã độc khi tải tệp; hạ tầng khai báo trong `docker-compose.yml`, CI kiểm tra mỗi pull request; máy chủ tự kéo phiên bản từ Git (tag phát hành), sao lưu trước khi cập nhật, tự quay về khi lỗi, báo khi bị sửa tay (`make gitops-install`, [core/ops](core/ops/README.md#tự-cập-nhật-theo-git-gitops)) |
+| Quản trị dữ liệu | Sổ ghi nhận hash-chain ghi nguồn gốc thay đổi, mốc ký số chống viết lại cả chuỗi; mỗi báo cáo tổng hợp kèm mốc căn cứ trên sổ, phả hệ số liệu (lấy từ đâu, lọc thế nào) và kiểm tra chất lượng tự động; nhật ký truy cập dữ liệu cá nhân; thời hạn lưu trữ |
+| Zero-trust, GitOps | JWT tại cổng, RLS tại cơ sở dữ liệu; mọi tệp vào hệ thống qua một cửa duy nhất của lõi, bị kiểm dịch mã độc (ClamAV, luôn bật, không quét được thì từ chối); hạ tầng khai báo trong `docker-compose.yml`, CI kiểm tra mỗi pull request; máy chủ tự kéo phiên bản từ Git (tag phát hành), sao lưu trước khi cập nhật, tự quay về khi lỗi, báo khi bị sửa tay, tự phục hồi dịch vụ dừng hoặc không đạt healthcheck mỗi 5 phút (`make gitops-install`, [core/ops](core/ops/README.md#tự-cập-nhật-theo-git-gitops)) |
 
 ## Hướng phát triển
 
@@ -161,11 +162,11 @@ Docker Engine và Docker Compose (hoặc Podman), GNU Make, Git. Máy x86-64 ho�
 | | Tối thiểu | Khuyến nghị |
 | --- | --- | --- |
 | CPU | 4 nhân (AI trả lời khoảng 5 giây) | 8 nhân (khoảng 3 giây) |
-| RAM | 8 GB | 16 GB (bật thêm giám sát, IT/OT, quét mã độc) |
+| RAM | 8 GB | 16 GB (bật thêm giám sát, IT/OT) |
 | Ổ đĩa trống | 25 GB | 40 GB |
 
-Đo khi chạy `make test`: các dịch vụ dùng khoảng 5,3 GB RAM (AI 3,2 GB, Keycloak 0,8 GB, Flowable 0,4 GB). Giám sát
-thêm 0,5 GB, ClamAV thêm 1–1,5 GB. Docker Desktop (Windows, macOS): cấp cho Docker ít nhất 8 GB bộ nhớ.
+Đo khi chạy `make test`: các dịch vụ dùng khoảng 6,3 GB RAM (AI 3,2 GB, ClamAV 1 GB, Keycloak 0,8 GB, Flowable
+0,4 GB). Giám sát thêm 0,5 GB. Docker Desktop (Windows, macOS): cấp cho Docker ít nhất 8 GB bộ nhớ.
 
 ### Cài đặt
 
@@ -233,8 +234,8 @@ Mọi cấu hình nằm trong `.env`, có chú thích từng biến trong [.env.
 | Mạng nội bộ, HTTPS (Caddy tự cấp chứng chỉ), reverse proxy khác | [core/ops](core/ops/README.md) |
 | Đổi bí mật, cập nhật phiên bản | [core/ops](core/ops/README.md#bí-mật-trong-env) |
 | Sao lưu, khôi phục | `make backup`, `make restore BACKUP=...` ([core/backup](core/backup/README.md)) |
+| Tự phục hồi dịch vụ | `make heal`: dựng lại dịch vụ bị dừng hoặc mất, khởi động lại dịch vụ không đạt healthcheck |
 | Tự cập nhật theo Git (GitOps) | `make gitops-install` trên máy chủ ([core/ops](core/ops/README.md#tự-cập-nhật-theo-git-gitops)) |
-| Quét mã độc | `docker compose --profile antivirus up -d antivirus`, đặt `CLAMAV_HOST=antivirus` |
 | Giám sát hệ thống | `make monitoring-up`: Prometheus, Grafana (http://localhost:3300), Alertmanager |
 | IT/OT mô phỏng | `make iot-up`: broker MQTT, worker, thiết bị ảo ([gói quản lý thiết bị](modules/quan-ly-thiet-bi/README.md)) |
 | Chọn gói nghiệp vụ | `COMMUNEOS_MODULES=xa,doanh-nghiep`; để rỗng thì chỉ chạy lõi |

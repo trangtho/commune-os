@@ -23,6 +23,27 @@ Mọi thay đổi đáng chú ý của dự án được ghi tại đây.
   `GITOPS_ENABLED=true` (máy phát triển không bị chuyển về tag). Kiểm thử `make gitops-test` trên repo Git giả lập, chạy
   trong CI.
 
+### Thêm (hồ dữ liệu của lõi, 2026-12-01)
+
+- Dịch vụ `lake` (`core/lake`, `core/db/init/17-ho-du-lieu.sql`): tự chép dữ liệu của ngày đã khép sổ sang Parquet
+  trong kho S3 của lõi (bucket `communeos-lake`), phân vùng theo đơn vị, tập dữ liệu, ngày; mỗi tệp có SHA-256, lõi
+  đối chiếu số dòng trước khi ghi nhận. Phân tích lịch sử qua `/lake` bằng DuckDB, theo quyền người gọi, kiểm lại
+  SHA-256 trước khi đọc. Lõi có sẵn tập sổ ghi nhận; gói khai báo tập riêng ở mục `lake` của `module.json` (gói xã:
+  các bước của hồ sơ). Trang Báo cáo của cán bộ có mục "Lịch sử dài hạn từ hồ dữ liệu"; trang Tình trạng của bảng
+  quản trị theo dõi dịch vụ. `make lake-export` chép ngay; kiểm thử trong `make test-platform`.
+
+### Thay đổi (kiểm dịch mã độc, tự phục hồi, quản trị dữ liệu báo cáo, 2026-12-01)
+
+- Kiểm dịch mã độc luôn bật: dịch vụ `antivirus` (ClamAV, ảnh `clamav/clamav-debian` chạy cả amd64 và arm64, có sẵn
+  cơ sở dữ liệu mẫu virus) không còn là tùy chọn; dịch vụ tệp chờ ClamAV sẵn sàng, không quét được thì từ chối, phát
+  hiện mã độc thì ghi nhật ký `malware_blocked`; `/files/health` báo trạng thái ClamAV. Kiểm thử tệp EICAR trong
+  `make test`.
+- Tự phục hồi: `make heal` dựng lại dịch vụ bị dừng hoặc mất, khởi động lại dịch vụ không đạt healthcheck; GitOps gọi
+  mỗi lần đồng bộ (5 phút).
+- Báo cáo tổng hợp (`api.ops_summary`) kèm khối `governance`: mốc căn cứ trên sổ ghi nhận (dòng, mã băm), phả hệ từng
+  nhóm số liệu và kiểm tra chất lượng tự động (chuỗi băm, mốc ký số, nguồn gốc đối tượng, thời điểm, độ mới); hiển thị ở
+  trang Báo cáo của cán bộ và trang tổng quan của bảng quản trị. Kiểm thử trong `make test-platform`.
+
 ### Thay đổi (giao diện gọn để trình diễn, bộ công cụ viết gói, 2026-12-01)
 
 - Trang chủ Kênh người dân chỉ giữ việc chính (tìm thủ tục, nộp, theo dõi hồ sơ): bỏ thẻ trợ lý AI trùng với thanh

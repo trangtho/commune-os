@@ -47,9 +47,10 @@ Lõi không biết gói nào tồn tại; mọi thứ riêng của gói nằm tr
 
 | Thành phần của lõi | Đọc mục | Gói xã khai báo |
 | --- | --- | --- |
-| `core/db/migrate.sh` | `db`, `knowledge`, `roles`, `publicRpc`, `workflows`, `stats`, `agents`, `catalogs`, `tenantKind`, `tenantKinds` | 44 tệp SQL; hàm khách gọi được (`procedure_catalog`...); 4 biểu đồ trên Trung tâm điều hành; 2 tác tử AI |
+| `core/db/migrate.sh` | `db`, `knowledge`, `roles`, `publicRpc`, `workflows`, `stats`, `agents`, `catalogs`, `lake`, `tenantKind`, `tenantKinds` | 45 tệp SQL; hàm khách gọi được (`procedure_catalog`...); 4 biểu đồ trên Trung tâm điều hành; 2 tác tử AI |
 | Dịch vụ điều phối | `workflows`, `jobs`, `agents` | Quy trình hồ sơ `/workflow/dossiers`; nhắc việc, rà soát lưu trữ; chạy tác tử định kỳ |
 | Dịch vụ tệp | `attachments`, `files` | Giấy tờ hồ sơ, giấy tờ cán bộ, giấy tờ trong mã chuyển hồ sơ |
+| Hồ dữ liệu (`core/lake`) | `lake` | Các bước của hồ sơ theo thủ tục, lĩnh vực (chép sang Parquet để phân tích lịch sử) |
 | Dịch vụ tài khoản | `registration` | Công dân tự đăng ký (client `citizen-app`, vai trò `citizen`) |
 | `identity-setup` (Keycloak) | `identity`, `roles` | Client, vai trò, thuộc tính của Kênh người dân |
 | `ai-gateway` | `knowledgeProvider`, `registration` | Tri thức thủ tục, câu hỏi thường gặp, hướng dẫn nghiệp vụ |
