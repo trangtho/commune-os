@@ -153,6 +153,11 @@ const {data:preflight,pending:checkingPreflight,refresh:refreshPreflight,error:p
   () => `/api/applications/${encodeURIComponent(draftId.value||'missing')}/preflight`,
   {key:`citizen-preflight:${initialDraftId||slug}`,immediate:false,watch:false}
 )
+// Đã xem phiên bản thủ tục mới: tải lại thủ tục và kết quả kiểm tra trước khi nộp.
+function reloadAfterReview() {
+  retryProcedure()
+  refreshPreflight()
+}
 
 
 if (existingDraft.value?.status === 'draft' && existingDraft.value.procedure_id === slug) {
@@ -299,7 +304,7 @@ async function submit() {
       </div>
     </section>
     <template v-else-if="procedure">
-      <DraftProcedureAlert v-if="draftId" :draft-id="draftId" @status="versionNeedsReview=$event" @reviewed="retryProcedure();refreshPreflight()"/>
+      <DraftProcedureAlert v-if="draftId" :draft-id="draftId" @status="versionNeedsReview=$event" @reviewed="reloadAfterReview"/>
       <div class="panel p-4">
         <div class="mb-3 flex flex-wrap items-center justify-between gap-3">
           <div>

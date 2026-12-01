@@ -15,6 +15,11 @@ const answers=reactive({purpose:'',audience:'',locality:'',situation:''})
 const stage=ref(0)
 const busy=ref(false)
 const message=ref('')
+// Quay lại câu hỏi trước, xóa thông báo cũ.
+function previousStage() {
+  stage.value--
+  message.value = ''
+}
 const result=ref<Result|null>(null)
 const current=computed(()=>questions[stage.value])
 function restart(){stage.value=0;result.value=null;message.value='';answers.purpose='';answers.audience='';answers.locality='';answers.situation=''}
@@ -53,7 +58,7 @@ async function next(){
     </fieldset>
     <p v-if="message" class="text-sm text-rose-700" role="alert">{{message}}</p>
     <div class="flex flex-wrap justify-between gap-2 border-t pt-4">
-     <button class="btn-outline" type="button" :disabled="stage===0" @click="stage--;message='' "><ArrowLeft :size="16"/>Quay lại</button>
+     <button class="btn-outline" type="button" :disabled="stage===0" @click="previousStage()"><ArrowLeft :size="16"/>Quay lại</button>
      <button class="btn-primary" type="button" :disabled="busy" @click="next">{{stage===questions.length-1?'Xem kết quả gợi ý':'Tiếp tục'}}<ArrowRight :size="16"/></button>
     </div>
    </template>

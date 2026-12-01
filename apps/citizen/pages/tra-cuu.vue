@@ -8,6 +8,11 @@ const input = ref(String(route.query.q || ''))
 const query = ref(String(route.query.q || ''))
 const status = ref('')
 const page = ref(1)
+// Chuyển trang kết quả (delta: -1 hoặc 1) rồi tải lại.
+function goPage(delta: number) {
+  page.value += delta
+  refresh()
+}
 const submitted = ref(Boolean(query.value))
 const params = computed(() => ({ paged: '1', q: query.value, status: status.value, page: String(page.value) }))
 const { data, pending, error, refresh } = await useFetch<{items:Application[];total:number;page:number;pageSize:number}>('/api/applications', {
@@ -39,7 +44,7 @@ watch(status, async() => { if (submitted.value) { page.value = 1; await refresh(
       <template v-else><p class="text-sm text-muted">Tìm thấy <strong>{{data?.total||0}}</strong> hồ sơ.</p>
         <p v-if="!data?.items?.length" class="panel p-5 text-center text-sm text-muted">Không tìm thấy hồ sơ phù hợp. Bạn có thể thử tên thủ tục hoặc mã hồ sơ khác.</p>
         <NuxtLink v-for="item in data?.items || []" :key="item.id" :to="`/ho-so/${item.id}`" class="panel flex flex-wrap items-center justify-between gap-3 p-4 hover:border-blue-300"><span class="min-w-0 break-words"><b class="block text-brand-700">{{item.id}}</b><small class="text-sm">{{item.procedure_title}} · Hạn {{date(item.due_at)}}</small></span><span class="flex items-center gap-2"><StatusPill :status="item.status"/><ArrowRight :size="16"/></span></NuxtLink>
-        <div v-if="(data?.total||0)>(data?.pageSize||10)" class="flex items-center justify-center gap-3"><button class="btn-outline" :disabled="page<=1" @click="page--;refresh()">Trang trước</button><span class="text-sm">Trang {{data?.page}}/{{Math.ceil((data?.total||0)/(data?.pageSize||10))}}</span><button class="btn-outline" :disabled="(data?.page||1)*(data?.pageSize||10)>=(data?.total||0)" @click="page++;refresh()">Trang sau</button></div>
+        <div v-if="(data?.total||0)>(data?.pageSize||10)" class="flex items-center justify-center gap-3"><button class="btn-outline" :disabled="page<=1" @click="goPage(-1)">Trang trước</button><span class="text-sm">Trang {{data?.page}}/{{Math.ceil((data?.total||0)/(data?.pageSize||10))}}</span><button class="btn-outline" :disabled="(data?.page||1)*(data?.pageSize||10)>=(data?.total||0)" @click="goPage(1)">Trang sau</button></div>
       </template>
     </section>
   </div>

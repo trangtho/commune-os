@@ -182,3 +182,10 @@ test('Core services, gateway and realm know nothing about the commune module', (
   // Đặc tả API của lõi không có đường dẫn riêng của gói (đặc tả của gói: modules/<gói>/api-docs.yaml).
   assert.doesNotMatch(read('core/api-docs/core-services.yaml'), /^  \/(workflow|files)\/(dossiers|documents|staff-documents|handoffs)|^  \/public\/rpc\/procedure/m)
 })
+
+test('Bản sao bộ so khớp mã nguồn trong các ứng dụng giống hệt core/tests/source-match.mjs', () => {
+  const source = readFileSync(resolve(root, 'core/tests/source-match.mjs'), 'utf8')
+  for (const app of ['citizen', 'commune']) {
+    assert.equal(readFileSync(resolve(root, `apps/${app}/tests/source-match.mjs`), 'utf8'), source, app)
+  }
+})

@@ -25,6 +25,11 @@ const tabs = computed(() => [
 
 const busy = ref('')
 const message = ref('')
+// Đổi thẻ, xóa thông báo của thẻ trước.
+function selectTab(id: typeof tab.value) {
+  tab.value = id
+  message.value = ''
+}
 const isError = ref(false)
 async function run(key: string, fn: () => Promise<unknown>, ok: string) {
   if (busy.value) return
@@ -109,7 +114,7 @@ function describe(r: StaffRequest) {
     <div v-if="error" class="panel p-5 text-rose-700">{{ readableError(error) }}</div>
     <template v-else-if="data">
       <nav class="flex flex-wrap gap-2" aria-label="Các mục hồ sơ cá nhân">
-        <button v-for="t in tabs" :key="t.id" type="button" :class="tab === t.id ? 'btn-primary' : 'btn-outline'" :aria-pressed="tab === t.id" @click="tab = t.id; message = ''">
+        <button v-for="t in tabs" :key="t.id" type="button" :class="tab === t.id ? 'btn-primary' : 'btn-outline'" :aria-pressed="tab === t.id" @click="selectTab(t.id)">
           <component :is="t.icon" :size="16" />{{ t.name }}
         </button>
       </nav>

@@ -56,6 +56,10 @@ const rejecting = ref<string | null>(null)
 const note = ref('')
 const message = ref('')
 
+function startReject(p: Proposal) {
+  rejecting.value = p.id
+  note.value = ''
+}
 const canDecide = (p: Proposal) => p.approver === 'staff' || isLeader.value
 
 async function decide(p: Proposal, approve: boolean) {
@@ -142,7 +146,7 @@ async function decide(p: Proposal, approve: boolean) {
             <button type="button" class="btn-primary !py-1.5" :disabled="busy === p.id" @click="decide(p, true)">
               <Check :size="15" />Duyệt
             </button>
-            <button v-if="rejecting !== p.id" type="button" class="btn-outline !py-1.5" :disabled="busy === p.id" @click="rejecting = p.id; note = ''">
+            <button v-if="rejecting !== p.id" type="button" class="btn-outline !py-1.5" :disabled="busy === p.id" @click="startReject(p)">
               <X :size="15" />Từ chối
             </button>
             <form v-else class="flex flex-1 flex-wrap gap-2" @submit.prevent="decide(p, false)">

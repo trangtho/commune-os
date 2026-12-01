@@ -8,6 +8,8 @@ type Warm={device_id:string;kind:string;bucket:string;samples:number;min_value:n
 type Job={id:string;state:string;attempts:number;rows:number;error_code:string|null}
 type Archive={id:string;row_count:number;archived_at:string;min_time:string;max_time:string;sha256:string;source_dataset:string;schema_version:number}
 const {data:auth}=useNuxtData<{role?:string}>('staff-auth')
+const connectionLabels:Record<string,string>={offline:'Mất kết nối',online:'Đang kết nối',disabled:'Đã tắt',waiting:'Chờ dữ liệu'}
+const incidentLabels:Record<string,string>={submitted:'Chờ tiếp nhận',acknowledged:'Chờ phân công',assigned:'Đang khắc phục',resolved:'Chờ xác minh',approved:'Đã hoàn tất',rejected:'Không xác nhận'}
 const {data,pending,error,refresh}=await useFetch<{devices:Device[];inventory:Device[];incidents:Incident[];hot_rows:number;archives:Archive[];config:Config[];warm:Warm[];jobs:Job[];hot_days:number|null}>('/api/iot',{key:'iot-snapshot'})
 const edit=ref({p_device:'',p_kind:'temperature',p_label:'',p_location:'',p_normal:27.5,p_threshold:35,p_manual:null as number|null,p_enabled:true,p_interval:5,p_cooldown:60})
 type HistoryGroup={kind:string;count:number;min:number;max:number;avg:number}
@@ -40,7 +42,7 @@ async function act(id:string,action:string,expectedStatus:string){
   <p v-if="error" role="alert" class="rounded-lg bg-red-50 p-3 text-red-700">Không tải được dữ liệu. Kiểm tra gói đã bật cho đơn vị và worker đã chạy.</p>
   <div v-else class="grid gap-3 sm:grid-cols-2 xl:grid-cols-4">
    <article v-for="d in data?.inventory||[]" :key="d.device_id" class="rounded-xl border bg-white p-4">
-    <p class="text-sm font-semibold">{{d.device_id}}</p><p class="text-2xl font-bold" :class="d.health_state==='warning'?'text-red-700':'text-brand-800'">{{d.value?.toLocaleString('vi-VN',{maximumFractionDigits:2})??'—'}} {{units[d.kind]}}</p><p class="text-xs text-slate-600">{{d.label}} · {{d.location||'—'}} · {{format(d.measured_at)}}</p><p class="text-xs" :class="d.connection_state==='offline'?'text-red-700':d.connection_state==='online'?'text-green-700':'text-slate-500'">{{({offline:'Mất kết nối',online:'Đang kết nối',disabled:'Đã tắt',waiting:'Chờ dữ liệu'} as Record<string,string>)[d.connection_state]??'Chưa rõ'}}</p>
+    <p class="text-sm font-semibold">{{d.device_id}}</p><p class="text-2xl font-bold" :class="d.health_state==='warning'?'text-red-700':'text-brand-800'">{{d.value?.toLocaleString('vi-VN',{maximumFractionDigits:2})??'—'}} {{units[d.kind]}}</p><p class="text-xs text-slate-600">{{d.label}} · {{d.location||'—'}} · {{format(d.measured_at)}}</p><p class="text-xs" :class="d.connection_state==='offline'?'text-red-700':d.connection_state==='online'?'text-green-700':'text-slate-500'">{{connectionLabels[d.connection_state]??'Chưa rõ'}}</p>
    </article>
   </div>
   <div v-if="!error && data && auth?.role==='admin'" class="rounded-xl border bg-white p-4 space-y-3">
@@ -67,7 +69,7 @@ async function act(id:string,action:string,expectedStatus:string){
    <label class="block text-sm">Ghi chú xử lý<textarea v-model="note" maxlength="500" class="field mt-1 w-full" rows="2"/></label>
    <p v-if="actionError" role="alert" class="text-red-700 text-sm">{{actionError}}</p>
    <p v-if="!data?.incidents?.length" class="text-sm text-slate-500">Chưa có sự cố.</p>
-   <article v-for="i in data?.incidents||[]" :key="i.id" class="rounded-lg border p-3"><div class="flex flex-wrap justify-between gap-2"><div><p class="font-semibold">{{i.title}} • {{i.id}}</p><p class="text-sm text-slate-600">{{i.detail}} — {{format(i.created_at)}}</p></div><span class="text-sm font-semibold" :class="i.status==='submitted'?'text-red-700':'text-slate-600'">{{({submitted:'Chờ tiếp nhận',acknowledged:'Chờ phân công',assigned:'Đang khắc phục',resolved:'Chờ xác minh',approved:'Đã hoàn tất',rejected:'Không xác nhận'} as Record<string,string>)[i.status]||i.status}}</span></div>
+   <article v-for="i in data?.incidents||[]" :key="i.id" class="rounded-lg border p-3"><div class="flex flex-wrap justify-between gap-2"><div><p class="font-semibold">{{i.title}} • {{i.id}}</p><p class="text-sm text-slate-600">{{i.detail}} — {{format(i.created_at)}}</p></div><span class="text-sm font-semibold" :class="i.status==='submitted'?'text-red-700':'text-slate-600'">{{incidentLabels[i.status]||i.status}}</span></div>
     <div class="mt-2 flex flex-wrap gap-2">
      <button v-if="i.status==='submitted' && auth?.role==='officer'" class="btn-primary" :disabled="saving" @click="act(i.id,'acknowledged',i.status)">Tiếp nhận</button>
      <button v-if="i.status==='acknowledged' && auth?.role==='admin'" class="btn-primary" :disabled="saving" @click="act(i.id,'assigned',i.status)">Phân công đội kỹ thuật</button>
