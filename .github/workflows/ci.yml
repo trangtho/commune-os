@@ -271,7 +271,7 @@ jobs:
 
       - name: Kiểm thử kiến trúc và phiên đăng nhập ba kênh
         run: |
-          node --experimental-strip-types --test core/tests/architecture.test.mjs
+          node --experimental-strip-types --import ./core/tests/source-match.mjs --test core/tests/architecture.test.mjs
           node --test core/tests/module-sdk.test.mjs
           node core/sdk/module-sdk.mjs validate
           node modules/xa/tests/portal-smoke.mjs
