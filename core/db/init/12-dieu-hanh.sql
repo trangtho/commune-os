@@ -101,7 +101,14 @@ $$;
 --        daily [{ day, new, finished, events }] (đủ mọi ngày, ngày không có gì là 0),
 --        resources [{ module, name, label, total, open, overdue, avg_hours, finished_in_period,
 --                     by_status [{ status, count, final }] }] (người của đơn vị; quản trị hệ thống: rỗng),
---        tenants [{ tenant_code, name, status, new, finished, events, last_at }] (chỉ quản trị hệ thống) }
+--        tenants [{ tenant_code, name, status, new, finished, events, last_at }] (chỉ quản trị hệ thống),
+--        governance { basis, lineage, quality } (quản trị dữ liệu, xem dưới) }
+-- Quản trị dữ liệu của báo cáo (nguyên lý Quản trị dữ liệu: phả hệ, nguồn gốc, chất lượng thông tin tổng hợp):
+--   basis   : báo cáo tính trên sổ ghi nhận tới dòng nào { ledger_seq, ledger_hash (đơn vị), entries } — chạy lại
+--             cùng mốc cho cùng kết quả; đối chiếu ledger_hash với mốc ký số để chứng minh số liệu không bị sửa;
+--   lineage : mỗi nhóm số liệu lấy từ đâu [{ metric, module, source, filter, rows }];
+--   quality : các phép kiểm tra tự động [{ code, title, ok, detail }]: chuỗi băm của sổ nguyên vẹn, mốc ký số khớp sổ,
+--             mọi đối tượng của gói có nguồn gốc trong sổ ghi nhận, không có thời điểm ở tương lai, độ mới dữ liệu.
 CREATE OR REPLACE FUNCTION api.ops_summary(p_days int DEFAULT 30) RETURNS json
 LANGUAGE plpgsql STABLE SET search_path = public AS $$
 DECLARE
@@ -119,6 +126,12 @@ DECLARE
   v_overdue_col boolean;
   w record;
   r json;
+  v_lineage   json[] := '{}';
+  v_quality   json[] := '{}';
+  v_chain     record;
+  v_sign      record;
+  v_basis     record;
+  v_future    bigint;
 BEGIN
   IF NOT v_admin THEN
     v_tenant := public.require_staff();
@@ -163,6 +176,7 @@ BEGIN
           'overdue', %s,
           'avg_hours', (SELECT round(avg(hours)::numeric, 1) FROM lt WHERE hours >= 0),
           'finished_in_period', (SELECT count(*) FROM lt),
+          'untraced', (SELECT count(*) FROM v WHERE NOT EXISTS (SELECT 1 FROM api.ledger l WHERE l.ref_id = v.id)),
           'by_status', coalesce((SELECT json_agg(json_build_object('status', status, 'count', n,
                                   'final', status = ANY ($1)) ORDER BY n DESC, status) FROM s), '[]'::json))
       $q$,
@@ -171,6 +185,10 @@ BEGIN
         CASE WHEN v_overdue_col THEN '(SELECT count(*) FROM v WHERE overdue)' ELSE 'NULL::bigint' END)
       INTO r USING w.final, v_start, w.module, w.name, w.label;
       v_resources := v_resources || r;
+      v_lineage := v_lineage || json_build_object(
+        'metric', 'Trạng thái, quá hạn, thời gian xử lý: ' || w.label, 'module', w.module,
+        'source', 'api.' || w.view_name || ' (bảng ảo của gói, lọc theo đơn vị bằng RLS) + sổ ghi nhận',
+        'filter', 'Trạng thái hiện tại; thời gian xử lý của đối tượng xong từ ' || to_char(v_from, 'DD/MM/YYYY'), 'rows', r -> 'total');
     EXCEPTION WHEN undefined_table OR undefined_column OR insufficient_privilege THEN
       NULL;   -- gói khai báo bảng ảo chưa có hoặc người gọi không được đọc: bỏ qua loại này
     END;
@@ -191,6 +209,63 @@ BEGIN
     ) x ON x.tenant_code = t.code;
   END IF;
 
+  -- ===== Quản trị dữ liệu: mốc căn cứ, phả hệ, chất lượng =====
+  SELECT max(l.seq) AS seq, count(*) AS n,
+         count(*) FILTER (WHERE l.created_at >= v_start) AS in_period,
+         max(l.created_at) AS last_at,
+         count(DISTINCT l.tenant_code) AS tenants
+  INTO v_basis FROM api.ledger l;
+  v_lineage := ARRAY[json_build_object(
+    'metric', 'Hồ sơ mới, đã xong, số sự kiện (tổng và theo ngày)', 'module', 'core',
+    'source', 'Sổ ghi nhận của lõi (api.ledger, chuỗi băm SHA-256)',
+    'filter', 'Từ ' || to_char(v_from, 'DD/MM/YYYY') || ' tới ' || to_char(v_today, 'DD/MM/YYYY') || ' (' || v_tz
+              || '); bước "submitted" là mới, bước trùng trạng thái kết thúc là xong',
+    'rows', v_basis.in_period)] || v_lineage;
+  IF v_admin THEN
+    v_lineage := v_lineage || json_build_object(
+      'metric', 'So sánh các đơn vị', 'module', 'core', 'source', 'api.tenants + sổ ghi nhận',
+      'filter', 'Từ ' || to_char(v_from, 'DD/MM/YYYY') || ' tới ' || to_char(v_today, 'DD/MM/YYYY'),
+      'rows', v_basis.tenants);
+  END IF;
+
+  SELECT bool_and(c.ok) AS ok, sum(c.entries) AS entries,
+         string_agg(c.tenant_code || ': ' || c.reason || ' (dòng ' || c.broken_seq || ')', '; ')
+           FILTER (WHERE NOT c.ok) AS broken
+  INTO v_chain FROM api.verify_ledger() c;
+  v_quality := v_quality || json_build_object('code', 'ledger_chain', 'title', 'Sổ ghi nhận nguyên vẹn (chuỗi băm)',
+    'ok', coalesce(v_chain.ok, true),
+    'detail', coalesce(v_chain.broken, 'Tính lại ' || coalesce(v_chain.entries, 0) || ' dòng, mọi mã băm khớp'));
+
+  SELECT count(*) AS n, count(*) FILTER (WHERE c.current_hash IS DISTINCT FROM c.hash) AS bad,
+         max(c.signed_at) AS last_at
+  INTO v_sign FROM api.ledger_checkpoints c;
+  v_quality := v_quality || json_build_object('code', 'ledger_signed', 'title', 'Mốc ký số Ed25519 khớp sổ ghi nhận',
+    'ok', v_sign.bad = 0,
+    'detail', CASE WHEN v_sign.n = 0 THEN 'Chưa có mốc ký số (dịch vụ điều phối ký định kỳ)'
+                   WHEN v_sign.bad > 0 THEN v_sign.bad || '/' || v_sign.n || ' mốc không còn khớp sổ'
+                   ELSE v_sign.n || ' mốc khớp sổ, mốc mới nhất lúc '
+                        || to_char(v_sign.last_at AT TIME ZONE v_tz, 'HH24:MI DD/MM/YYYY') END);
+
+  IF NOT v_admin THEN
+    v_quality := v_quality || json_build_object('code', 'traceable',
+      'title', 'Mọi đối tượng của gói có nguồn gốc trong sổ ghi nhận',
+      'ok', (SELECT coalesce(sum((x ->> 'untraced')::int), 0) = 0 FROM unnest(v_resources) x),
+      'detail', (SELECT CASE WHEN coalesce(sum((x ->> 'untraced')::int), 0) = 0
+                             THEN 'Cả ' || coalesce(sum((x ->> 'total')::int), 0) || ' đối tượng đều có dòng trong sổ'
+                             ELSE sum((x ->> 'untraced')::int) || '/' || sum((x ->> 'total')::int)
+                                  || ' đối tượng chưa có dòng nào trong sổ (nạp ngoài quy trình)' END
+                 FROM unnest(v_resources) x));
+  END IF;
+
+  SELECT count(*) INTO v_future FROM api.ledger l WHERE l.created_at > now() + interval '5 minutes';
+  v_quality := v_quality || json_build_object('code', 'timestamps', 'title', 'Không có thời điểm ở tương lai',
+    'ok', v_future = 0, 'detail', v_future || ' dòng sổ có thời điểm sau hiện tại');
+
+  v_quality := v_quality || json_build_object('code', 'freshness', 'title', 'Độ mới dữ liệu',
+    'ok', v_basis.last_at IS NOT NULL,
+    'detail', coalesce('Sự kiện gần nhất lúc ' || to_char(v_basis.last_at AT TIME ZONE v_tz, 'HH24:MI DD/MM/YYYY'),
+                       'Chưa có sự kiện nào'));
+
   RETURN json_build_object(
     'generated_at', now(), 'days', v_days, 'from', v_from, 'to', v_today, 'timezone', v_tz,
     'scope', CASE WHEN v_admin THEN 'system' ELSE 'tenant' END, 'tenant_code', v_tenant,
@@ -202,7 +277,13 @@ BEGIN
       'overdue', (SELECT coalesce(sum((x ->> 'overdue')::int), 0) FROM unnest(v_resources) x)),
     'daily', coalesce(v_daily, '[]'::json),
     'resources', array_to_json(v_resources),
-    'tenants', v_tenants);
+    'tenants', v_tenants,
+    'governance', json_build_object(
+      'basis', json_build_object(
+        'ledger_seq', v_basis.seq, 'entries', v_basis.n,
+        'ledger_hash', CASE WHEN v_admin THEN NULL ELSE (SELECT l.hash FROM api.ledger l WHERE l.seq = v_basis.seq) END),
+      'lineage', array_to_json(v_lineage),
+      'quality', array_to_json(v_quality)));
 END $$;
 
 REVOKE ALL ON FUNCTION api.ops_summary(int), api.ops_widgets() FROM PUBLIC;

@@ -10,6 +10,7 @@ SPDX-License-Identifier: Apache-2.0
 import { Activity, ArrowRight, Building2, Package, ShieldAlert, ShieldCheck } from 'lucide-vue-next'
 import type { Tenant } from '~/types'
 import type { DailyPoint } from '~/utils/ops-chart'
+import type { Governance } from '~/components/DataGovernance.vue'
 
 interface VerifyRow {
   tenant_code: string
@@ -31,6 +32,7 @@ interface OpsSummary {
   totals: { new: number; finished: number; events: number }
   daily: DailyPoint[]
   tenants: OpsTenant[] | null
+  governance?: Governance
 }
 
 const { api } = useApi()
@@ -175,6 +177,8 @@ onMounted(async () => {
       </div>
       <p v-else class="text-sm text-slate-500">Đang tải…</p>
     </section>
+
+    <DataGovernance :governance="ops?.governance" />
 
     <div class="overflow-hidden rounded-xl border border-slate-200 bg-white">
       <div class="flex items-center justify-between border-b border-slate-100 px-4 py-3">

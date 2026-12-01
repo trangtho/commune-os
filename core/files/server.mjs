@@ -36,7 +36,8 @@ const S3_SECRET_KEY = env('S3_SECRET_KEY')
 const REST_URL = env('REST_URL', 'http://rest:3000').replace(/\/$/, '')
 const WORKFLOW_TOKEN = env('WORKFLOW_TOKEN')
 const FILES_SERVICE_TOKEN = env('FILES_SERVICE_TOKEN')
-const CLAMAV_HOST = process.env.CLAMAV_HOST || '' // để trống = không quét mã độc
+// docker-compose.yml luôn đặt CLAMAV_HOST=antivirus; chỉ khi chạy dịch vụ ngoài Docker (phát triển) mới để trống.
+const CLAMAV_HOST = process.env.CLAMAV_HOST || ''
 const CLAMAV_PORT = Number(process.env.CLAMAV_PORT || 3310)
 const PORT = Number(process.env.PORT || 3000)
 const MAX_BYTES = 5 * 1024 * 1024
@@ -174,7 +175,9 @@ function checkContent(type, data) {
   return ext
 }
 
-// Quét mã độc bằng clamd (giao thức INSTREAM). Chỉ chạy khi có CLAMAV_HOST; lỗi kết nối = từ chối.
+// Kiểm dịch mã độc bằng clamd (giao thức INSTREAM). Mọi đường tải tệp đều qua storeObject nên không có lối vòng.
+// Đóng khi lỗi: ClamAV chưa sẵn sàng, quá thời gian hoặc trả lời lạ thì từ chối tệp (503), không cho qua.
+// Phát hiện mã độc: từ chối (422), tệp không được ghi vào kho; ghi nhật ký kiểm dịch (tên mẫu, SHA-256, mã truy vết).
 function scanVirus(data) {
   if (!CLAMAV_HOST) return Promise.resolve()
   return new Promise((resolve, reject) => {
@@ -197,10 +200,30 @@ function scanVirus(data) {
     })
     socket.on('end', () => {
       if (/:\s*OK\0?$/.test(reply.trim())) resolve()
-      else if (/FOUND/.test(reply)) reject(new HttpError(422, 'Tệp có dấu hiệu mã độc nên bị từ chối'))
-      else reject(new HttpError(503, 'Không quét được mã độc, vui lòng thử lại'))
+      else if (/FOUND/.test(reply)) {
+        const error = new HttpError(422, 'Tệp có dấu hiệu mã độc nên bị từ chối')
+        error.quarantine = {
+          signature: (reply.match(/:\s*(.+?)\s+FOUND/) || [])[1] || 'không rõ',
+          sha256: sha256hex(data),
+        }
+        reject(error)
+      } else reject(new HttpError(503, 'Không quét được mã độc, vui lòng thử lại'))
     })
     socket.on('error', () => reject(new HttpError(503, 'Dịch vụ quét mã độc chưa sẵn sàng')))
+  })
+}
+
+// Trạng thái ClamAV cho /health (PING → PONG, tối đa 2 giây).
+function pingClamd() {
+  if (!CLAMAV_HOST) return Promise.resolve(false)
+  return new Promise((resolve) => {
+    const socket = connect(CLAMAV_PORT, CLAMAV_HOST)
+    let reply = ''
+    socket.setTimeout(2000, () => socket.destroy())
+    socket.on('connect', () => socket.write('zPING\0'))
+    socket.on('data', (d) => (reply += d.toString()))
+    socket.on('close', () => resolve(reply.includes('PONG')))
+    socket.on('error', () => resolve(false))
   })
 }
 
@@ -381,10 +404,11 @@ async function handle(req, res) {
     } catch {
       storage = false
     }
+    const antivirus = await pingClamd()
     return json(res, storage ? 200 : 503, {
       ok: storage,
       storage: { ok: storage, ms: Date.now() - t },
-      antivirus: { configured: Boolean(CLAMAV_HOST) },
+      antivirus: { configured: Boolean(CLAMAV_HOST), ok: antivirus },
     })
   }
 
@@ -494,6 +518,15 @@ createServer((req, res) => {
   handle(req, res).catch((e) => {
     const status = e instanceof HttpError ? e.status : 500
     if (status === 500) console.error(`[${requestId(req)}]`, e)
+    if (e.quarantine)
+      console.warn(
+        JSON.stringify({
+          event: 'malware_blocked',
+          requestId: requestId(req),
+          ...e.quarantine,
+          at: new Date().toISOString(),
+        }),
+      )
     if (!res.headersSent)
       json(
         res,

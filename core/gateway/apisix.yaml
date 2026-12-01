@@ -74,6 +74,20 @@ routes:
       type: roundrobin
       nodes:
         "files:3000": 1
+  # Hồ dữ liệu: cổng kiểm tra token; dịch vụ đọc danh mục phân vùng bằng chính token người gọi (lõi lọc theo đơn vị).
+  - id: lake
+    uri: /lake/*
+    plugins:
+      openid-connect:
+        client_id: commune-app
+        client_secret: khong-dung
+        discovery: http://identity:8080/realms/communeos/.well-known/openid-configuration
+        bearer_only: true
+        use_jwks: true
+    upstream:
+      type: roundrobin
+      nodes:
+        "lake:3000": 1
   # Dịch vụ tài khoản cán bộ: cổng kiểm tra token, dịch vụ kiểm tra vai trò và xã.
   - id: accounts
     uri: /accounts/*

@@ -16,7 +16,8 @@ Dịch vụ không giao diện của lõi, lưu tệp cho mọi gói nghiệp v�
   hồ sơ (`application_documents`, gắn loại giấy tờ của thủ tục, mỗi giấy tờ mới sinh một sự kiện hồ sơ có ghi mã băm),
   giấy tờ cá nhân của cán bộ, giấy tờ trong mã chuyển hồ sơ tại quầy.
 - Khi tải về, dịch vụ tính lại mã băm. Tệp bị sửa trong kho sẽ bị từ chối (409).
-- Có quét mã độc bằng ClamAV nếu đặt `CLAMAV_HOST`. Khi đã bật mà ClamAV không chạy thì từ chối tải lên.
+- Kiểm dịch mã độc bằng ClamAV (dịch vụ `antivirus`, luôn bật) trước khi lưu. Có mã độc: từ chối (422), không ghi
+  vào kho, ghi nhật ký `malware_blocked` (tên mẫu, SHA-256, mã truy vết). ClamAV chưa sẵn sàng: từ chối (503).
 
 ## API
 
@@ -66,5 +67,5 @@ Nội bộ, chỉ trong mạng docker (cổng không chuyển tới), cần đ�
 
 `S3_ENDPOINT`, `S3_BUCKET`, `S3_ACCESS_KEY`, `S3_SECRET_KEY`, `REST_URL`,
 `WORKFLOW_TOKEN` (khóa nội bộ của lõi, dùng chung với dịch vụ điều phối),
-`FILES_SERVICE_TOKEN`, `CLAMAV_HOST` (tùy chọn), `PORT` (mặc định 3000),
+`FILES_SERVICE_TOKEN`, `CLAMAV_HOST` (docker-compose.yml đặt `antivirus`), `PORT` (mặc định 3000),
 `COMMUNEOS_MODULES`, `MODULES_DIR` (gói đang bật và thư mục gói, để đọc mục `attachments`, `files`).

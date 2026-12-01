@@ -162,6 +162,9 @@ intelligent-services-test: demo ## Kiểm tra bảo vệ dữ liệu, mã kết 
 citizen-api-test: demo ## Kiểm thử API luồng chính của công dân trong lõi: nộp hồ sơ, Poka-yoke, RLS (ROLLBACK)
 	$(COMPOSE) exec -T db sh -c 'psql -v ON_ERROR_STOP=1 -U "$$POSTGRES_USER" -d "$$POSTGRES_DB"' < modules/xa/db/tests/citizen-core-api.sql
 
+lake-export: ## Hồ dữ liệu: chép ngay các ngày đã khép sổ sang Parquet (dịch vụ lake cũng tự chạy 10 phút một lần)
+	$(COMPOSE) exec -T lake python service.py --once
+
 backup: .env ## Sao lưu cơ sở dữ liệu và kho tệp vào backups/<ngày-giờ>/ (có mã băm SHA-256)
 	sh core/backup/backup.sh
 
@@ -182,6 +185,9 @@ gitops-uninstall: ## GitOps: gỡ systemd timer
 
 gitops-test: ## Kiểm thử GitOps trên repo Git giả lập (không cần Docker)
 	sh core/tests/gitops.test.sh
+
+heal: check-env ## Tự phục hồi: dựng lại dịch vụ bị dừng hoặc mất, khởi động lại dịch vụ không đạt healthcheck (GitOps tự gọi)
+	@COMPOSE="$(COMPOSE)" sh core/ops/heal.sh
 
 restore: .env ## Khôi phục từ bản sao lưu, GHI ĐÈ dữ liệu hiện tại: make restore BACKUP=backups/<ngày-giờ>
 	sh core/backup/restore.sh "$(BACKUP)"
@@ -265,7 +271,7 @@ iot-backup: .env ## Sao lưu nhất quán catalog + cold storage + hàng đợi 
 iot-restore: .env ## GHI ĐÈ toàn bộ dữ liệu; chỉ trên bản cài cùng cấu hình, cần xác nhận
 	COMPOSE="$(IOT)" EXTRA_BACKUP_VOLUMES="iot-cold-storage:/data:iot-cold-data.tgz mqtt:/mosquitto/data:iot-mqtt-data.tgz" sh core/backup/restore.sh "$(BACKUP)"
 
-.PHONY: iot-scenario iot-stress
+.PHONY: iot-scenario iot-stress heal lake-export
 iot-scenario: ## Kịch bản có seed: bình thường, bất thường, phục hồi; chạy trên tenant demo
 	$(IOT) run --rm --no-deps iot-simulator python simulator.py scenario --count $(or $(COUNT),36) --seed $(or $(SEED),42) --interval $(or $(INTERVAL),0.2)
 iot-stress: ## Phát sự kiện có giới hạn, xuất số sự kiện broker ACK; không phải benchmark ingestion

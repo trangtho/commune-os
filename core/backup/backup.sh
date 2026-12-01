@@ -4,7 +4,7 @@
 #
 # Sao lưu CommuneOS vào backups/<ngày-giờ>/ (gọi bằng: make backup).
 #   communeos.dump, keycloak.dump, flowable.dump  pg_dump dạng custom, nhất quán khi hệ thống đang chạy
-#   storage-data.tgz                               kho đối tượng SeaweedFS (giấy tờ hồ sơ)
+#   storage-data.tgz                               kho đối tượng SeaweedFS (giấy tờ hồ sơ, hồ dữ liệu Parquet)
 #   <dịch vụ>-app-storage.tgz                      thư mục tệp riêng của ứng dụng (volume gắn vào /app/storage, nếu có)
 #   MANIFEST.txt, SHA256SUMS                       thông tin bản sao lưu và mã băm để kiểm tra khi khôi phục
 # Không sao lưu mô hình AI (tải lại được) và tệp .env (giữ riêng, chứa mật khẩu).

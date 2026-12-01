@@ -4,6 +4,7 @@ SPDX-License-Identifier: Apache-2.0
 -->
 <script setup lang="ts">
 import {
+  Archive,
   CircleCheck,
   CircleX,
   Cpu,
@@ -53,6 +54,7 @@ const checks = ref<Check[]>(
     { key: 'data', name: 'Cổng API và dữ liệu', parts: 'APISIX, PostgREST, PostgreSQL', icon: Database },
     { key: 'workflow', name: 'Quy trình', parts: 'Dịch vụ điều phối, Flowable', icon: Workflow },
     { key: 'files', name: 'Lưu trữ tệp', parts: 'Dịch vụ tệp, SeaweedFS, ClamAV', icon: HardDrive },
+    { key: 'lake', name: 'Hồ dữ liệu', parts: 'Parquet, DuckDB, SeaweedFS', icon: Archive },
     { key: 'accounts', name: 'Tài khoản cán bộ', parts: 'Dịch vụ tài khoản, Keycloak Admin API', icon: Users },
     { key: 'ai', name: 'Trí tuệ nhân tạo', parts: 'Cổng AI, Ollama, pgvector', icon: Cpu },
     { key: 'ledger', name: 'Sổ ghi nhận', parts: 'Chuỗi băm SHA-256 theo xã', icon: ShieldCheck },
@@ -149,13 +151,16 @@ async function checkWorkflow() {
 }
 
 async function checkFiles() {
-  const r = await probe<{ storage?: { ok: boolean; ms: number }; antivirus?: { configured: boolean } }>('/files/health')
-  const av = r.data?.antivirus?.configured ? 'Quét mã độc: đang bật' : 'Quét mã độc: chưa bật (tùy chọn)'
+  const r = await probe<{ storage?: { ok: boolean; ms: number }; antivirus?: { configured: boolean; ok?: boolean } }>(
+    '/files/health',
+  )
+  const avOk = Boolean(r.data?.antivirus?.ok)
+  const av = avOk ? 'Kiểm dịch mã độc (ClamAV): sẵn sàng' : 'ClamAV không trả lời: tệp tải lên đang bị từ chối'
   set(
     'files',
     r.ok
       ? {
-          state: 'ok',
+          state: avOk ? 'ok' : 'warn',
           ms: r.ms,
           detail: 'Kho đối tượng sẵn sàng',
           facts: [`SeaweedFS trả lời sau ${r.data?.storage?.ms ?? '?'} ms`, av],
@@ -166,6 +171,26 @@ async function checkFiles() {
           detail: r.status === 503 ? 'Kho đối tượng không trả lời' : failure(r.status),
           facts: [],
         },
+  )
+}
+
+async function checkLake() {
+  const r = await probe<{ ok: boolean; last_run: number | null; last_error: string | null; exported: number }>(
+    '/lake/health',
+  )
+  const last = r.data?.last_run ? new Date(r.data.last_run * 1000).toLocaleTimeString('vi-VN') : 'chưa chạy'
+  set(
+    'lake',
+    r.ok
+      ? {
+          state: r.data?.last_error ? 'warn' : 'ok',
+          ms: r.ms,
+          detail: r.data?.last_error
+            ? `Lần chuyển gần nhất lỗi: ${r.data.last_error}`
+            : 'Tự chuyển ngày đã khép sổ sang Parquet',
+          facts: [`Lần chuyển gần nhất: ${last}`, `Đã chuyển từ khi khởi động: ${r.data?.exported ?? 0} phân vùng`],
+        }
+      : { state: 'error', ms: r.ms, detail: failure(r.status), facts: [] },
   )
 }
 
@@ -257,6 +282,7 @@ async function checkAll() {
     checkData(),
     checkWorkflow(),
     checkFiles(),
+    checkLake(),
     checkAccounts(),
     checkAi(),
     checkLedger(),

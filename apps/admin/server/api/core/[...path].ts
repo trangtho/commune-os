@@ -7,7 +7,7 @@ export default defineEventHandler(async (event) => {
   const path = getRouterParam(event, 'path') || ''
   const parts = path.split('/')
   if (
-    !['rest', 'accounts', 'workflow', 'files', 'ai'].includes(parts[0]) ||
+    !['rest', 'accounts', 'workflow', 'files', 'lake', 'ai'].includes(parts[0]) ||
     parts.length < 2 ||
     parts.some((p) => !/^[a-zA-Z0-9_.-]+$/.test(p) || p === '.' || p === '..')
   ) {

@@ -2,7 +2,7 @@
 # SPDX-License-Identifier: Apache-2.0
 #
 # Toàn bộ CommuneOS: các dịch vụ lõi (db, db-setup, identity, identity-setup, gateway, rest,
-# workflow-engine, orchestrator, accounts, storage, files, antivirus tùy chọn, ai-models, ai, ai-gateway,
+# workflow-engine, orchestrator, accounts, storage, files, antivirus, lake, ai-models, ai, ai-gateway,
 # api-docs), ba ứng dụng Tầng 2 (citizen, commune, admin) và proxy HTTPS tùy chọn (https).
 # Cổng ứng dụng, cổng API, Keycloak mở trên PORTAL_BIND_ADDRESS (mặc định 127.0.0.1: chỉ máy này); PostgreSQL luôn
 # chỉ mở trên 127.0.0.1. Bật HTTPS cho máy chủ: COMPOSE_PROFILES=https trong .env (xem core/ops/README.md).
@@ -325,7 +325,7 @@ services:
       retries: 30
       start_period: 20s
 
-  # Dịch vụ tệp của lõi: kiểm tra, quét mã độc (tùy chọn), lưu vào kho, ghi mã băm.
+  # Dịch vụ tệp của lõi: kiểm tra định dạng, kiểm dịch mã độc, lưu vào kho, ghi mã băm.
   files:
     image: node:22-alpine
     restart: unless-stopped
@@ -339,7 +339,7 @@ services:
       REST_URL: http://rest:3000
       WORKFLOW_TOKEN: ${WORKFLOW_TOKEN}
       FILES_SERVICE_TOKEN: ${FILES_SERVICE_TOKEN}
-      CLAMAV_HOST: ${CLAMAV_HOST:-}
+      CLAMAV_HOST: antivirus
       # Loại đối tượng được đính kèm tệp: mục "attachments" trong modules/<gói>/module.json của các gói đang bật.
       COMMUNEOS_MODULES: ${COMMUNEOS_MODULES-xa,doanh-nghiep}
       MODULES_DIR: /modules
@@ -348,6 +348,8 @@ services:
       - ./modules:/modules:ro
     depends_on:
       storage:
+        condition: service_healthy
+      antivirus:
         condition: service_healthy
       rest:
         condition: service_started
@@ -358,12 +360,46 @@ services:
       retries: 30
       start_period: 30s
 
-  # Quét mã độc (tùy chọn, cần khoảng 1,5 GB RAM):
-  #   docker compose --profile antivirus up -d antivirus   rồi đặt CLAMAV_HOST=antivirus
+  # Kiểm dịch mã độc (ClamAV, khoảng 1 GB RAM): mọi tệp vào hệ thống (người dân, cán bộ, mọi gói) đi qua dịch vụ
+  # files, bị quét trước khi lưu; ClamAV chưa sẵn sàng hoặc không quét được thì từ chối (không cho qua). Ảnh có sẵn
+  # cơ sở dữ liệu mẫu virus (khởi động không cần Internet), freshclam tự cập nhật vào volume antivirus-db.
   antivirus:
-    image: clamav/clamav:1.5.2
-    profiles: ["antivirus"]
+    image: clamav/clamav-debian:1.5.2
     restart: unless-stopped
+    volumes:
+      - antivirus-db:/var/lib/clamav
+    healthcheck:
+      test: ["CMD", "clamdcheck.sh"]
+      interval: 15s
+      timeout: 10s
+      retries: 20
+      start_period: 120s
+
+  # Hồ dữ liệu (core/lake): tự chuyển dữ liệu của ngày đã khép sổ sang Parquet trong kho S3 của lõi (bucket
+  # communeos-lake), phân tích lịch sử bằng DuckDB qua /lake (cổng kiểm JWT). Gọi lõi qua PostgREST bằng khóa nội bộ.
+  lake:
+    build: ./core/lake
+    restart: unless-stopped
+    environment:
+      REST_URL: http://rest:3000
+      WORKFLOW_TOKEN: ${WORKFLOW_TOKEN}
+      S3_ENDPOINT: http://storage:8333
+      S3_ACCESS_KEY: ${S3_ACCESS_KEY}
+      S3_SECRET_KEY: ${S3_SECRET_KEY}
+      LAKE_INTERVAL: ${LAKE_INTERVAL:-600}
+    depends_on:
+      storage:
+        condition: service_healthy
+      db-setup:
+        condition: service_completed_successfully
+      rest:
+        condition: service_started
+    healthcheck:
+      test: ["CMD", "python", "-c", "import urllib.request; urllib.request.urlopen('http://127.0.0.1:3000/health', timeout=3)"]
+      interval: 15s
+      timeout: 5s
+      retries: 10
+      start_period: 20s
 
   # ===== Trí tuệ nhân tạo chạy cục bộ (core/ai) =====
   # Tải mô hình một lần vào volume ai-models; đã có thì bỏ qua. Dịch vụ duy nhất của AI cần Internet.
@@ -876,6 +912,7 @@ networks:
 
 volumes:
   ai-models:
+  antivirus-db:
   signing-keys:
   db-data:
   rest-keys:
