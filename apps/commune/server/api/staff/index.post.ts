@@ -9,6 +9,11 @@ export default defineEventHandler(async (event) => {
   const body = validate(staffSchema, await readBody(event))
   return coreAccounts(event, '/staff', {
     method: 'POST',
-    body: { username: body.username, firstName: body.firstName, lastName: body.lastName, email: body.email || undefined },
+    body: {
+      username: body.username,
+      firstName: body.firstName,
+      lastName: body.lastName,
+      email: body.email || undefined,
+    },
   })
 })

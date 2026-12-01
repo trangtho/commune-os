@@ -6,5 +6,8 @@
 import { coreGet } from '../../utils/core-api'
 
 export default defineEventHandler(async (event) => {
-  return await coreGet(event, '/procedures?select=id,title,category,summary,icon,sla_days,fee_note,instructions,published,version')
+  return await coreGet(
+    event,
+    '/procedures?select=id,title,category,summary,icon,sla_days,fee_note,instructions,published,version',
+  )
 })

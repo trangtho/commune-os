@@ -36,7 +36,7 @@ const S3_SECRET_KEY = env('S3_SECRET_KEY')
 const REST_URL = env('REST_URL', 'http://rest:3000').replace(/\/$/, '')
 const WORKFLOW_TOKEN = env('WORKFLOW_TOKEN')
 const FILES_SERVICE_TOKEN = env('FILES_SERVICE_TOKEN')
-const CLAMAV_HOST = process.env.CLAMAV_HOST || ''          // để trống = không quét mã độc
+const CLAMAV_HOST = process.env.CLAMAV_HOST || '' // để trống = không quét mã độc
 const CLAMAV_PORT = Number(process.env.CLAMAV_PORT || 3310)
 const PORT = Number(process.env.PORT || 3000)
 const MAX_BYTES = 5 * 1024 * 1024
@@ -46,7 +46,10 @@ const KEY_RE = /^[0-9a-f-]{36}\.(pdf|png|jpg)$/
 const UUID_RE = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i
 
 class HttpError extends Error {
-  constructor(status, message) { super(message); this.status = status }
+  constructor(status, message) {
+    super(message)
+    this.status = status
+  }
 }
 
 // ---------- Loại đối tượng được đính kèm tệp, do các gói đang bật khai báo ----------
@@ -58,11 +61,20 @@ const ATTACHABLE = new Map()
 const MODULES_DIR = process.env.MODULES_DIR || '/modules'
 for (const m of (process.env.COMMUNEOS_MODULES || '').split(/[\s,]+/).filter(Boolean)) {
   const file = join(MODULES_DIR, m, 'module.json')
-  if (!existsSync(file)) { console.log(`Không đọc được ${file}; bỏ qua tệp đính kèm của gói ${m}`); continue }
+  if (!existsSync(file)) {
+    console.log(`Không đọc được ${file}; bỏ qua tệp đính kèm của gói ${m}`)
+    continue
+  }
   for (const a of JSON.parse(readFileSync(file, 'utf8')).attachments || []) {
-    if (!NAME_RE.test(a.resource || '') || !NAME_RE.test(a.view || '')) throw new Error(`${m}/module.json: "attachments" khai báo sai`)
+    if (!NAME_RE.test(a.resource || '') || !NAME_RE.test(a.view || ''))
+      throw new Error(`${m}/module.json: "attachments" khai báo sai`)
     if (ATTACHABLE.has(a.resource)) throw new Error(`${m}/module.json: loại "${a.resource}" đã được khai báo`)
-    ATTACHABLE.set(a.resource, { module: m, label: a.label || 'Đối tượng', view: a.view, uploadStatuses: a.uploadStatuses || null })
+    ATTACHABLE.set(a.resource, {
+      module: m,
+      label: a.label || 'Đối tượng',
+      view: a.view,
+      uploadStatuses: a.uploadStatuses || null,
+    })
   }
 }
 // Đường dẫn tệp riêng do gói khai báo (mục "files"): tải lên gọi hàm ghi của gói, tải về gọi hàm đọc của gói;
@@ -80,15 +92,21 @@ for (const m of (process.env.COMMUNEOS_MODULES || '').split(/[\s,]+/).filter(Boo
   if (!existsSync(file)) continue
   for (const r of JSON.parse(readFileSync(file, 'utf8')).files || []) {
     const segs = String(r.path || '').split('/')
-    if (!['GET', 'POST'].includes(r.method) || !NAME_RE.test(r.rpc || '') || !segs.length ||
-        !segs.every((x) => /^[a-z][a-z0-9-]*$/.test(x) || /^\{[a-zA-Z]+(:uuid)?\}$/.test(x))) {
+    if (
+      !['GET', 'POST'].includes(r.method) ||
+      !NAME_RE.test(r.rpc || '') ||
+      !segs.length ||
+      !segs.every((x) => /^[a-z][a-z0-9-]*$/.test(x) || /^\{[a-zA-Z]+(:uuid)?\}$/.test(x))
+    ) {
       throw new Error(`${m}/module.json: "files" khai báo sai (${r.method} ${r.path})`)
     }
     FILE_ROUTES.push({ ...r, module: m, segs })
   }
 }
-if (FILE_ROUTES.length) console.log(`Đường dẫn tệp của gói: ${FILE_ROUTES.map((r) => `${r.method} /files/${r.path}`).join(', ')}`)
-if (ATTACHABLE.size) console.log(`Tệp đính kèm: ${[...ATTACHABLE.keys()].map((r) => `/files/${r}/<mã>/attachments`).join(', ')}`)
+if (FILE_ROUTES.length)
+  console.log(`Đường dẫn tệp của gói: ${FILE_ROUTES.map((r) => `${r.method} /files/${r.path}`).join(', ')}`)
+if (ATTACHABLE.size)
+  console.log(`Tệp đính kèm: ${[...ATTACHABLE.keys()].map((r) => `/files/${r}/<mã>/attachments`).join(', ')}`)
 
 // ---------- Kho đối tượng S3 (chữ ký AWS Signature V4) ----------
 const sha256hex = (data) => createHash('sha256').update(data).digest('hex')
@@ -99,9 +117,14 @@ function signS3(method, url, payloadHash, now = new Date()) {
   const day = amzDate.slice(0, 8)
   const scope = `${day}/${S3_REGION}/s3/aws4_request`
   const signedHeaders = 'host;x-amz-content-sha256;x-amz-date'
-  const canonical = [method, url.pathname, url.search.slice(1),
+  const canonical = [
+    method,
+    url.pathname,
+    url.search.slice(1),
     `host:${url.host}\nx-amz-content-sha256:${payloadHash}\nx-amz-date:${amzDate}\n`,
-    signedHeaders, payloadHash].join('\n')
+    signedHeaders,
+    payloadHash,
+  ].join('\n')
   const toSign = ['AWS4-HMAC-SHA256', amzDate, scope, sha256hex(canonical)].join('\n')
   let k = hmac('AWS4' + S3_SECRET_KEY, day)
   for (const part of [S3_REGION, 's3', 'aws4_request']) k = hmac(k, part)
@@ -124,7 +147,10 @@ async function ensureBucket() {
   for (let i = 1; ; i++) {
     try {
       const r = await s3('PUT', '')
-      if (r.ok || r.status === 409) { console.log(`Kho đối tượng sẵn sàng: ${S3_BUCKET}`); return }
+      if (r.ok || r.status === 409) {
+        console.log(`Kho đối tượng sẵn sàng: ${S3_BUCKET}`)
+        return
+      }
       console.log(`Tạo bucket thất bại (${r.status}): ${(await r.text()).slice(0, 200)}`)
     } catch (e) {
       console.log(`Chưa kết nối được kho đối tượng (lần ${i}): ${e.message}`)
@@ -138,9 +164,12 @@ function checkContent(type, data) {
   const ext = TYPES[type]
   if (!ext) throw new HttpError(415, 'Chỉ nhận PDF, PNG hoặc JPG')
   if (data.length < 1 || data.length > MAX_BYTES) throw new HttpError(413, 'Tệp phải từ 1 byte đến 5 MB')
-  const ok = ext === 'pdf' ? data.subarray(0, 5).toString('latin1') === '%PDF-'
-    : ext === 'png' ? data.subarray(0, 8).equals(Buffer.from([137, 80, 78, 71, 13, 10, 26, 10]))
-    : data[0] === 0xff && data[1] === 0xd8 && data[2] === 0xff
+  const ok =
+    ext === 'pdf'
+      ? data.subarray(0, 5).toString('latin1') === '%PDF-'
+      : ext === 'png'
+        ? data.subarray(0, 8).equals(Buffer.from([137, 80, 78, 71, 13, 10, 26, 10]))
+        : data[0] === 0xff && data[1] === 0xd8 && data[2] === 0xff
   if (!ok) throw new HttpError(415, 'Nội dung tệp không khớp định dạng khai báo')
   return ext
 }
@@ -156,12 +185,16 @@ function scanVirus(data) {
       socket.write('zINSTREAM\0')
       for (let i = 0; i < data.length; i += 64 * 1024) {
         const chunk = data.subarray(i, i + 64 * 1024)
-        const size = Buffer.alloc(4); size.writeUInt32BE(chunk.length)
-        socket.write(size); socket.write(chunk)
+        const size = Buffer.alloc(4)
+        size.writeUInt32BE(chunk.length)
+        socket.write(size)
+        socket.write(chunk)
       }
       socket.write(Buffer.alloc(4))
     })
-    socket.on('data', (d) => { reply += d.toString() })
+    socket.on('data', (d) => {
+      reply += d.toString()
+    })
     socket.on('end', () => {
       if (/:\s*OK\0?$/.test(reply.trim())) resolve()
       else if (/FOUND/.test(reply)) reject(new HttpError(422, 'Tệp có dấu hiệu mã độc nên bị từ chối'))
@@ -207,11 +240,13 @@ async function rpc(fn, body, authorization) {
 // Người gọi xem được đối tượng qua bảng ảo của gói không (RLS của gói quyết định). Trả dòng (id, status...).
 async function visibleItem(kind, id, authorization) {
   const select = kind.uploadStatuses ? 'id,status' : 'id'
-  const r = await fetch(`${REST_URL}/${kind.view}?id=eq.${encodeURIComponent(id)}&select=${select}`, { headers: { authorization } })
+  const r = await fetch(`${REST_URL}/${kind.view}?id=eq.${encodeURIComponent(id)}&select=${select}`, {
+    headers: { authorization },
+  })
   if (r.status === 401) throw new HttpError(401, 'Token không hợp lệ hoặc đã hết hạn')
   if (!r.ok) throw new HttpError(r.status === 403 ? 403 : 502, 'API dữ liệu từ chối yêu cầu')
   const [row] = await r.json()
-  if (!row) throw new HttpError(404, `${kind.label} không tồn tại`)    // đơn vị khác, không có quyền: cũng 404
+  if (!row) throw new HttpError(404, `${kind.label} không tồn tại`) // đơn vị khác, không có quyền: cũng 404
   return row
 }
 
@@ -223,10 +258,16 @@ function matchRoute(method, segs) {
     let ok = true
     for (let i = 0; i < segs.length && ok; i++) {
       const p = /^\{([a-zA-Z]+)(:uuid)?\}$/.exec(def.segs[i])
-      if (!p) { ok = def.segs[i] === segs[i]; continue }
+      if (!p) {
+        ok = def.segs[i] === segs[i]
+        continue
+      }
       const v = decodeURIComponent(segs[i])
       if (p[2] && !UUID_RE.test(v)) throw new HttpError(404, 'Không tìm thấy tệp')
-      if (!v || v.length > 200) { ok = false; continue }
+      if (!v || v.length > 200) {
+        ok = false
+        continue
+      }
       params[p[1]] = v
     }
     if (ok) return { def, params }
@@ -249,22 +290,34 @@ function routeArgs(def, params, url) {
     }
     values[name] = v
   }
-  return Object.fromEntries(Object.entries(def.args || {}).map(([k, t]) => {
-    const m = /^\{([a-zA-Z_]+)\}$/.exec(String(t))
-    return [k, m ? (values[m[1]] ?? null) : t]
-  }))
+  return Object.fromEntries(
+    Object.entries(def.args || {}).map(([k, t]) => {
+      const m = /^\{([a-zA-Z_]+)\}$/.exec(String(t))
+      return [k, m ? (values[m[1]] ?? null) : t]
+    }),
+  )
 }
 
 async function fileRoute(def, params, url, req, res, auth) {
   const args = routeArgs(def, params, url)
   if (def.method === 'POST') {
-    const type = String(req.headers['content-type'] || '').split(';')[0].trim()
+    const type = String(req.headers['content-type'] || '')
+      .split(';')[0]
+      .trim()
     const stored = await storeObject(type, await readBody(req))
     try {
-      const r = await rpc(def.rpc, { ...args, mime_type: type, size_bytes: stored.size, sha256: stored.sha256, storage_key: stored.key }, auth)
-      return json(res, 201, r && typeof r === 'object' && !Array.isArray(r) ? { ...r, sha256: r.sha256 ?? stored.sha256 } : r)
+      const r = await rpc(
+        def.rpc,
+        { ...args, mime_type: type, size_bytes: stored.size, sha256: stored.sha256, storage_key: stored.key },
+        auth,
+      )
+      return json(
+        res,
+        201,
+        r && typeof r === 'object' && !Array.isArray(r) ? { ...r, sha256: r.sha256 ?? stored.sha256 } : r,
+      )
     } catch (e) {
-      await s3('DELETE', stored.key).catch(() => {})   // không để lại tệp mồ côi
+      await s3('DELETE', stored.key).catch(() => {}) // không để lại tệp mồ côi
       throw e
     }
   }
@@ -281,7 +334,8 @@ async function fileRoute(def, params, url, req, res, auth) {
 
 // ---------- HTTP ----------
 async function readBody(req) {
-  const chunks = []; let size = 0
+  const chunks = []
+  let size = 0
   for await (const chunk of req) {
     size += chunk.length
     if (size > MAX_BYTES) throw new HttpError(413, 'Tệp không được vượt quá 5 MB')
@@ -322,9 +376,15 @@ async function handle(req, res) {
     // Kiểm tra cả kho đối tượng phía sau (HEAD bucket).
     const t = Date.now()
     let storage = false
-    try { storage = (await s3('HEAD', '')).ok } catch { storage = false }
+    try {
+      storage = (await s3('HEAD', '')).ok
+    } catch {
+      storage = false
+    }
     return json(res, storage ? 200 : 503, {
-      ok: storage, storage: { ok: storage, ms: Date.now() - t }, antivirus: { configured: Boolean(CLAMAV_HOST) },
+      ok: storage,
+      storage: { ok: storage, ms: Date.now() - t },
+      antivirus: { configured: Boolean(CLAMAV_HOST) },
     })
   }
 
@@ -339,22 +399,42 @@ async function handle(req, res) {
       const refId = decodeURIComponent(parts[2])
       const item = await visibleItem(kind, refId, auth)
       if (req.method === 'GET') {
-        return json(res, 200, await rpc('attachment_list', { module: kind.module, resource: parts[1], ref_id: refId }, auth))
+        return json(
+          res,
+          200,
+          await rpc('attachment_list', { module: kind.module, resource: parts[1], ref_id: refId }, auth),
+        )
       }
       if (req.method !== 'POST') throw new HttpError(405, 'Chỉ hỗ trợ GET và POST')
       if (kind.uploadStatuses && !kind.uploadStatuses.includes(item.status)) {
         throw new HttpError(409, `${kind.label} ở trạng thái "${item.status}" không nhận thêm tệp`)
       }
       const name = String(url.searchParams.get('name') || 'tep-dinh-kem').slice(0, 180)
-      const type = String(req.headers['content-type'] || '').split(';')[0].trim()
+      const type = String(req.headers['content-type'] || '')
+        .split(';')[0]
+        .trim()
       const stored = await storeObject(type, await readBody(req))
       try {
-        return json(res, 201, await rpc('attachment_register', {
-          module: kind.module, resource: parts[1], ref_id: refId, original_name: name,
-          mime_type: type, size_bytes: stored.size, sha256: stored.sha256, storage_key: stored.key,
-        }, auth))
+        return json(
+          res,
+          201,
+          await rpc(
+            'attachment_register',
+            {
+              module: kind.module,
+              resource: parts[1],
+              ref_id: refId,
+              original_name: name,
+              mime_type: type,
+              size_bytes: stored.size,
+              sha256: stored.sha256,
+              storage_key: stored.key,
+            },
+            auth,
+          ),
+        )
       } catch (e) {
-        await s3('DELETE', stored.key).catch(() => {})   // không để lại tệp mồ côi
+        await s3('DELETE', stored.key).catch(() => {}) // không để lại tệp mồ côi
         throw e
       }
     }
@@ -364,7 +444,8 @@ async function handle(req, res) {
       if (!UUID_RE.test(parts[2])) throw new HttpError(404, 'Không tìm thấy tệp')
       const meta = await rpc('attachment_object', { attachment_id: parts[2] }, auth)
       const kind = meta && ATTACHABLE.get(meta.resource)
-      if (!meta || !kind || kind.module !== meta.module) throw new HttpError(404, 'Không tìm thấy tệp hoặc không có quyền xem')
+      if (!meta || !kind || kind.module !== meta.module)
+        throw new HttpError(404, 'Không tìm thấy tệp hoặc không có quyền xem')
       await visibleItem(kind, meta.ref_id, auth)
       const data = await readObject(meta.storage_key)
       if (sha256hex(data) !== meta.sha256) {
@@ -383,7 +464,9 @@ async function handle(req, res) {
   if (parts[0] === 'internal' && parts[1] === 'objects') {
     if (!serviceAllowed(req)) throw new HttpError(403, 'Sai khóa dịch vụ')
     if (req.method === 'PUT' && parts.length === 2) {
-      const type = String(req.headers['content-type'] || '').split(';')[0].trim()
+      const type = String(req.headers['content-type'] || '')
+        .split(';')[0]
+        .trim()
       const stored = await storeObject(type, await readBody(req))
       return json(res, 201, { key: stored.key, sha256: stored.sha256, size: stored.size })
     }
@@ -403,12 +486,20 @@ async function handle(req, res) {
 }
 
 // Mã truy vết do cổng APISIX gắn (plugin request-id): ghi kèm lỗi để đối chiếu với nhật ký của cổng.
-const requestId = (req) => String(req.headers['x-request-id'] || '').replace(/[^\w-]/g, '').slice(0, 64)
+const requestId = (req) =>
+  String(req.headers['x-request-id'] || '')
+    .replace(/[^\w-]/g, '')
+    .slice(0, 64)
 createServer((req, res) => {
   handle(req, res).catch((e) => {
     const status = e instanceof HttpError ? e.status : 500
     if (status === 500) console.error(`[${requestId(req)}]`, e)
-    if (!res.headersSent) json(res, status, status === 500 ? { message: 'Lỗi dịch vụ tệp', requestId: requestId(req) } : { message: e.message })
+    if (!res.headersSent)
+      json(
+        res,
+        status,
+        status === 500 ? { message: 'Lỗi dịch vụ tệp', requestId: requestId(req) } : { message: e.message },
+      )
     else res.destroy()
   })
 }).listen(PORT, () => console.log(`Dịch vụ tệp chạy ở cổng ${PORT}`))

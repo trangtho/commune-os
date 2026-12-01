@@ -5,7 +5,9 @@ export const vietnamPhone = /^(?:\+84|0)(?:3|5|7|8|9)\d{8}$/
 export const citizenIdentifier = /^\d{12}$/
 export const simpleEmail = /^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/
 export function phoneIssue(value: string | null | undefined, required = false): string {
-  const cleaned = String(value ?? '').trim().replace(/[\s.-]/g, '')
+  const cleaned = String(value ?? '')
+    .trim()
+    .replace(/[\s.-]/g, '')
   if (!cleaned) return required ? 'Vui lòng nhập số điện thoại' : ''
   return vietnamPhone.test(cleaned) ? '' : 'Số điện thoại Việt Nam không hợp lệ (ví dụ 0912345678)'
 }

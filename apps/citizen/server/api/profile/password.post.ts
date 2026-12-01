@@ -11,12 +11,16 @@ export default defineEventHandler(async (event) => {
   const body = validate(schema, await readBody(event))
   try {
     await citizenGateway(event, '/accounts/me/password', {
-      method: 'POST', body: { currentPassword: body.oldPassword, newPassword: body.newPassword },
+      method: 'POST',
+      body: { currentPassword: body.oldPassword, newPassword: body.newPassword },
     })
   } catch (error: any) {
     if (error?.statusCode === 401 && !error?.status) throw error
     const status = Number(error?.status) || 502
-    throw createError({ statusCode: status >= 500 ? 502 : status, statusMessage: error?.data?.message || 'Chưa đổi được mật khẩu, vui lòng thử lại sau' })
+    throw createError({
+      statusCode: status >= 500 ? 502 : status,
+      statusMessage: error?.data?.message || 'Chưa đổi được mật khẩu, vui lòng thử lại sau',
+    })
   }
   return { ok: true }
 })

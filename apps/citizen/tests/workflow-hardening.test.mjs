@@ -6,12 +6,15 @@ import { readFileSync, existsSync } from 'node:fs'
 import { resolve, dirname } from 'node:path'
 import { fileURLToPath } from 'node:url'
 const root = resolve(dirname(fileURLToPath(import.meta.url)), '../../..')
-const read = path => readFileSync(resolve(root, path), 'utf8')
+const read = (path) => readFileSync(resolve(root, path), 'utf8')
 const core = read('modules/xa/db/21-citizen-api-core-flow.sql')
 
 test('Database migration grants the minimum UPDATE columns needed for editing and submission', () => {
   const sql = read('modules/xa/db/01-schema.sql')
-  assert.match(sql, /GRANT UPDATE \(status, updated_at, applicant_name, applicant_phone,[\s\S]*description, form_data, submitted_at, due_at\) ON applications TO communeos_app/)
+  assert.match(
+    sql,
+    /GRANT UPDATE \(status, updated_at, applicant_name, applicant_phone,[\s\S]*description, form_data, submitted_at, due_at\) ON applications TO communeos_app/,
+  )
   assert.doesNotMatch(sql, /GRANT UPDATE \([^)]*(?:citizen_id|tenant_id)[^)]*\) ON applications TO communeos_app/)
   assert.match(sql, /ALTER TABLE applications ALTER COLUMN submitted_at DROP NOT NULL/)
   assert.match(sql, /UPDATE applications SET submitted_at=NULL, due_at=NULL WHERE status='draft'/)
@@ -35,7 +38,10 @@ test('File upload is type checked and bounded, and supplementary uploads require
   const upload = read('apps/citizen/server/api/applications/[id]/documents.post.ts')
   assert.match(upload, /file\.data\.length>5\*1024\*1024/)
   assert.match(upload, /citizen_document_add/)
-  assert.match(core, /FROM applications WHERE id = p_application_id FOR UPDATE;\s*IF v_status IS NULL OR v_status NOT IN \('draft', 'supplement'\)/)
+  assert.match(
+    core,
+    /FROM applications WHERE id = p_application_id FOR UPDATE;\s*IF v_status IS NULL OR v_status NOT IN \('draft', 'supplement'\)/,
+  )
   assert.match(core, /WHERE application_id = p_application_id\) >= 30/)
   const supplement = read('apps/citizen/pages/ho-so/[id]/bo-sung.vue')
   assert.match(supplement, /lastSupplementTime/)

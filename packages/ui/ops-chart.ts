@@ -4,8 +4,20 @@
 // Tính toán cho biểu đồ của Trung tâm điều hành (không phụ thuộc Vue, kiểm thử được bằng node --test).
 // Bản gốc ở packages/ui/ops-chart.ts; packages/sync-shared.mjs chép sang apps/commune/utils và apps/admin/app/utils.
 
-export interface DailyPoint { day: string; new: number; finished: number; events?: number }
-export interface TrendPoint { x: number; yNew: number; yFinished: number; day: string; new: number; finished: number }
+export interface DailyPoint {
+  day: string
+  new: number
+  finished: number
+  events?: number
+}
+export interface TrendPoint {
+  x: number
+  yNew: number
+  yFinished: number
+  day: string
+  new: number
+  finished: number
+}
 export interface Trend {
   width: number
   height: number
@@ -51,8 +63,14 @@ export function formatDuration(hours: number | null | undefined): string {
 
 // Tên trạng thái hiển thị; trạng thái lạ (gói khác khai báo) giữ nguyên mã.
 const STATUS: Record<string, string> = {
-  draft: 'Bản nháp', submitted: 'Mới gửi, chờ xử lý', processing: 'Đang xử lý', supplement: 'Chờ bổ sung',
-  completed: 'Hoàn thành', rejected: 'Không đồng ý', approved: 'Đã duyệt', dept_approved: 'Chờ duyệt bước cuối',
+  draft: 'Bản nháp',
+  submitted: 'Mới gửi, chờ xử lý',
+  processing: 'Đang xử lý',
+  supplement: 'Chờ bổ sung',
+  completed: 'Hoàn thành',
+  rejected: 'Không đồng ý',
+  approved: 'Đã duyệt',
+  dept_approved: 'Chờ duyệt bước cuối',
 }
 export function statusLabel(status: string): string {
   return STATUS[status] ?? status
@@ -74,7 +92,12 @@ export function buildTrend(daily: DailyPoint[], width = 720, height = 240): Tren
   const y = (v: number) => plot.bottom - ((plot.bottom - plot.top) * (v || 0)) / max
   const r = (n: number) => Math.round(n * 10) / 10
   const points = rows.map((d, i) => ({
-    x: r(x(i)), yNew: r(y(d.new)), yFinished: r(y(d.finished)), day: d.day, new: d.new || 0, finished: d.finished || 0,
+    x: r(x(i)),
+    yNew: r(y(d.new)),
+    yFinished: r(y(d.finished)),
+    day: d.day,
+    new: d.new || 0,
+    finished: d.finished || 0,
   }))
   const line = (key: 'yNew' | 'yFinished') => points.map((p, i) => `${i ? 'L' : 'M'}${p.x} ${p[key]}`).join(' ')
   const newLine = line('yNew')
@@ -91,7 +114,14 @@ export function buildTrend(daily: DailyPoint[], width = 720, height = 240): Tren
     labels.push({ x: p.x, text: formatDay(p.day) })
   })
   return {
-    width, height, plot, points, newLine, newArea, finishedLine: line('yFinished'),
-    ticks: ticks.map((v) => ({ y: r(y(v)), value: v })), labels,
+    width,
+    height,
+    plot,
+    points,
+    newLine,
+    newArea,
+    finishedLine: line('yFinished'),
+    ticks: ticks.map((v) => ({ y: r(y(v)), value: v })),
+    labels,
   }
 }

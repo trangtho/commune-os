@@ -3,7 +3,7 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
 import { readFileSync } from 'node:fs'
-const read = path => readFileSync(new URL(`../${path}`, import.meta.url), 'utf8')
+const read = (path) => readFileSync(new URL(`../${path}`, import.meta.url), 'utf8')
 
 test('Homepage retains original centered 1280px layout with a lighter background wash', () => {
   const layout = read('layouts/default.vue')
@@ -28,7 +28,7 @@ test('Homepage actions reflow on tablets/phones and maintain working destination
   assert.match(css, /\.citizen-home-actions\s*\{[^}]*repeat\(3,minmax\(0,1fr\)\)/s)
   assert.match(css, /@media \(max-width: 767px\)\s*\{[\s\S]*?\.citizen-home-actions \{ grid-template-columns: 1fr;/)
   assert.match(css, /@media \(max-width: 480px\)\s*\{[\s\S]*?\.citizen-home-procedures \{ grid-template-columns: 1fr;/)
-  for (const destination of ['/thu-tuc','/ho-so','/tro-ly','/lien-thong']) {
+  for (const destination of ['/thu-tuc', '/ho-so', '/tro-ly', '/lien-thong']) {
     assert.match(page, new RegExp(`to="${destination}"`))
   }
   assert.match(page, /citizen-procedure-recommendations/)

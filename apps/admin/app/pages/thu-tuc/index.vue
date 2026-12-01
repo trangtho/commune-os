@@ -3,54 +3,57 @@ SPDX-FileCopyrightText: 2026 CommuneOS Contributors
 SPDX-License-Identifier: Apache-2.0
 -->
 <script setup lang="ts">
-import { ArrowLeft, Search, Upload } from "lucide-vue-next";
+import { ArrowLeft, Search, Upload } from 'lucide-vue-next'
 
 // Thủ tục hành chính của gói xã (danh mục "thu-tuc" trong modules/xa/module.json, vào từ trang Gói nghiệp vụ). Việc mở
 // thủ tục cho từng xã làm ở trang của xã (Đơn vị → bấm vào xã → tab Thủ tục), hoặc ở trang chi tiết của thủ tục.
-const { procedures, tenants, loading, loadError, load, importPack } = useProcedures();
-onMounted(load);
+const { procedures, tenants, loading, loadError, load, importPack } = useProcedures()
+onMounted(load)
 
-const fileInput = ref<HTMLInputElement | null>(null);
-const error = ref<string | null>(null);
-const notice = ref<string | null>(null);
-const query = ref("");
-const category = ref("");
+const fileInput = ref<HTMLInputElement | null>(null)
+const error = ref<string | null>(null)
+const notice = ref<string | null>(null)
+const query = ref('')
+const category = ref('')
 
-const categories = computed(() => [...new Set(procedures.value.map((p) => p.category))].sort());
+const categories = computed(() => [...new Set(procedures.value.map((p) => p.category))].sort())
 const visible = computed(() => {
-  const q = query.value.trim().toLowerCase();
+  const q = query.value.trim().toLowerCase()
   return procedures.value.filter(
     (p) =>
       (!category.value || p.category === category.value) &&
       (!q || p.id.includes(q) || p.title.toLowerCase().includes(q)),
-  );
-});
+  )
+})
 
 async function onFileChosen(event: Event) {
-  const input = event.target as HTMLInputElement;
-  const file = input.files?.[0];
-  if (!file) return;
-  error.value = null;
-  notice.value = null;
-  error.value = await importPack(await file.text());
+  const input = event.target as HTMLInputElement
+  const file = input.files?.[0]
+  if (!file) return
+  error.value = null
+  notice.value = null
+  error.value = await importPack(await file.text())
   if (!error.value) {
-    notice.value = `Đã nạp thủ tục từ tệp ${file.name}. Thủ tục mới chưa mở cho xã nào: bấm vào thủ tục để mở cho các xã.`;
+    notice.value = `Đã nạp thủ tục từ tệp ${file.name}. Thủ tục mới chưa mở cho xã nào: bấm vào thủ tục để mở cho các xã.`
   }
-  input.value = "";
+  input.value = ''
 }
 </script>
 
 <template>
   <section>
-    <NuxtLink to="/goi-nghiep-vu" class="inline-flex items-center gap-1 text-sm font-semibold text-brand-700 hover:underline">
+    <NuxtLink
+      to="/goi-nghiep-vu"
+      class="inline-flex items-center gap-1 text-sm font-semibold text-brand-700 hover:underline"
+    >
       <ArrowLeft class="h-4 w-4" aria-hidden="true" /> Gói nghiệp vụ
     </NuxtLink>
     <div class="mt-3 flex flex-wrap items-center justify-between gap-3">
       <div>
         <h1 class="text-2xl font-bold">Thủ tục hành chính</h1>
         <p class="mt-1 max-w-3xl text-slate-600">
-          Bộ thủ tục của gói xã, dùng chung cho các xã. Thêm thủ tục bằng tệp mô tả (pack.yaml), rồi mở cho từng xã ở trang
-          của xã hoặc ở trang chi tiết thủ tục.
+          Bộ thủ tục của gói xã, dùng chung cho các xã. Thêm thủ tục bằng tệp mô tả (pack.yaml), rồi mở cho từng xã ở
+          trang của xã hoặc ở trang chi tiết thủ tục.
         </p>
       </div>
       <div>
@@ -73,7 +76,11 @@ async function onFileChosen(event: Event) {
       </div>
     </div>
 
-    <p v-if="error || loadError" role="alert" class="mt-4 rounded-md bg-red-50 px-3 py-2 text-sm font-medium text-red-700">
+    <p
+      v-if="error || loadError"
+      role="alert"
+      class="mt-4 rounded-md bg-red-50 px-3 py-2 text-sm font-medium text-red-700"
+    >
       {{ error || loadError }}
     </p>
     <p v-if="notice" role="status" class="mt-4 rounded-md bg-green-50 px-3 py-2 text-sm font-medium text-green-800">
@@ -84,7 +91,12 @@ async function onFileChosen(event: Event) {
       <label class="relative block w-full max-w-sm">
         <span class="sr-only">Tìm thủ tục</span>
         <Search class="pointer-events-none absolute left-3 top-3 h-5 w-5 text-slate-400" aria-hidden="true" />
-        <input v-model="query" type="search" placeholder="Tìm theo mã hoặc tên thủ tục" class="h-11 w-full rounded-md border border-slate-300 pl-10 pr-3" />
+        <input
+          v-model="query"
+          type="search"
+          placeholder="Tìm theo mã hoặc tên thủ tục"
+          class="h-11 w-full rounded-md border border-slate-300 pl-10 pr-3"
+        />
       </label>
       <label class="flex items-center gap-2 text-sm">
         Lĩnh vực
@@ -110,7 +122,9 @@ async function onFileChosen(event: Event) {
         <tbody>
           <tr v-for="p in visible" :key="p.id" class="border-t border-slate-200">
             <td class="px-4 py-3">
-              <NuxtLink :to="`/thu-tuc/${p.id}`" class="font-semibold text-brand-700 hover:underline">{{ p.title }}</NuxtLink>
+              <NuxtLink :to="`/thu-tuc/${p.id}`" class="font-semibold text-brand-700 hover:underline">{{
+                p.title
+              }}</NuxtLink>
             </td>
             <td class="px-4 py-3">{{ p.category }}</td>
             <td class="px-4 py-3">{{ p.version }}</td>
@@ -126,7 +140,13 @@ async function onFileChosen(event: Event) {
           </tr>
           <tr v-if="visible.length === 0">
             <td colspan="5" class="px-4 py-8 text-center text-slate-500">
-              {{ loading ? "Đang tải..." : procedures.length ? "Không có thủ tục nào khớp điều kiện tìm." : "Chưa có thủ tục nào." }}
+              {{
+                loading
+                  ? 'Đang tải...'
+                  : procedures.length
+                    ? 'Không có thủ tục nào khớp điều kiện tìm.'
+                    : 'Chưa có thủ tục nào.'
+              }}
             </td>
           </tr>
         </tbody>

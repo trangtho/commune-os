@@ -21,6 +21,9 @@ export default defineEventHandler(async (event) => {
     if ([400, 401, 403, 409, 429].includes(status)) {
       throw createError({ statusCode: status, statusMessage: e?.data?.message || 'Không đặt được mật khẩu mới' })
     }
-    throw createError({ statusCode: 502, statusMessage: 'Không gọi được dịch vụ tài khoản của lõi. Kiểm tra docker compose đã chạy chưa.' })
+    throw createError({
+      statusCode: 502,
+      statusMessage: 'Không gọi được dịch vụ tài khoản của lõi. Kiểm tra docker compose đã chạy chưa.',
+    })
   }
 })

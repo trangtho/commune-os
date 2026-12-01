@@ -34,23 +34,32 @@ const IMPORT = {
   realmRoles: [],
   clients: [],
 }
-const SYS_ADMIN_USERNAME = String(process.env.COMMUNEOS_ADMIN_USERNAME || '').trim().toLowerCase()
+const SYS_ADMIN_USERNAME = String(process.env.COMMUNEOS_ADMIN_USERNAME || '')
+  .trim()
+  .toLowerCase()
 const SYS_ADMIN_PASSWORD = String(process.env.COMMUNEOS_ADMIN_PASSWORD || '')
 // Client bí mật và biến môi trường chứa secret.
 const CONFIDENTIAL = {
   'accounts-service': 'KEYCLOAK_ACCOUNTS_SECRET',
 }
-const MODULES = String(process.env.COMMUNEOS_MODULES || '').split(/[\s,]+/).filter(Boolean)
+const MODULES = String(process.env.COMMUNEOS_MODULES || '')
+  .split(/[\s,]+/)
+  .filter(Boolean)
 const MODULES_DIR = process.env.MODULES_DIR || '/modules'
 // Biến ${TÊN} trong tệp realm được thay bằng biến môi trường cùng tên.
-const substitute = (raw) => raw.replace(/\$\{([A-Z0-9_]+)\}/g, (all, name) => (process.env[name] ? JSON.stringify(process.env[name]).slice(1, -1) : all))
+const substitute = (raw) =>
+  raw.replace(/\$\{([A-Z0-9_]+)\}/g, (all, name) =>
+    process.env[name] ? JSON.stringify(process.env[name]).slice(1, -1) : all,
+  )
 
 if (!ADMIN_USER || !ADMIN_PASSWORD) {
   console.error('Thiếu KEYCLOAK_ADMIN hoặc KEYCLOAK_ADMIN_PASSWORD')
   process.exit(1)
 }
 if (!/^[a-z0-9][a-z0-9._-]{2,49}$/.test(SYS_ADMIN_USERNAME) || SYS_ADMIN_PASSWORD.length < 10) {
-  console.error('COMMUNEOS_ADMIN_USERNAME, COMMUNEOS_ADMIN_PASSWORD trong .env chưa hợp lệ (chạy make check-env để xem lý do)')
+  console.error(
+    'COMMUNEOS_ADMIN_USERNAME, COMMUNEOS_ADMIN_PASSWORD trong .env chưa hợp lệ (chạy make check-env để xem lý do)',
+  )
   process.exit(1)
 }
 
@@ -59,7 +68,12 @@ const sleep = (ms) => new Promise((r) => setTimeout(r, ms))
 async function adminToken() {
   const r = await fetch(`${KEYCLOAK_URL}/realms/master/protocol/openid-connect/token`, {
     method: 'POST',
-    body: new URLSearchParams({ grant_type: 'password', client_id: 'admin-cli', username: ADMIN_USER, password: ADMIN_PASSWORD }),
+    body: new URLSearchParams({
+      grant_type: 'password',
+      client_id: 'admin-cli',
+      username: ADMIN_USER,
+      password: ADMIN_PASSWORD,
+    }),
   })
   if (r.status === 401) throw new Error('Sai tài khoản quản trị Keycloak (KEYCLOAK_ADMIN, KEYCLOAK_ADMIN_PASSWORD)')
   if (!r.ok) throw new Error(`Keycloak chưa sẵn sàng (${r.status})`)
@@ -116,13 +130,17 @@ async function main() {
     profile.attributes.push(...missing)
     await api('PUT', '/users/profile', profile)
   }
-  console.log(`User profile: thêm ${missing.length} thuộc tính${missing.length ? ` (${missing.map((a) => a.name).join(', ')})` : ''}`)
+  console.log(
+    `User profile: thêm ${missing.length} thuộc tính${missing.length ? ` (${missing.map((a) => a.name).join(', ')})` : ''}`,
+  )
 
   // 2. Vai trò, client, người dùng: partialImport bỏ qua mục đã tồn tại.
   const pick = (list, key, names) => (list || []).filter((x) => names.includes(x[key]))
   const result = await api('POST', '/partialImport', {
     ifResourceExists: 'SKIP',
-    roles: { realm: [...pick(realm.roles.realm, 'name', IMPORT.realmRoles), ...fragments.flatMap((f) => f.roles?.realm || [])] },
+    roles: {
+      realm: [...pick(realm.roles.realm, 'name', IMPORT.realmRoles), ...fragments.flatMap((f) => f.roles?.realm || [])],
+    },
     clients: [...pick(realm.clients, 'clientId', IMPORT.clients), ...fragments.flatMap((f) => f.clients || [])],
   })
   console.log(`partialImport: thêm ${result.added}, bỏ qua ${result.skipped} (đã có)`)
@@ -137,8 +155,13 @@ async function main() {
     // Tài khoản dịch vụ: máy chủ ứng dụng giữ client bí mật gọi lõi thay mặt chính nó (gói xã dùng để liên kết đăng nhập
     // OIDC bên ngoài), không cần khóa dùng chung riêng.
     if (client.publicClient || current !== secret || !client.serviceAccountsEnabled) {
-      await api('PUT', `/clients/${client.id}`, { ...client, publicClient: false, clientAuthenticatorType: 'client-secret', secret,
-        serviceAccountsEnabled: true })
+      await api('PUT', `/clients/${client.id}`, {
+        ...client,
+        publicClient: false,
+        clientAuthenticatorType: 'client-secret',
+        secret,
+        serviceAccountsEnabled: true,
+      })
       console.log(`Client ${clientId}: client bí mật có tài khoản dịch vụ, cập nhật secret`)
     }
   }
@@ -154,15 +177,21 @@ async function main() {
   let [admin] = await api('GET', `/users?username=${encodeURIComponent(SYS_ADMIN_USERNAME)}&exact=true`)
   if (!admin) {
     await api('POST', '/users', {
-      username: SYS_ADMIN_USERNAME, enabled: true, firstName: 'Quản trị', lastName: 'hệ thống',
+      username: SYS_ADMIN_USERNAME,
+      enabled: true,
+      firstName: 'Quản trị',
+      lastName: 'hệ thống',
       credentials: [{ type: 'password', value: SYS_ADMIN_PASSWORD, temporary: false }],
     })
     ;[admin] = await api('GET', `/users?username=${encodeURIComponent(SYS_ADMIN_USERNAME)}&exact=true`)
     console.log(`Tạo tài khoản quản trị hệ thống: ${SYS_ADMIN_USERNAME}`)
-  }
-  else {
+  } else {
     // .env là nguồn duy nhất của mật khẩu quản trị: mỗi lần make up đồng bộ lại (máy cài từ bản cũ còn mật khẩu mẫu).
-    await api('PUT', `/users/${admin.id}/reset-password`, { type: 'password', value: SYS_ADMIN_PASSWORD, temporary: false })
+    await api('PUT', `/users/${admin.id}/reset-password`, {
+      type: 'password',
+      value: SYS_ADMIN_PASSWORD,
+      temporary: false,
+    })
     if (!admin.enabled) await api('PUT', `/users/${admin.id}`, { ...admin, enabled: true })
   }
   const roles = (await api('GET', `/users/${admin.id}/role-mappings/realm`)).map((r) => r.name)
@@ -173,11 +202,14 @@ async function main() {
   // 6. Vai trò của các gói đang bật: gói khai báo, lõi tạo trong Keycloak; lãnh đạo đơn vị gán cho nhân viên qua
   //    dịch vụ tài khoản (PUT /accounts/staff/:id/roles), chỉ vai trò của gói đơn vị đã bật.
   const existing = new Map((await api('GET', '/roles?briefRepresentation=false&max=1000')).map((r) => [r.name, r]))
-  for (const m of String(process.env.COMMUNEOS_MODULES || '').split(/[\s,]+/).filter(Boolean)) {
+  for (const m of String(process.env.COMMUNEOS_MODULES || '')
+    .split(/[\s,]+/)
+    .filter(Boolean)) {
     const file = join(process.env.MODULES_DIR || '/modules', m, 'module.json')
     if (!existsSync(file)) continue
     for (const r of JSON.parse(await readFile(file, 'utf8')).roles || []) {
-      if (!/^[a-z][a-z0-9-]{0,40}$/.test(r.name || '')) throw new Error(`${m}/module.json: tên vai trò "${r.name}" không hợp lệ`)
+      if (!/^[a-z][a-z0-9-]{0,40}$/.test(r.name || ''))
+        throw new Error(`${m}/module.json: tên vai trò "${r.name}" không hợp lệ`)
       const name = `${m}:${r.name}`
       const description = String(r.title || r.name) + (r.description ? ` – ${r.description}` : '')
       const found = existing.get(name)

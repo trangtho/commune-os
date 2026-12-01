@@ -2,7 +2,7 @@
 // SPDX-License-Identifier: Apache-2.0
 // Phương thức nhận kết quả được công bố và lựa chọn hiện tại (api.citizen_case_delivery của lõi, gọi qua cổng bằng token công dân).
 import { citizenRpc } from '../../../../utils/identity'
-export default defineEventHandler(event=>{
-  setHeader(event,'Cache-Control','private, no-store')
-  return citizenRpc(event,'citizen_case_delivery',{p_application_id:String(getRouterParam(event,'id')||'')})
+export default defineEventHandler((event) => {
+  setHeader(event, 'Cache-Control', 'private, no-store')
+  return citizenRpc(event, 'citizen_case_delivery', { p_application_id: String(getRouterParam(event, 'id') || '') })
 })

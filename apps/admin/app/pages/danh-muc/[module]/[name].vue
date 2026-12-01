@@ -3,92 +3,97 @@ SPDX-FileCopyrightText: 2026 CommuneOS Contributors
 SPDX-License-Identifier: Apache-2.0
 -->
 <script setup lang="ts">
-import { ArrowLeft, Pencil, Plus, X } from "lucide-vue-next";
-import type { Catalog, CatalogField } from "~/composables/useCatalogs";
+import { ArrowLeft, Pencil, Plus, X } from 'lucide-vue-next'
+import type { Catalog, CatalogField } from '~/composables/useCatalogs'
 
 // Trang danh mục dựng sẵn cho mọi gói (mục "catalogs" của module.json; core/db/init/16-danh-muc.sql): bảng các mục,
 // form thêm/sửa sinh từ "fields". Đọc bảng ảo api.<view>, lưu bằng api.<save>(p_data jsonb) của gói; bật cho từng đơn
 // vị ở trang chi tiết đơn vị. Lõi và bảng quản trị không biết danh mục cụ thể nào.
-type Row = Record<string, unknown> & { enabled_tenants?: string[] };
+type Row = Record<string, unknown> & { enabled_tenants?: string[] }
 
-const route = useRoute();
-const { api } = useApi();
-const { catalogs, load: loadCatalogs } = useCatalogs();
+const route = useRoute()
+const { api } = useApi()
+const { catalogs, load: loadCatalogs } = useCatalogs()
 const catalog = computed<Catalog | undefined>(() =>
   catalogs.value.find((c) => c.module === route.params.module && c.name === route.params.name),
-);
-const rows = ref<Row[]>([]);
-const error = ref<string | null>(null);
-const loading = ref(false);
-const editing = ref<Row | null>(null);
-const isNew = ref(false);
-const saving = ref(false);
+)
+const rows = ref<Row[]>([])
+const error = ref<string | null>(null)
+const loading = ref(false)
+const editing = ref<Row | null>(null)
+const isNew = ref(false)
+const saving = ref(false)
 
 async function loadRows() {
-  if (!catalog.value?.view) return;
-  loading.value = true;
-  error.value = null;
+  if (!catalog.value?.view) return
+  loading.value = true
+  error.value = null
   try {
-    rows.value = await api<Row[]>(`/${catalog.value.view}`);
+    rows.value = await api<Row[]>(`/${catalog.value.view}`)
   } catch (e) {
-    error.value = (e as Error).message;
+    error.value = (e as Error).message
   } finally {
-    loading.value = false;
+    loading.value = false
   }
 }
 
 function startNew() {
-  isNew.value = true;
+  isNew.value = true
   editing.value = Object.fromEntries(
-    (catalog.value?.fields ?? []).map((f) => [f.name, f.type === "boolean" ? true : f.type === "number" ? null : ""]),
-  );
+    (catalog.value?.fields ?? []).map((f) => [f.name, f.type === 'boolean' ? true : f.type === 'number' ? null : '']),
+  )
 }
 function startEdit(r: Row) {
-  isNew.value = false;
-  editing.value = { ...r };
+  isNew.value = false
+  editing.value = { ...r }
 }
 
 const show = (f: CatalogField, v: unknown) =>
-  f.type === "boolean" ? (v ? "Có" : "Không") : v === null || v === undefined || v === "" ? "—" : String(v);
+  f.type === 'boolean' ? (v ? 'Có' : 'Không') : v === null || v === undefined || v === '' ? '—' : String(v)
 
 async function save() {
-  if (!catalog.value?.save || !editing.value) return;
+  if (!catalog.value?.save || !editing.value) return
   const missing = catalog.value.fields.find(
-    (f) => f.required && (editing.value![f.name] === "" || editing.value![f.name] === null || editing.value![f.name] === undefined),
-  );
+    (f) =>
+      f.required &&
+      (editing.value![f.name] === '' || editing.value![f.name] === null || editing.value![f.name] === undefined),
+  )
   if (missing) {
-    error.value = `Vui lòng nhập ${missing.label.toLowerCase()}.`;
-    return;
+    error.value = `Vui lòng nhập ${missing.label.toLowerCase()}.`
+    return
   }
-  saving.value = true;
-  error.value = null;
+  saving.value = true
+  error.value = null
   try {
     const data = Object.fromEntries(
       catalog.value.fields.map((f) => {
-        const v = editing.value![f.name];
-        return [f.name, f.type === "number" ? (v === "" || v === null ? null : Number(v)) : v];
+        const v = editing.value![f.name]
+        return [f.name, f.type === 'number' ? (v === '' || v === null ? null : Number(v)) : v]
       }),
-    );
-    await api(`/rpc/${catalog.value.save}`, { method: "POST", body: { p_data: data } });
-    editing.value = null;
-    await loadRows();
+    )
+    await api(`/rpc/${catalog.value.save}`, { method: 'POST', body: { p_data: data } })
+    editing.value = null
+    await loadRows()
   } catch (e) {
-    error.value = (e as Error).message;
+    error.value = (e as Error).message
   } finally {
-    saving.value = false;
+    saving.value = false
   }
 }
 
-watch(catalog, loadRows);
+watch(catalog, loadRows)
 onMounted(async () => {
-  if (!catalogs.value.length) await loadCatalogs();
-  await loadRows();
-});
+  if (!catalogs.value.length) await loadCatalogs()
+  await loadRows()
+})
 </script>
 
 <template>
   <section>
-    <NuxtLink to="/goi-nghiep-vu" class="inline-flex items-center gap-1 text-sm font-semibold text-brand-700 hover:underline">
+    <NuxtLink
+      to="/goi-nghiep-vu"
+      class="inline-flex items-center gap-1 text-sm font-semibold text-brand-700 hover:underline"
+    >
       <ArrowLeft class="h-4 w-4" aria-hidden="true" /> Gói nghiệp vụ
     </NuxtLink>
     <p v-if="catalogs.length && !catalog" class="rounded-md bg-red-50 px-3 py-2 text-red-700">Không có danh mục này.</p>
@@ -111,12 +116,19 @@ onMounted(async () => {
         </button>
       </div>
 
-      <p v-if="error" role="alert" class="mt-6 rounded-md bg-red-50 px-3 py-2 text-sm font-medium text-red-700">{{ error }}</p>
+      <p v-if="error" role="alert" class="mt-6 rounded-md bg-red-50 px-3 py-2 text-sm font-medium text-red-700">
+        {{ error }}
+      </p>
 
       <form v-if="editing" class="mt-6 rounded-lg border border-slate-200 bg-white p-5" @submit.prevent="save">
         <div class="flex items-center justify-between">
-          <h2 class="text-lg font-semibold">{{ isNew ? "Thêm mục mới" : "Sửa mục" }}</h2>
-          <button type="button" class="rounded-md p-1 text-slate-600 hover:bg-slate-100" aria-label="Đóng" @click="editing = null">
+          <h2 class="text-lg font-semibold">{{ isNew ? 'Thêm mục mới' : 'Sửa mục' }}</h2>
+          <button
+            type="button"
+            class="rounded-md p-1 text-slate-600 hover:bg-slate-100"
+            aria-label="Đóng"
+            @click="editing = null"
+          >
             <X class="h-5 w-5" aria-hidden="true" />
           </button>
         </div>
@@ -149,10 +161,20 @@ onMounted(async () => {
           </div>
         </div>
         <div class="mt-5 flex gap-3">
-          <button type="submit" class="h-11 rounded-md bg-brand-700 px-5 font-semibold text-white hover:bg-brand-800 disabled:opacity-60" :disabled="saving">
-            {{ saving ? "Đang lưu..." : "Lưu" }}
+          <button
+            type="submit"
+            class="h-11 rounded-md bg-brand-700 px-5 font-semibold text-white hover:bg-brand-800 disabled:opacity-60"
+            :disabled="saving"
+          >
+            {{ saving ? 'Đang lưu...' : 'Lưu' }}
           </button>
-          <button type="button" class="h-11 rounded-md border border-slate-300 px-5 font-semibold hover:bg-slate-100" @click="editing = null">Hủy</button>
+          <button
+            type="button"
+            class="h-11 rounded-md border border-slate-300 px-5 font-semibold hover:bg-slate-100"
+            @click="editing = null"
+          >
+            Hủy
+          </button>
         </div>
       </form>
 
@@ -160,17 +182,33 @@ onMounted(async () => {
         <table class="w-full min-w-[640px] text-left text-sm">
           <thead class="bg-slate-100 text-slate-700">
             <tr>
-              <th v-for="f in catalog.fields" :key="f.name" scope="col" class="whitespace-nowrap px-4 py-3 font-semibold">{{ f.label }}</th>
-              <th v-if="catalog.tenant_toggle" scope="col" class="whitespace-nowrap px-4 py-3 font-semibold">Đơn vị đang dùng</th>
+              <th
+                v-for="f in catalog.fields"
+                :key="f.name"
+                scope="col"
+                class="whitespace-nowrap px-4 py-3 font-semibold"
+              >
+                {{ f.label }}
+              </th>
+              <th v-if="catalog.tenant_toggle" scope="col" class="whitespace-nowrap px-4 py-3 font-semibold">
+                Đơn vị đang dùng
+              </th>
               <th v-if="catalog.save" scope="col" class="px-4 py-3"><span class="sr-only">Thao tác</span></th>
             </tr>
           </thead>
           <tbody>
             <tr v-for="r in rows" :key="String(r[catalog.key])" class="border-t border-slate-200">
-              <td v-for="f in catalog.fields" :key="f.name" class="px-4 py-3" :class="f.name === catalog.key ? 'whitespace-nowrap' : ''">
+              <td
+                v-for="f in catalog.fields"
+                :key="f.name"
+                class="px-4 py-3"
+                :class="f.name === catalog.key ? 'whitespace-nowrap' : ''"
+              >
                 {{ show(f, r[f.name]) }}
               </td>
-              <td v-if="catalog.tenant_toggle" class="whitespace-nowrap px-4 py-3">{{ r.enabled_tenants?.length ?? 0 }}</td>
+              <td v-if="catalog.tenant_toggle" class="whitespace-nowrap px-4 py-3">
+                {{ r.enabled_tenants?.length ?? 0 }}
+              </td>
               <td v-if="catalog.save" class="whitespace-nowrap px-4 py-3 text-right">
                 <button
                   type="button"
@@ -183,7 +221,9 @@ onMounted(async () => {
               </td>
             </tr>
             <tr v-if="!loading && !rows.length">
-              <td :colspan="catalog.fields.length + 2" class="px-4 py-8 text-center text-slate-500">Chưa có mục nào.</td>
+              <td :colspan="catalog.fields.length + 2" class="px-4 py-8 text-center text-slate-500">
+                Chưa có mục nào.
+              </td>
             </tr>
           </tbody>
         </table>

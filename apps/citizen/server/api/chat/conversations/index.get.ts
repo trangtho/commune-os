@@ -3,7 +3,7 @@
 // Danh sách cuộc trò chuyện với trợ lý (api.citizen_chat_conversations của lõi).
 import { citizenRpc } from '../../../utils/identity'
 import type { CitizenChatThreadPage } from '../../../../shared/chat-history'
-export default defineEventHandler(event => {
+export default defineEventHandler((event) => {
   setHeader(event, 'Cache-Control', 'private, no-store')
   const page = Number(getQuery(event).page ?? 1)
   if (!Number.isSafeInteger(page) || page < 1 || page > 10000)

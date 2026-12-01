@@ -26,7 +26,10 @@ export async function askCoreAi(event: H3Event, question: string, procedureId = 
     const gateway = String(useRuntimeConfig().gatewayUrl || '').replace(/\/$/, '')
     return await $fetch<CoreAiResult>(`${gateway}/public/ai/ask`, { method: 'POST', body, timeout: 90_000 })
   } catch (error: any) {
-    console.warn('[core-ai] Trợ lý AI của lõi chưa sẵn sàng, dùng tìm kiếm toàn văn:', error?.status || error?.statusCode || 'không kết nối được')
+    console.warn(
+      '[core-ai] Trợ lý AI của lõi chưa sẵn sàng, dùng tìm kiếm toàn văn:',
+      error?.status || error?.statusCode || 'không kết nối được',
+    )
     return null
   }
 }
@@ -37,8 +40,9 @@ const identifying = new Set(['title', 'category', 'summary', 'instructions', 'do
 
 /** Thủ tục mà tìm kiếm lai (toàn văn + ngữ nghĩa) xếp đầu: đoạn nhận diện đầu tiên trong 3 kết quả đầu. */
 export function semanticProcedure(result: CoreAiResult | null, catalogIds: Set<string>): string {
-  if (!result?.chunks.some(chunk => chunk.matched !== 'text')) return ''
-  const top = result.chunks.slice(0, 3).find(chunk =>
-    chunk.procedure_id && catalogIds.has(chunk.procedure_id) && identifying.has(chunk.field))
+  if (!result?.chunks.some((chunk) => chunk.matched !== 'text')) return ''
+  const top = result.chunks
+    .slice(0, 3)
+    .find((chunk) => chunk.procedure_id && catalogIds.has(chunk.procedure_id) && identifying.has(chunk.field))
   return top?.procedure_id || ''
 }

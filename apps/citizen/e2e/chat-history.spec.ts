@@ -26,13 +26,24 @@ test('Lịch sử AI được lưu theo phiên đăng nhập, mở lại và xó
   expect(thread).toBeTruthy()
 
   await page.reload()
-  await page.getByRole('button', { name: new RegExp(question) }).first().click()
+  await page
+    .getByRole('button', { name: new RegExp(question) })
+    .first()
+    .click()
   await expect(page.getByRole('log')).toContainText('Giấy chứng sinh')
   const detail = await page.request.get(`/api/chat/conversations/${thread.id}`)
   expect(detail.ok()).toBeTruthy()
   const data = await detail.json()
-  expect(data.messages.some((item: {role: string, content: string}) => item.role === 'citizen' && item.content === question)).toBeTruthy()
-  expect(data.messages.some((item: {role: string, sources: unknown[]}) => item.role === 'assistant' && item.sources.length > 0)).toBeTruthy()
+  expect(
+    data.messages.some(
+      (item: { role: string; content: string }) => item.role === 'citizen' && item.content === question,
+    ),
+  ).toBeTruthy()
+  expect(
+    data.messages.some(
+      (item: { role: string; sources: unknown[] }) => item.role === 'assistant' && item.sources.length > 0,
+    ),
+  ).toBeTruthy()
 
   const deleted = await page.request.delete(`/api/chat/conversations/${thread.id}`)
   expect(deleted.ok()).toBeTruthy()
@@ -43,7 +54,7 @@ test('Lịch sử AI được lưu theo phiên đăng nhập, mở lại và xó
 test('Khách có thể hỏi nhưng không được xem lịch sử tài khoản', async ({ request }) => {
   const list = await request.get('/api/chat/conversations')
   expect(list.status()).toBe(401)
-  const answer = await request.post('/api/chat', {data: {message:'Đăng ký khai sinh cần giấy tờ gì?'}})
+  const answer = await request.post('/api/chat', { data: { message: 'Đăng ký khai sinh cần giấy tờ gì?' } })
   expect(answer.ok()).toBeTruthy()
   const result = await answer.json()
   expect(result.saved).toBe(false)

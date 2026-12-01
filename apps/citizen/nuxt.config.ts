@@ -1,6 +1,6 @@
 // SPDX-FileCopyrightText: 2026 CommuneOS Contributors
 // SPDX-License-Identifier: Apache-2.0
-import {fileURLToPath} from 'node:url'
+import { fileURLToPath } from 'node:url'
 export default defineNuxtConfig({
   compatibilityDate: '2025-05-01',
   devtools: { enabled: false },
@@ -8,25 +8,32 @@ export default defineNuxtConfig({
   // bundled into Cloudflare Workers. Nitro aliases it to an explicit guard.
   nitro: {
     alias: {
-      'pg-native': fileURLToPath(new URL('./server/shims/pg-native-unavailable.mjs', import.meta.url))
-    }
+      'pg-native': fileURLToPath(new URL('./server/shims/pg-native-unavailable.mjs', import.meta.url)),
+    },
   },
   modules: ['@nuxtjs/tailwindcss'],
   // Phông Be Vietnam Pro (OFL-1.1) đóng gói cùng ứng dụng, không tải từ máy chủ ngoài lúc chạy.
-  css: ['@fontsource/be-vietnam-pro/400.css', '@fontsource/be-vietnam-pro/500.css', '@fontsource/be-vietnam-pro/600.css', '@fontsource/be-vietnam-pro/700.css', '~/assets/css/shared-tokens.css'],
+  css: [
+    '@fontsource/be-vietnam-pro/400.css',
+    '@fontsource/be-vietnam-pro/500.css',
+    '@fontsource/be-vietnam-pro/600.css',
+    '@fontsource/be-vietnam-pro/700.css',
+    '~/assets/css/shared-tokens.css',
+  ],
   tailwindcss: { cssPath: '~/assets/css/main.css' },
   app: {
     head: {
       htmlAttrs: { lang: 'vi' },
       title: 'CommuneOS · Cổng dịch vụ công dân',
       meta: [
-        { name: 'description', content: 'Kênh công dân CommuneOS - nộp và theo dõi hồ sơ hành chính số (bản mô phỏng)' },
-        { name: 'viewport', content: 'width=device-width, initial-scale=1' }
+        {
+          name: 'description',
+          content: 'Kênh công dân CommuneOS - nộp và theo dõi hồ sơ hành chính số (bản mô phỏng)',
+        },
+        { name: 'viewport', content: 'width=device-width, initial-scale=1' },
       ],
-      link: [
-        { rel: 'icon', type: 'image/svg+xml', href: '/images/logo-communeos.svg' }
-      ]
-    }
+      link: [{ rel: 'icon', type: 'image/svg+xml', href: '/images/logo-communeos.svg' }],
+    },
   },
   runtimeConfig: {
     sessionSecret: process.env.SESSION_SECRET || '',
@@ -55,6 +62,6 @@ export default defineNuxtConfig({
     // Dịch vụ tệp của lõi (kho đối tượng). Để trống: lưu vào storageDir trên đĩa.
     filesUrl: process.env.FILES_URL || '',
     filesServiceToken: process.env.FILES_SERVICE_TOKEN || '',
-    public: { demoMode: process.env.DEMO_MODE !== 'false', systemName: 'CommuneOS' }
-  }
+    public: { demoMode: process.env.DEMO_MODE !== 'false', systemName: 'CommuneOS' },
+  },
 })

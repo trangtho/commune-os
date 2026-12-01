@@ -9,5 +9,5 @@ export const representationSchema = z.object({
   legalBasis: z.enum(['authorization', 'legal_representative']),
   authorizationReference: z.string().trim().max(120).default(''),
   procedureId: z.string().regex(/^[a-z0-9-]{2,80}$/),
-  validUntil: z.string().regex(/^\d{4}-\d{2}-\d{2}$/)
+  validUntil: z.string().regex(/^\d{4}-\d{2}-\d{2}$/),
 })

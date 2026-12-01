@@ -2,49 +2,85 @@
 <!-- SPDX-License-Identifier: Apache-2.0 -->
 <script setup lang="ts">
 import {
-  Search, ArrowRight, ChevronRight, FolderOpen, FilePlus2, Bot,
-  AlertTriangle, Layers3, Baby, Store, House, Files, Heart,
-  MapPinned, Sparkles
+  Search,
+  ArrowRight,
+  ChevronRight,
+  FolderOpen,
+  FilePlus2,
+  Bot,
+  AlertTriangle,
+  Layers3,
+  Baby,
+  Store,
+  House,
+  Files,
+  Heart,
+  MapPinned,
+  Sparkles,
 } from 'lucide-vue-next'
 import type { Component } from 'vue'
 import type { Procedure, Application } from '~/types/models'
 import { normalizeSearch } from '~/utils/search'
 
 definePageMeta({ title: 'Trang chủ' })
-const { data: procedures, error: procError, refresh: retryProcedures } = await useFetch<Procedure[]>('/api/procedures', { key: 'citizen-procedures' })
-const { data: recommendations } = await useFetch<{ personalized: boolean; items: (Procedure & { reasons: string[] })[] }>('/api/procedures/recommended', { key: 'citizen-procedure-recommendations' })
-const { data: auth } = await useFetch<{ authenticated: boolean; name?: string }>('/api/auth/me', { key: 'citizen-auth-home' })
-const { data: cases, error: casesError, refresh: refreshCases } = await useFetch<Application[]>('/api/applications', {
-  key: 'citizen-applications-home', immediate: Boolean(auth.value?.authenticated), default: () => []
+const {
+  data: procedures,
+  error: procError,
+  refresh: retryProcedures,
+} = await useFetch<Procedure[]>('/api/procedures', { key: 'citizen-procedures' })
+const { data: recommendations } = await useFetch<{
+  personalized: boolean
+  items: (Procedure & { reasons: string[] })[]
+}>('/api/procedures/recommended', { key: 'citizen-procedure-recommendations' })
+const { data: auth } = await useFetch<{ authenticated: boolean; name?: string }>('/api/auth/me', {
+  key: 'citizen-auth-home',
+})
+const {
+  data: cases,
+  error: casesError,
+  refresh: refreshCases,
+} = await useFetch<Application[]>('/api/applications', {
+  key: 'citizen-applications-home',
+  immediate: Boolean(auth.value?.authenticated),
+  default: () => [],
 })
 const { date } = useFormat()
 const search = ref('')
-const active = computed(() => cases.value?.filter(c => ['processing', 'submitted'].includes(c.status)).length || 0)
-const supplement = computed(() => cases.value?.filter(c => c.status === 'supplement').length || 0)
-const suggestions = computed(() => (
-  recommendations.value?.personalized ? recommendations.value.items : (procedures.value || [])
-).filter(p => normalizeSearch(`${p.title} ${p.summary} ${p.category}`).includes(normalizeSearch(search.value))).slice(0, 4))
+const active = computed(() => cases.value?.filter((c) => ['processing', 'submitted'].includes(c.status)).length || 0)
+const supplement = computed(() => cases.value?.filter((c) => c.status === 'supplement').length || 0)
+const suggestions = computed(() =>
+  (recommendations.value?.personalized ? recommendations.value.items : procedures.value || [])
+    .filter((p) => normalizeSearch(`${p.title} ${p.summary} ${p.category}`).includes(normalizeSearch(search.value)))
+    .slice(0, 4),
+)
 // Hồ sơ cần bổ sung được đưa lên trước; phần trang chủ hiển thị tối đa ba hồ sơ.
-const ongoing = computed(() => (cases.value || [])
-  .filter(c => ['supplement', 'submitted', 'processing'].includes(c.status))
-  .sort((a, b) => (a.status === 'supplement' ? 0 : 1) - (b.status === 'supplement' ? 0 : 1))
-  .slice(0, 3))
+const ongoing = computed(() =>
+  (cases.value || [])
+    .filter((c) => ['supplement', 'submitted', 'processing'].includes(c.status))
+    .sort((a, b) => (a.status === 'supplement' ? 0 : 1) - (b.status === 'supplement' ? 0 : 1))
+    .slice(0, 3),
+)
 const quickTerms = ['Khai sinh', 'Hộ kinh doanh', 'Cư trú', 'Chứng thực']
 const procedureIcons: Record<string, Component> = {
-  'Hộ tịch': Baby, 'Kinh doanh': Store, 'Cư trú': House,
-  'Chứng thực': Files, 'Y tế': Heart, 'Đất đai – Xây dựng': MapPinned
+  'Hộ tịch': Baby,
+  'Kinh doanh': Store,
+  'Cư trú': House,
+  'Chứng thực': Files,
+  'Y tế': Heart,
+  'Đất đai – Xây dựng': MapPinned,
 }
 const procedureTones: Record<string, string> = {
-  'Hộ tịch': 'home-icon-blue', 'Kinh doanh': 'home-icon-rose',
-  'Cư trú': 'home-icon-green', 'Chứng thực': 'home-icon-violet',
-  'Đất đai – Xây dựng': 'home-icon-green'
+  'Hộ tịch': 'home-icon-blue',
+  'Kinh doanh': 'home-icon-rose',
+  'Cư trú': 'home-icon-green',
+  'Chứng thực': 'home-icon-violet',
+  'Đất đai – Xây dựng': 'home-icon-green',
 }
 function searchFor(term: string) {
   navigateTo('/thu-tuc?q=' + encodeURIComponent(term))
 }
-const suggestionReasons = (id: string) => recommendations.value?.personalized
-  ? recommendations.value.items.find(p => p.id === id)?.reasons
-  : undefined
+const suggestionReasons = (id: string) =>
+  recommendations.value?.personalized ? recommendations.value.items.find((p) => p.id === id)?.reasons : undefined
 </script>
 
 <template>
@@ -77,7 +113,9 @@ const suggestionReasons = (id: string) => recommendations.value?.personalized
             type="button"
             class="citizen-home-chip"
             @click="searchFor(term)"
-          >{{ term }}</button>
+          >
+            {{ term }}
+          </button>
         </div>
         <NuxtLink to="/tim-theo-tinh-huong" class="citizen-home-text-link">
           Chưa biết tên thủ tục? Tìm theo tình huống
@@ -98,7 +136,9 @@ const suggestionReasons = (id: string) => recommendations.value?.personalized
         <span class="citizen-home-action-icon home-action-green"><FolderOpen :size="22" /></span>
         <span class="min-w-0 flex-1">
           <b class="citizen-home-action-title">Theo dõi hồ sơ</b>
-          <span class="citizen-home-action-description">{{ auth?.authenticated ? `${active} hồ sơ đang giải quyết` : 'Xem tiến độ, nhận kết quả' }}</span>
+          <span class="citizen-home-action-description">{{
+            auth?.authenticated ? `${active} hồ sơ đang giải quyết` : 'Xem tiến độ, nhận kết quả'
+          }}</span>
         </span>
         <ChevronRight class="citizen-home-action-arrow" :size="20" />
       </NuxtLink>
@@ -112,12 +152,7 @@ const suggestionReasons = (id: string) => recommendations.value?.personalized
       </NuxtLink>
     </section>
 
-    <NuxtLink
-      v-if="supplement"
-      to="/ho-so?status=supplement"
-      class="citizen-home-alert"
-      role="status"
-    >
+    <NuxtLink v-if="supplement" to="/ho-so?status=supplement" class="citizen-home-alert" role="status">
       <AlertTriangle :size="23" class="shrink-0" />
       <span class="min-w-0 flex-1">
         <b>{{ supplement }} hồ sơ cần bổ sung giấy tờ</b>
@@ -126,7 +161,11 @@ const suggestionReasons = (id: string) => recommendations.value?.personalized
       <ArrowRight class="shrink-0" :size="19" />
     </NuxtLink>
 
-    <section v-if="auth?.authenticated && ongoing.length" class="citizen-home-section" aria-labelledby="home-ongoing-title">
+    <section
+      v-if="auth?.authenticated && ongoing.length"
+      class="citizen-home-section"
+      aria-labelledby="home-ongoing-title"
+    >
       <div class="citizen-home-section-heading">
         <h2 id="home-ongoing-title">Hồ sơ đang giải quyết</h2>
         <NuxtLink to="/ho-so" class="citizen-home-text-link">Xem tất cả <ChevronRight :size="16" /></NuxtLink>
@@ -164,7 +203,13 @@ const suggestionReasons = (id: string) => recommendations.value?.personalized
         Không tìm thấy thủ tục phù hợp với từ khóa đang nhập.
       </div>
       <div v-else class="citizen-home-procedures">
-        <NuxtLink v-for="p in suggestions" :key="p.id" :to="`/thu-tuc/${p.id}`" :title="suggestionReasons(p.id)?.join(' · ')" class="panel citizen-home-procedure">
+        <NuxtLink
+          v-for="p in suggestions"
+          :key="p.id"
+          :to="`/thu-tuc/${p.id}`"
+          :title="suggestionReasons(p.id)?.join(' · ')"
+          class="panel citizen-home-procedure"
+        >
           <span :class="['citizen-home-procedure-icon', procedureTones[p.category] || 'home-icon-blue']">
             <component :is="procedureIcons[p.category] || Files" :size="22" />
           </span>

@@ -16,8 +16,15 @@ const id = computed(() => `${props.idPrefix}-${props.field.key}`)
     </select>
     <textarea v-else-if="field.type === 'textarea'" :id="id" v-model="model" class="field min-h-20" maxlength="500" />
     <template v-else>
-      <input :id="id" v-model="model" class="field" :type="field.type || 'text'" maxlength="300"
-        :list="field.suggestions ? `${id}-list` : undefined" :required="field.key === 'full_name'" />
+      <input
+        :id="id"
+        v-model="model"
+        class="field"
+        :type="field.type || 'text'"
+        maxlength="300"
+        :list="field.suggestions ? `${id}-list` : undefined"
+        :required="field.key === 'full_name'"
+      />
       <datalist v-if="field.suggestions" :id="`${id}-list`">
         <option v-for="s in field.suggestions" :key="s" :value="s" />
       </datalist>
