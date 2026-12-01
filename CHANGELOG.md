@@ -11,6 +11,18 @@ Mọi thay đổi đáng chú ý của dự án được ghi tại đây.
 
 ## [Chưa phát hành]
 
+### Tài liệu (2026-12-01)
+
+- README có phần "Hướng phát triển": HSM, OpenTelemetry, đa ngôn ngữ, Kanban, PWA, WebGIS, NGSI-LD, gói theo lĩnh vực.
+
+### Thêm (GitOps kéo từ Git, 2026-12-01)
+
+- Máy chủ tự cập nhật theo Git (`core/ops/gitops.sh`, `make gitops-install` cài systemd timer 5 phút một lần): theo tag
+  phát hành mới nhất (`GITOPS_REF=v*`) hoặc một nhánh; sao lưu trước khi cập nhật, tự quay về phiên bản trước khi
+  `make up` lỗi và không thử lại bản lỗi; báo lệch khi tệp do Git quản lý bị sửa tay trên máy chủ. Chỉ chạy khi
+  `GITOPS_ENABLED=true` (máy phát triển không bị chuyển về tag). Kiểm thử `make gitops-test` trên repo Git giả lập, chạy
+  trong CI.
+
 ### Thay đổi (giao diện gọn để trình diễn, bộ công cụ viết gói, 2026-12-01)
 
 - Trang chủ Kênh người dân chỉ giữ việc chính (tìm thủ tục, nộp, theo dõi hồ sơ): bỏ thẻ trợ lý AI trùng với thanh
@@ -294,7 +306,7 @@ Mọi thay đổi đáng chú ý của dự án được ghi tại đây.
 
 ### Thêm (lõi dùng chung cho nhiều gói nghiệp vụ, ví dụ doanh nghiệp, 2026-11-27)
 
-- Ví dụ doanh nghiệp chạy trên cùng lõi ([examples/doanh-nghiep](examples/doanh-nghiep/README.md)): đơn vị
+- Ví dụ doanh nghiệp chạy trên cùng lõi ([modules/doanh-nghiep](modules/doanh-nghiep/README.md), trước đây ở `examples/doanh-nghiep`): đơn vị
   "Công ty A", giám đốc, nhân viên tạo qua API tài khoản của lõi; quy trình BPMN duyệt đơn nghỉ phép; dữ liệu trong
   schema riêng, cách ly đơn vị bằng RLS; ghi sổ ghi nhận. `make example-enterprise` nạp gói và kiểm thử 8 mục qua cổng
   API; CI chạy bài này.

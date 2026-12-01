@@ -106,6 +106,25 @@ git pull
 make up          # check-env báo nếu .env thiếu biến mới; migration chạy lại được; chờ dịch vụ sẵn sàng
 ```
 
+### Tự cập nhật theo Git (GitOps)
+
+Máy chủ tự kéo phiên bản từ Git, không ai sửa tay trên máy chủ: phát hành tag mới (ví dụ `v0.2.0`) là máy chủ tự
+cập nhật trong vòng 5 phút ([gitops.sh](gitops.sh)).
+
+```bash
+# Trên máy chủ, trong thư mục mã nguồn đã clone, .env đã cấu hình và make up chạy được:
+#   GITOPS_ENABLED=true     (chỉ máy chủ; máy phát triển để false)
+#   GITOPS_REF=v*           tag phát hành mới nhất; hoặc tên nhánh, ví dụ main
+make gitops-install    # systemd timer 5 phút một lần (cần sudo, người dùng thuộc nhóm docker)
+make gitops-status     # phiên bản đang chạy, kết quả lần đồng bộ cuối
+make gitops-sync       # đồng bộ ngay
+```
+
+Mỗi lần đồng bộ: tệp do Git quản lý bị sửa tay thì dừng, báo lệch (`drift`); có phiên bản mới thì `make backup`, chuyển
+sang phiên bản đó, `make up`; `make up` lỗi thì tự quay về phiên bản trước và không thử lại bản lỗi đó (cho tới khi có
+phiên bản mới, hoặc xóa `.gitops/failed`). Trạng thái ở `.gitops/status`, nhật ký ở `.gitops/sync.log`. Quay về bản cũ
+có chủ đích: gắn tag mới trỏ vào commit cũ, hoặc revert trên Git. Gỡ: `make gitops-uninstall`.
+
 ## Giám sát hệ thống (tùy chọn)
 
 Prometheus thu thập metrics APISIX, Keycloak, PostgreSQL và health probe của các dịch vụ lõi. Grafana cung cấp

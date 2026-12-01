@@ -30,6 +30,7 @@ Bài dự thi Phần mềm nguồn mở, Olympic Tin học Sinh viên Việt Nam
 
 - [Kiến trúc](#kiến-trúc)
 - [Đối chiếu yêu cầu đề thi](#đối-chiếu-yêu-cầu-đề-thi)
+- [Hướng phát triển](#hướng-phát-triển)
 - [Bắt đầu nhanh](#bắt-đầu-nhanh)
 - [Kiểm thử](#kiểm-thử)
 - [Cấu hình và triển khai](#cấu-hình-và-triển-khai)
@@ -138,7 +139,18 @@ AI chạy trong mạng Docker không có đường ra Internet; không gọi API
 | Phân tách theo vòng đời dữ liệu | Sự kiện thiết bị nóng trong PostgreSQL, quá hạn chuyển sang Parquet trên kho lạnh, truy vấn lịch sử bằng DuckDB |
 | Hội tụ IT/OT | Cảm biến ảo → MQTT → bản sao số → bất thường mở quy trình BPMN cho cán bộ (`make iot-scenario`) |
 | Quản trị dữ liệu | Sổ ghi nhận hash-chain ghi nguồn gốc thay đổi, mốc ký số chống viết lại cả chuỗi; nhật ký truy cập dữ liệu cá nhân; thời hạn lưu trữ |
-| Zero-trust, GitOps | JWT tại cổng, RLS tại cơ sở dữ liệu, quét mã độc khi tải tệp; hạ tầng khai báo trong `docker-compose.yml`; CI kiểm tra mỗi pull request |
+| Zero-trust, GitOps | JWT tại cổng, RLS tại cơ sở dữ liệu, quét mã độc khi tải tệp; hạ tầng khai báo trong `docker-compose.yml`, CI kiểm tra mỗi pull request; máy chủ tự kéo phiên bản từ Git (tag phát hành), sao lưu trước khi cập nhật, tự quay về khi lỗi, báo khi bị sửa tay (`make gitops-install`, [core/ops](core/ops/README.md#tự-cập-nhật-theo-git-gitops)) |
+
+## Hướng phát triển
+
+| Hướng | Việc tiếp theo |
+| --- | --- |
+| Bảo mật | Khóa ký sổ ghi nhận trong HSM (PKCS#11, SoftHSM trên máy chủ không có phần cứng); tài khoản dịch vụ riêng cho worker IT/OT |
+| Vận hành | Truy vết phân tán OpenTelemetry nối tiếp mã `X-Request-Id`; trạng thái GitOps trên bảng quản trị |
+| Biên mạng | Đa ngôn ngữ (tiếng Việt, tiếng Anh) cho ứng dụng và thông báo lỗi của lõi |
+| Không gian H-P-D-I | Bảng Kanban, lịch cho cán bộ; ứng dụng di động (PWA) cho cán bộ hiện trường; bản đồ WebGIS; bản sao số theo NGSI-LD |
+| Tầng 3 | Thêm gói theo lĩnh vực (y tế, giáo dục, sản xuất) bằng `make module-create`; kho gói cộng đồng dùng chung hợp đồng `module.json` |
+| Cộng đồng | Phát hành theo phiên bản ngữ nghĩa, mỗi bản kèm SBOM; nhận đóng góp qua pull request ([CONTRIBUTING.md](CONTRIBUTING.md)) |
 
 ## Bắt đầu nhanh
 
@@ -206,6 +218,7 @@ chỉ dùng trên máy phát triển:
 | `make test-architecture` | Hợp đồng kiến trúc: ứng dụng chỉ gọi lõi qua cổng, mã dùng chung đồng bộ |
 | `make test-sdk`, `make module-validate` | Bộ công cụ viết gói, khai báo `module.json` của mọi gói |
 | `make monitoring-test`, `make iot-test`, `make iot-sql-test` | Cấu hình giám sát; gói IT/OT |
+| `make gitops-test` | GitOps: cập nhật theo tag, quay về khi lỗi, phát hiện sửa tay (repo Git giả lập) |
 | `make format-check` | Mã đã định dạng theo `.prettierrc.json` (`make format` để định dạng) |
 | `reuse lint` | Tiêu đề giấy phép của mọi tệp |
 
@@ -220,6 +233,7 @@ Mọi cấu hình nằm trong `.env`, có chú thích từng biến trong [.env.
 | Mạng nội bộ, HTTPS (Caddy tự cấp chứng chỉ), reverse proxy khác | [core/ops](core/ops/README.md) |
 | Đổi bí mật, cập nhật phiên bản | [core/ops](core/ops/README.md#bí-mật-trong-env) |
 | Sao lưu, khôi phục | `make backup`, `make restore BACKUP=...` ([core/backup](core/backup/README.md)) |
+| Tự cập nhật theo Git (GitOps) | `make gitops-install` trên máy chủ ([core/ops](core/ops/README.md#tự-cập-nhật-theo-git-gitops)) |
 | Quét mã độc | `docker compose --profile antivirus up -d antivirus`, đặt `CLAMAV_HOST=antivirus` |
 | Giám sát hệ thống | `make monitoring-up`: Prometheus, Grafana (http://localhost:3300), Alertmanager |
 | IT/OT mô phỏng | `make iot-up`: broker MQTT, worker, thiết bị ảo ([gói quản lý thiết bị](modules/quan-ly-thiet-bi/README.md)) |
