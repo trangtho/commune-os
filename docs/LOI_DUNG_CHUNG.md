@@ -118,7 +118,8 @@ Các bước khi tự viết, theo mẫu [modules/doanh-nghiep](../modules/doanh
    khai báo gì thì gói dùng cho mọi loại đơn vị); `catalogs` cho danh mục cấu hình trong bảng quản trị (`name`, `title`,
    `view`, `key`, `fields`, `save`, `tenantToggle`, hoặc `page` nếu gói có trang riêng; bảng quản trị tự dựng thẻ trên trang "Gói nghiệp vụ",
    trang danh mục, tab bật/tắt theo đơn vị; mẫu: danh mục "Loại đơn nghỉ phép" của gói doanh nghiệp,
-   [cơ chế](../core/db/init/16-danh-muc.sql)); `registration` và
+   [cơ chế](../core/db/init/16-danh-muc.sql); khung do `make module-create` sinh có sẵn một danh mục mẫu, thêm
+   `KIND="Tên loại"` thì có cả `tenantKind`); `registration` và
    `identity` nếu gói có người dùng bên ngoài tự đăng ký (như công dân của gói xã); `api-docs.yaml` cạnh `module.json`
    để trang tài liệu API hiện đường dẫn riêng của gói.
    Hàm đổi trạng thái phải kiểm tra `public.is_workflow_call()` để mọi bước đi qua sơ đồ.

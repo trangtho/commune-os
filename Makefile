@@ -70,6 +70,7 @@ SDK = docker run --rm --user "$$(id -u):$$(id -g)" -v "$(CURDIR)":/w -w /w node:
 # Chỉ nhận NAME, TITLE ghi trên dòng lệnh (máy có thể sẵn biến môi trường NAME).
 SDK_NAME = $(if $(filter command line,$(origin NAME)),$(NAME))
 SDK_TITLE = $(if $(filter command line,$(origin TITLE)),$(TITLE))
+SDK_KIND = $(if $(filter command line,$(origin KIND)),$(KIND))
 
 # Định dạng mã bằng Prettier (MIT), chạy qua npx trong Node 22 của Docker, không thêm vào dependency của ứng dụng.
 PRETTIER = docker run --rm --user "$$(id -u):$$(id -g)" -e npm_config_cache=/tmp/npm -v "$(CURDIR)":/w -w /w node:22-alpine npx -y prettier@3.3.3
@@ -83,9 +84,9 @@ format-check: ## Kiểm tra mã đã định dạng chưa (không sửa tệp)
 	$(PRETTIER) --check --log-level warn $(FORMAT_GLOBS)
 
 .PHONY: module-create module-validate test-sdk
-module-create: ## Sinh khung gói nghiệp vụ mới chạy được ngay: make module-create NAME=ten-goi [TITLE="Tên hiển thị"]
-	@[ -n "$(SDK_NAME)" ] || { echo 'Dùng: make module-create NAME=ten-goi [TITLE="Tên hiển thị"]'; exit 1; }
-	$(SDK) create "$(SDK_NAME)" --title "$(SDK_TITLE)"
+module-create: ## Sinh khung gói nghiệp vụ mới chạy được ngay: make module-create NAME=ten-goi [TITLE="Tên hiển thị"] [KIND="Loại đơn vị"]
+	@[ -n "$(SDK_NAME)" ] || { echo 'Dùng: make module-create NAME=ten-goi [TITLE="Tên hiển thị"] [KIND="Loại đơn vị"]'; exit 1; }
+	$(SDK) create "$(SDK_NAME)" --title "$(SDK_TITLE)" --kind "$(SDK_KIND)"
 
 module-validate: ## Kiểm tra module.json của mọi gói (hoặc NAME=ten-goi) theo hợp đồng lõi đọc khi nạp gói
 	$(SDK) validate $(SDK_NAME)

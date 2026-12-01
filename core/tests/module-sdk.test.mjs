@@ -64,6 +64,24 @@ test('Khung gói vừa sinh qua kiểm tra, đủ tệp, không trùng với gó
   rmSync(dir, { recursive: true, force: true })
 })
 
+test('Khung gói có danh mục mẫu; KIND thì gói định nghĩa loại đơn vị riêng', () => {
+  const dir = tmp()
+  cpSync(MODULES, dir, { recursive: true })
+  createModule(dir, 'truong-hoc', 'Quản lý trường học', 'Trường học')
+  createModule(dir, 'dung-chung', 'Dùng chung')
+  const a = readJson(join(dir, 'truong-hoc', 'module.json'))
+  const b = readJson(join(dir, 'dung-chung', 'module.json'))
+  assert.deepEqual(a.tenantKind, { code: 'truong-hoc', title: 'Trường học' })
+  assert.equal(b.tenantKind, undefined, 'không KIND: gói dùng cho mọi loại đơn vị')
+  assert.equal(a.catalogs[0].name, 'loai-de-nghi')
+  assert.equal(a.catalogs[0].view, 'truong_hoc_types')
+  const { results, cross } = validateAll(dir)
+  assert.deepEqual(results.get('truong-hoc').errors, [])
+  assert.deepEqual(results.get('dung-chung').errors, [])
+  assert.deepEqual(cross, [])
+  rmSync(dir, { recursive: true, force: true })
+})
+
 test('Không sinh gói trùng thư mục, tên sai, tên dành cho lõi', () => {
   const dir = tmp()
   createModule(dir, 'thiet-bi', 'Thiết bị')
