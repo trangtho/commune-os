@@ -54,6 +54,7 @@ Phiên bản là bản cài đặt chính xác ghi trong `package-lock.json` c�
 | `@types/pg`           | 8.23.1    | MIT        | `apps/citizen` (LISTEN thời gian thực)        |
 | `@types/node`         | 22.20.5   | MIT        | `apps/citizen`, `apps/commune`                 |
 | `@playwright/test`    | 1.65.1    | Apache-2.0 | `apps/citizen`, kiểm thử giao diện             |
+| Prettier              | 3.3.3     | MIT        | Định dạng mã (`make format`), chạy qua `npx` trong Docker, không đóng gói cùng ứng dụng |
 
 Các dịch vụ của lõi (`core/orchestrator`, `core/files`, `core/accounts`, `core/ai`) chỉ dùng Node.js, không có thư viện ngoài.
 
