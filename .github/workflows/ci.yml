@@ -116,6 +116,14 @@ jobs:
           docker compose logs --no-color --tail=80 db-setup identity-setup rest-keys rest gateway accounts orchestrator citizen commune admin || true
           docker compose --profile monitoring --profile iot logs --no-color --tail=80 iot-db-setup iot-worker iot-simulator mqtt iot-cold-storage prometheus grafana postgres-exporter monitor-db-setup || true
 
+  gitops:
+    name: GitOps (kéo từ Git)
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Cập nhật theo tag, quay về khi lỗi, phát hiện sửa tay (repo Git giả lập)
+        run: make gitops-test
+
   format:
     name: Định dạng mã (Prettier)
     runs-on: ubuntu-latest

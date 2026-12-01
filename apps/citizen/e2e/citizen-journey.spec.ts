@@ -42,7 +42,9 @@ test('Công dân đăng nhập → nộp → tra cứu được hồ sơ thật'
       .locator('input[type=file]')
       .setInputFiles({ name: 'mau-kiem-thu.png', mimeType: 'image/png', buffer: png })
     await card.getByRole('button', { name: 'Xác nhận tải tài liệu' }).click()
-    await expect(card.getByText('mau-kiem-thu.png')).toBeVisible()
+    // exact: chờ tên tệp trong danh sách đã tải (sau khi tải xong); dòng "Đã chọn: mau-kiem-thu.png" hiện ngay từ lúc
+    // chọn tệp, khớp sớm thì vòng sau chọn tệp khi ô chọn còn khóa và bị bỏ qua.
+    await expect(card.getByText('mau-kiem-thu.png', { exact: true })).toBeVisible()
   }
   await page.getByRole('button', { name: /Tiếp tục rà soát/ }).click()
   await page.getByRole('checkbox', { name: /Tôi xác nhận thông tin đã kê khai/ }).check()
@@ -50,8 +52,12 @@ test('Công dân đăng nhập → nộp → tra cứu được hồ sơ thật'
   await expect(page).toHaveURL(/\/nop-thanh-cong\/HS-/)
   const id = decodeURIComponent(new URL(page.url()).pathname.split('/').at(-1) || '')
   await page.goto('/tra-cuu')
-  await page.locator('#case-search').fill(id)
-  await page.getByRole('button', { name: 'Tra cứu', exact: true }).click()
+  // Gõ trước khi Vue hydrate xong thì ô có chữ nhưng v-model còn rỗng, bấm Tra cứu không làm gì: thử lại đến khi tìm.
+  await expect(async () => {
+    await page.locator('#case-search').fill(id)
+    await page.getByRole('button', { name: 'Tra cứu', exact: true }).click()
+    await expect(page).toHaveURL(/[?&]q=/, { timeout: 2_000 })
+  }).toPass()
   await expect(page.getByText(id).first()).toBeVisible()
   await page.goto(`/ho-so/${encodeURIComponent(id)}`)
   await expect(page.getByText(id).first()).toBeVisible()
