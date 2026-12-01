@@ -128,6 +128,19 @@ test('module.json sai bị bắt đúng chỗ', () => {
     }),
     /không tạo hàm api\.ham_khong_co/,
   )
+  // Hồ dữ liệu (mục "lake"): bảng ảo lake.<view> phải có trong SQL của gói; tên tập đúng quy ước.
+  assert.match(
+    broken((m) => {
+      m.lake = [{ name: 'don_nghi', title: 'Đơn nghỉ', view: 'khong_co' }]
+    }),
+    /không tạo bảng ảo lake\.khong_co/,
+  )
+  assert.match(
+    broken((m) => {
+      m.lake = [{ name: 'Sai-Ten', title: 'x', view: 'v' }]
+    }),
+    /"lake": tên tập dữ liệu "Sai-Ten" không hợp lệ/,
+  )
   assert.match(
     broken((m) => {
       m.workflows[0].view = 'bang_khong_co'

@@ -8,6 +8,7 @@ loại đối tượng có quy trình (GET /api/dieu-hanh → /rest/rpc/ops_summ
 <script setup lang="ts">
 import { Activity, AlertTriangle, CheckCircle2, Clock3, Inbox, RefreshCw, Timer } from 'lucide-vue-next'
 import type { DailyPoint } from '~/utils/ops-chart'
+import type { Governance } from '~/components/DataGovernance.vue'
 
 type StatusRow = { status: string; count: number; final: boolean }
 type Resource = {
@@ -31,6 +32,7 @@ type Summary = {
   totals: { new: number; finished: number; events: number; open: number; overdue: number }
   daily: DailyPoint[]
   resources: Resource[]
+  governance?: Governance
 }
 type Widget = {
   module: string
@@ -210,5 +212,9 @@ const doneRows = (r: Resource) =>
         <OpsBarList v-else :items="w.items" :unit="w.unit" />
       </section>
     </div>
+
+    <DataLake />
+
+    <DataGovernance :governance="summary?.governance" :widgets="data?.widgets" />
   </div>
 </template>

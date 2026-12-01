@@ -83,6 +83,10 @@ SELECT public.stats_widgets_sync(:'m', :'manifest'::json -> 'stats');
 SELECT public.agents_sync(:'m', :'manifest'::json -> 'agents');
 SELECT public.catalogs_sync(:'m', :'manifest'::json -> 'catalogs');
 SQL
+  # Tập dữ liệu chuyển xuống hồ dữ liệu (mục "lake", core/db/init/17-ho-du-lieu.sql).
+  psql -q -v ON_ERROR_STOP=1 -v m="$m" -v manifest="$(cat "$manifest")" >/dev/null <<'SQL'
+SELECT public.lake_registry_sync(:'m', :'manifest'::json -> 'lake');
+SQL
   psql -q -v ON_ERROR_STOP=1 -v manifest="$(cat "$manifest")" <<'SQL'
 INSERT INTO core_modules (name, title, version, kind_code, kind_title, tenant_kinds)
 VALUES (:'manifest'::json ->> 'name', :'manifest'::json ->> 'title', :'manifest'::json ->> 'version',
@@ -103,6 +107,8 @@ psql -q -v ON_ERROR_STOP=1 -c "DELETE FROM core_workflows WHERE module NOT IN ($
 psql -q -v ON_ERROR_STOP=1 -c "DELETE FROM core_stats_widgets WHERE module NOT IN (${list:-''})"
 psql -q -v ON_ERROR_STOP=1 -c "DELETE FROM core_agents WHERE module <> 'core' AND module NOT IN (${list:-''})"
 psql -q -v ON_ERROR_STOP=1 -c "DELETE FROM core_catalogs WHERE module NOT IN (${list:-''})"
+# Tập dữ liệu của gói đã gỡ: ngừng chuyển mới, giữ danh mục phân vùng đã chuyển để lịch sử vẫn tra được.
+psql -q -v ON_ERROR_STOP=1 -c "UPDATE core_lake_datasets SET active = false WHERE module <> 'core' AND module NOT IN (${list:-''})"
 # Đơn vị cài trước khi có loại đơn vị: lấy loại từ gói đang bật có định nghĩa loại (xã bật gói xa → loại xa).
 psql -q -v ON_ERROR_STOP=1 -c "UPDATE tenants t SET kind = (SELECT m.kind_code FROM tenant_modules tm JOIN core_modules m ON m.name = tm.module WHERE tm.tenant_id = t.id AND m.kind_code IS NOT NULL ORDER BY tm.enabled_at LIMIT 1) WHERE t.kind IS NULL"
 

@@ -8,6 +8,7 @@ const services = [
   ['Workflow', 'http://orchestrator:3000/health'],
   ['Accounts', 'http://accounts:3000/health'],
   ['Files', 'http://files:3000/health'],
+  ['Lake', 'http://lake:3000/health'],
   ['Storage', 'http://storage:8333/healthz'],
 ] as const
 export default defineEventHandler(async (event) => {

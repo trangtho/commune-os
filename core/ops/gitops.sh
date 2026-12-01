@@ -7,7 +7,8 @@
 #   1. Máy chủ bị sửa tay (tệp do Git quản lý có thay đổi chưa commit) → dừng, báo "lệch" (drift), không cập nhật.
 #   2. git fetch; phiên bản đích theo GITOPS_REF trong .env:
 #        "v*" (mặc định): tag phát hành mới nhất (so theo số phiên bản); tên nhánh, ví dụ "main": đầu nhánh đó.
-#   3. Đã đúng phiên bản đích → không làm gì. Khác → make backup (GITOPS_BACKUP=false để bỏ), chuyển sang phiên bản
+#   3. Đã đúng phiên bản đích → tự phục hồi (make heal: dựng lại dịch vụ bị dừng/mất, khởi động lại dịch vụ không đạt
+#      healthcheck), không cập nhật. Khác → make backup (GITOPS_BACKUP=false để bỏ), chuyển sang phiên bản
 #      đích, make up (dựng, chạy migration, chờ mọi dịch vụ sẵn sàng).
 #   4. make up lỗi → quay về phiên bản trước, make up lại, báo "failed"; ghi nhớ phiên bản lỗi (.gitops/failed) để
 #      không thử lại mỗi 5 phút. Phát hành phiên bản sửa (tag mới) thì tự cập nhật; muốn thử lại bản cũ: xóa tệp đó.
@@ -69,7 +70,12 @@ esac
 if [ -z "$TARGET" ]; then status error "Không tìm thấy phiên bản theo GITOPS_REF=$REF"; exit 1; fi
 WANT=$(git rev-parse "$TARGET^{commit}")
 HAVE=$(git rev-parse HEAD)
-if [ "$WANT" = "$HAVE" ]; then status ok "Đang chạy đúng $TARGET"; exit 0; fi
+if [ "$WANT" = "$HAVE" ]; then
+  if HEAL=$($MAKE --no-print-directory heal 2>>"$STATE/sync.log"); then
+    status ok "Đang chạy đúng $TARGET; $(echo "$HEAL" | tail -1)"; exit 0
+  fi
+  status error "Đang chạy đúng $TARGET nhưng tự phục hồi lỗi: $(echo "$HEAL" | tail -1) (xem docker compose ps)"; exit 1
+fi
 if [ "$(cat "$STATE/failed" 2>/dev/null)" = "$WANT" ]; then
   status failed "Bỏ qua $TARGET: lần cập nhật trước đã lỗi; chờ phiên bản mới (xóa .gitops/failed để thử lại)"; exit 1
 fi

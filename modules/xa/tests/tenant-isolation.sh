@@ -117,6 +117,19 @@ code=$(curl -s -o /dev/null -w '%{http_code}' -X POST -H "Authorization: Bearer 
   --data-binary 'khong phai pdf' "$GW/files/dossiers/HS-2026-001248/documents?code=ket-qua")
 [ "$code" = "415" ] && ok "Tệp giả định dạng bị từ chối (415)" || fail "Tệp giả phải 415, nhận $code"
 
+# Kiểm dịch mã độc: PDF chứa mẫu thử EICAR (chuẩn kiểm thử phần mềm diệt virus, vô hại) bị ClamAV chặn trước khi lưu.
+# Ghép chuỗi lúc chạy để chính tệp kiểm thử này không bị phần mềm diệt virus trên máy người đóng góp báo nhầm.
+eicar_a='X5O!P%@AP[4\PZX54(P^)7CC)7}$EICAR'
+eicar_b='-STANDARD-ANTIVIRUS-TEST-FILE!$H+H*'
+{ printf '%%PDF-1.4\n1 0 obj\n<< /Type /EmbeddedFile /Length 68 >>\nstream\n'; printf '%s%s' "$eicar_a" "$eicar_b"
+  printf '\nendstream\nendobj\n%%%%EOF\n'; } > /tmp/communeos-eicar.pdf
+code=$(curl -s -o /tmp/communeos-eicar.json -w '%{http_code}' -X POST -H "Authorization: Bearer $TA" \
+  -H 'Content-Type: application/pdf' --data-binary @/tmp/communeos-eicar.pdf \
+  "$GW/files/dossiers/HS-2026-001248/documents?code=ket-qua&name=eicar.pdf")
+[ "$code" = "422" ] && ok "Tệp chứa mã độc mẫu (EICAR) bị kiểm dịch, không lưu vào kho (422)" ||
+  fail "Tệp EICAR phải bị chặn 422, nhận $code: $(head -c 200 /tmp/communeos-eicar.json)"
+rm -f /tmp/communeos-eicar.pdf /tmp/communeos-eicar.json
+
 # Thủ tục theo xã: cán bộ thấy danh mục của xã mình nhưng không tự bật/tắt được.
 n=$(curl -s -H "Authorization: Bearer $TA" "$GW/rest/procedures?select=id" |
   python3 -c 'import json,sys; print(len(json.load(sys.stdin)))')

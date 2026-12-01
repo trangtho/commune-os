@@ -48,6 +48,7 @@ const KEYS = new Set([
   'tenantKind',
   'tenantKinds',
   'catalogs',
+  'lake',
 ])
 const IDENTITY_KEYS = new Set(['_comment', 'roles', 'clients', 'userProfileAttributes', 'confidentialClients'])
 
@@ -294,6 +295,24 @@ export function validateModule(dir, name) {
     if (st.unit !== undefined && (typeof st.unit !== 'string' || st.unit.length > 20))
       err(`"stats" ${st.rpc}: "unit" tối đa 20 ký tự`)
     needFn(st.rpc, `"stats" ${st.rpc}`)
+  }
+
+  // lake (hồ dữ liệu: core/db/init/17-ho-du-lieu.sql, lake_registry_sync): bảng ảo lake.<view> có cột tenant_id, ts
+  if (m.lake !== undefined && !Array.isArray(m.lake)) err('"lake" phải là danh sách { name, title, view, dimension }')
+  const lakeNames = new Set()
+  for (const l of m.lake || []) {
+    if (!isObj(l) || !/^[a-z][a-z0-9_]{0,40}$/.test(l.name || '')) {
+      err(`"lake": tên tập dữ liệu "${l?.name}" không hợp lệ (chữ thường, số, gạch dưới)`)
+      continue
+    }
+    if (lakeNames.has(l.name)) err(`"lake": tập ${l.name} khai báo hai lần`)
+    lakeNames.add(l.name)
+    if (typeof l.title !== 'string' || !l.title.trim() || l.title.length > 120)
+      err(`"lake" ${l.name}: "title" bắt buộc, tối đa 120 ký tự`)
+    if (!FN_RE.test(l.view || '')) err(`"lake" ${l.name}: "view" là tên bảng ảo lake.<view>`)
+    else if (!new RegExp(`CREATE\\s+(OR\\s+REPLACE\\s+)?VIEW\\s+lake\\.${l.view}\\b`, 'i').test(sql))
+      err(`"lake" ${l.name}: SQL của gói không tạo bảng ảo lake.${l.view} (cột tenant_id, ts)`)
+    if (l.dimension !== undefined && !FN_RE.test(l.dimension)) err(`"lake" ${l.name}: "dimension" là tên cột`)
   }
 
   // tenantKind, tenantKinds (loại đơn vị: core/db/init/07-goi-nghiep-vu.sql, 08-goi-theo-don-vi.sql)

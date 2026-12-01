@@ -18,7 +18,7 @@ g() { git -C "$1" -c init.defaultBranch=main "$@" >/dev/null 2>&1; }
 
 git init -q --bare -b main "$T/remote.git"
 git clone -q "$T/remote.git" "$T/src" 2>/dev/null
-printf 'backup:\n\t@echo backup >> $(LOGF)\nup:\n\t@echo up $$(cat VERSION) >> $(LOGF)\n\t@! grep -q bad VERSION\n' > "$T/src/Makefile"
+printf 'backup:\n\t@echo backup >> $(LOGF)\nup:\n\t@echo up $$(cat VERSION) >> $(LOGF)\n\t@! grep -q bad VERSION\nheal:\n\t@echo heal >> $(LOGF)\n\t@echo "Đã phục hồi: api-docs"\n' > "$T/src/Makefile"
 release() { # release <nội dung VERSION> [tag]
   echo "$1" > "$T/src/VERSION"
   git -C "$T/src" add -A && git -C "$T/src" commit -q -m "phiên bản $1"
@@ -32,11 +32,13 @@ git -C "$T/server" -c advice.detachedHead=false checkout -q v0.1.0
 sync() { GITOPS_ENABLED=true GITOPS_DIR="$T/server" GITOPS_REF="${REF:-v*}" GITOPS_BACKUP=true MAKE="make LOGF=$T/log" sh "$SYNC" >/dev/null 2>&1; }
 field() { sed -n "s/^$1=//p" "$T/server/.gitops/status"; }
 running() { git -C "$T/server" describe --tags --always HEAD; }
-ups() { grep -c '^up' "$T/log" 2>/dev/null || echo 0; }
+ups() { n=$(grep -c '^up' "$T/log" 2>/dev/null); echo "${n:-0}"; }
 
 sync; r=$?
-[ "$r" = 0 ] && [ "$(field result)" = ok ] && [ "$(ups)" = 0 ] &&
-  ok "Đang đúng phiên bản đích (v0.1.0): không dựng lại" || fail "Đúng phiên bản: mã $r, kết quả $(field result), make up $(ups) lần"
+[ "$r" = 0 ] && [ "$(field result)" = ok ] && [ "$(ups)" = 0 ] && grep -q '^heal' "$T/log" &&
+  field message | grep -q 'Đã phục hồi: api-docs' &&
+  ok "Đang đúng phiên bản đích (v0.1.0): không dựng lại, chạy tự phục hồi (make heal)" ||
+  fail "Đúng phiên bản: mã $r, kết quả $(field result), make up $(ups) lần"
 
 release 2 v0.2.0
 sync; r=$?

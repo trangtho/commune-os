@@ -47,6 +47,7 @@
     "db/37-bat-goi-xa.sql",
     "db/38-thong-ke.sql",
     "db/39-tac-tu.sql",
+    "db/40-ho-du-lieu.sql",
     "db/25-api-comments.sql"
   ],
   "identity": "identity/realm.json",
@@ -113,6 +114,14 @@
       "title": "Thủ tục hành chính",
       "description": "Danh mục thủ tục, gói thủ tục, phiên bản; mở thủ tục cho từng xã ở trang chi tiết đơn vị.",
       "page": "/thu-tuc"
+    }
+  ],
+  "lake": [
+    {
+      "name": "xa_ho_so_su_kien",
+      "title": "Các bước của hồ sơ theo thủ tục, lĩnh vực",
+      "view": "xa_ho_so_su_kien",
+      "dimension": "event_type"
     }
   ],
   "stats": [

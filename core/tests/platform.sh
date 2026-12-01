@@ -159,6 +159,42 @@ wid=$(rpcj "$LT" ops_widgets '{}' | jget '",".join(sorted({w["module"] for w in 
   ok "Trung tâm điều hành: khách bị chặn (401); lãnh đạo chỉ thấy đơn vị mình (30 ngày, đủ từng ngày); quản trị thấy so sánh các đơn vị, không thấy dữ liệu nghiệp vụ; biểu đồ chỉ của gói đơn vị dùng" ||
   fail "Trung tâm điều hành: khách $c0, lãnh đạo '$own', quản trị '$sys', biểu đồ của gói '$wid' (đơn vị dùng '$M1')"
 
+# 5f. Quản trị dữ liệu của báo cáo: mỗi báo cáo kèm mốc căn cứ (dòng sổ ghi nhận), phả hệ (số liệu lấy từ đâu) và kiểm
+#     tra chất lượng tự động; chuỗi băm của sổ và mốc ký số đạt.
+gov=$(rpcj "$QT" ops_summary '{"p_days":30}' | jget '"%s|%s|%s" % (d["governance"]["basis"]["ledger_seq"] is not None,
+  d["governance"]["lineage"][0]["module"], "|".join(str({x["code"]: x["ok"] for x in d["governance"]["quality"]}.get(k))
+  for k in ("ledger_chain", "ledger_signed", "timestamps")))')
+lgov=$(rpcj "$LT" ops_summary '{"p_days":30}' | jget '"%s|%s" % (sorted(x["code"] for x in d["governance"]["quality"]) ==
+  ["freshness", "ledger_chain", "ledger_signed", "timestamps", "traceable"], d["governance"]["basis"]["ledger_hash"] is None or len(d["governance"]["basis"]["ledger_hash"]) == 64)')
+[ "$gov" = "True|core|True|True|True" ] && [ "$lgov" = "True|True" ] &&
+  ok "Báo cáo tổng hợp kèm mốc căn cứ trên sổ ghi nhận, phả hệ số liệu và kiểm tra chất lượng (chuỗi băm, mốc ký số, thời điểm) đều đạt" ||
+  fail "Quản trị dữ liệu của báo cáo: quản trị '$gov', lãnh đạo '$lgov'"
+
+# 5g. Hồ dữ liệu (vòng đời dữ liệu): chuyển các ngày đã khép sổ sang Parquet; số dòng trong hồ khớp cơ sở dữ liệu; chạy
+#     lại không chuyển trùng; người của đơn vị khác không thấy; tệp Parquet bị sửa thì phân tích từ chối (409).
+$COMPOSE exec -T lake python service.py --once >/dev/null 2>&1
+again=$($COMPOSE exec -T lake python service.py --once 2>/dev/null | grep -o '[0-9]\+' | head -1)
+range=$(echo "SELECT (now() AT TIME ZONE public.ops_timezone())::date - 399, (now() AT TIME ZONE public.ops_timezone())::date - 1" |
+  sql | tr '|' ' ')
+from=${range% *}; to=${range#* }
+db_rows=$(echo "SELECT count(*) FROM ledger_entries WHERE created_at >= ('$from'::date)::timestamp AT TIME ZONE public.ops_timezone()
+  AND created_at < ('$to'::date + 1)::timestamp AT TIME ZONE public.ops_timezone()" | sql)
+lake=$(curl -s -H "Authorization: Bearer $QT" "$GW/lake/so_ghi_nhan/daily?from=$from&to=$to" |
+  jget '"%s|%s" % (d["rows"], d["verified_sha256"] == d["partitions"])')
+own=$(curl -s -H "Authorization: Bearer $LT" "$GW/lake/datasets" | jget 'sum(x["tenants"] for x in d["datasets"])')
+c=$(code "$GW/lake/datasets")
+key=$(echo "SELECT object_key FROM core_lake_partitions WHERE dataset = 'so_ghi_nhan' ORDER BY day DESC LIMIT 1" | sql)
+# Bản cài mới có thể chưa có ngày nào khép sổ (mọi dòng sổ đều của hôm nay): không có tệp để thử sửa.
+tamper=409
+if [ -n "$key" ]; then
+  $COMPOSE exec -T lake python -c "import service as s, sys; st, b = s.s3('GET', sys.argv[1]); open('/tmp/goc', 'wb').write(b); s.s3('PUT', sys.argv[1], b + b'x')" "$key"
+  tamper=$(code -H "Authorization: Bearer $QT" "$GW/lake/so_ghi_nhan/daily?from=$from&to=$to")
+  $COMPOSE exec -T lake python -c "import service as s, sys; s.s3('PUT', sys.argv[1], open('/tmp/goc', 'rb').read())" "$key"
+fi
+[ "$lake" = "$db_rows|True" ] && [ "$again" = "0" ] && [ "$own" = "0" ] && [ "$c" = "401" ] && [ "$tamper" = "409" ] &&
+  ok "Hồ dữ liệu: $db_rows dòng sổ ghi nhận đã chuyển sang Parquet khớp cơ sở dữ liệu, mọi tệp kiểm SHA-256; chạy lại không chuyển trùng; đơn vị khác không thấy; tệp bị sửa bị từ chối (409)" ||
+  fail "Hồ dữ liệu: hồ '$lake', cơ sở dữ liệu $db_rows, chạy lại chuyển '$again', đơn vị mới thấy '$own' đơn vị, không token $c, tệp bị sửa $tamper"
+
 # 6. Không cài gói xã thì lõi không có bảng, API nào của gói xã.
 case ",$MODULES," in
   *,xa,*) echo "  BỎ QUA  Lõi không chứa bảng của gói xã (gói xã đang được cài)" ;;
