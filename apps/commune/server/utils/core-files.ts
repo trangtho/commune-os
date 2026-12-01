@@ -20,7 +20,11 @@ export async function coreFiles(
     headers,
     body: init.body,
   }).catch(() => null)
-  if (!res) throw createError({ statusCode: 502, statusMessage: 'Không gọi được dịch vụ tệp của lõi. Kiểm tra docker compose đã chạy chưa.' })
+  if (!res)
+    throw createError({
+      statusCode: 502,
+      statusMessage: 'Không gọi được dịch vụ tệp của lõi. Kiểm tra docker compose đã chạy chưa.',
+    })
   if (res.status === 401) {
     signOut(event)
     throw createError({ statusCode: 401, statusMessage: 'Phiên đăng nhập đã hết, vui lòng đăng nhập lại' })

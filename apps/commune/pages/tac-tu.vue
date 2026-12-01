@@ -42,20 +42,30 @@ const STATUS: Record<Proposal['status'], { label: string; cls: string }> = {
   expired: { label: 'Hết hạn', cls: 'bg-slate-100 text-slate-600' },
 }
 
-const { data, error, pending: loading, refresh } = await useFetch<{ pending: Proposal[]; recent: Proposal[]; agents: Agent[] }>(
-  '/api/tac-tu',
-  { key: 'agent-proposals' },
-)
+const {
+  data,
+  error,
+  pending: loading,
+  refresh,
+} = await useFetch<{ pending: Proposal[]; recent: Proposal[]; agents: Agent[] }>('/api/tac-tu', {
+  key: 'agent-proposals',
+})
 const { dateTime } = useFormat()
 const { data: staffAuth } = useNuxtData<{ role?: string }>('staff-auth')
 const isLeader = computed(() => staffAuth.value?.role === 'admin')
 const agentFilter = ref('')
-const shown = computed(() => (data.value?.pending || []).filter((p) => !agentFilter.value || p.agent === agentFilter.value))
+const shown = computed(() =>
+  (data.value?.pending || []).filter((p) => !agentFilter.value || p.agent === agentFilter.value),
+)
 const busy = ref<string | null>(null)
 const rejecting = ref<string | null>(null)
 const note = ref('')
 const message = ref('')
 
+function startReject(p: Proposal) {
+  rejecting.value = p.id
+  note.value = ''
+}
 const canDecide = (p: Proposal) => p.approver === 'staff' || isLeader.value
 
 async function decide(p: Proposal, approve: boolean) {
@@ -67,8 +77,10 @@ async function decide(p: Proposal, approve: boolean) {
       body: { approve, note: approve ? undefined : note.value.trim() || undefined },
     })
     message.value =
-      r.status === 'approved' ? `Đã thực hiện: ${p.title}.`
-        : r.status === 'rejected' ? `Đã từ chối: ${p.title}.`
+      r.status === 'approved'
+        ? `Đã thực hiện: ${p.title}.`
+        : r.status === 'rejected'
+          ? `Đã từ chối: ${p.title}.`
           : `Không thực hiện được: ${r.error || 'lỗi không rõ'}.`
     rejecting.value = null
     note.value = ''
@@ -85,7 +97,9 @@ async function decide(p: Proposal, approve: boolean) {
   <div class="space-y-4">
     <section class="panel p-4">
       <div class="flex flex-wrap items-start gap-3">
-        <span class="grid h-10 w-10 shrink-0 place-items-center rounded-full bg-brand-100 text-brand-700"><Bot :size="20" /></span>
+        <span class="grid h-10 w-10 shrink-0 place-items-center rounded-full bg-brand-100 text-brand-700"
+          ><Bot :size="20"
+        /></span>
         <div class="min-w-0 flex-1">
           <h2 class="panel-title">Đề xuất của tác tử AI</h2>
           <p class="text-sm text-slate-600">
@@ -101,7 +115,12 @@ async function decide(p: Proposal, approve: boolean) {
         <li v-for="a in data.agents" :key="a.name" class="rounded-lg border border-slate-200 p-3 text-sm">
           <div class="flex items-center justify-between gap-2">
             <span class="font-bold text-ink">{{ a.title }}</span>
-            <span :class="['rounded-full px-2 py-0.5 text-xs font-semibold', a.enabled ? 'bg-emerald-50 text-emerald-800' : 'bg-slate-100 text-slate-600']">
+            <span
+              :class="[
+                'rounded-full px-2 py-0.5 text-xs font-semibold',
+                a.enabled ? 'bg-emerald-50 text-emerald-800' : 'bg-slate-100 text-slate-600',
+              ]"
+            >
               {{ a.enabled ? 'Đang chạy' : 'Đã tắt' }}
             </span>
           </div>
@@ -114,12 +133,19 @@ async function decide(p: Proposal, approve: boolean) {
       </ul>
     </section>
 
-    <p v-if="message" class="rounded-lg border border-brand-200 bg-white p-3 text-sm text-brand-800" role="status">{{ message }}</p>
+    <p v-if="message" class="rounded-lg border border-brand-200 bg-white p-3 text-sm text-brand-800" role="status">
+      {{ message }}
+    </p>
 
     <section class="panel overflow-hidden">
       <div class="flex flex-wrap items-center gap-2 border-b border-slate-100 px-4 py-3">
         <h3 class="font-bold text-ink">Chờ duyệt ({{ shown.length }})</h3>
-        <select v-if="data?.agents?.length" v-model="agentFilter" class="field ml-auto !w-auto" aria-label="Lọc theo tác tử">
+        <select
+          v-if="data?.agents?.length"
+          v-model="agentFilter"
+          class="field ml-auto !w-auto"
+          aria-label="Lọc theo tác tử"
+        >
           <option value="">Mọi tác tử</option>
           <option v-for="a in data.agents" :key="a.name" :value="a.name">{{ a.title }}</option>
         </select>
@@ -131,23 +157,39 @@ async function decide(p: Proposal, approve: boolean) {
       <ul v-else class="divide-y divide-slate-100">
         <li v-for="p in shown" :key="p.id" class="space-y-2 px-4 py-3">
           <div class="flex flex-wrap items-baseline justify-between gap-x-3">
-            <NuxtLink :to="`/ho-so/${p.ref_id}`" class="font-bold text-ink hover:text-brand-700">{{ p.title }}</NuxtLink>
+            <NuxtLink :to="`/ho-so/${p.ref_id}`" class="font-bold text-ink hover:text-brand-700">{{
+              p.title
+            }}</NuxtLink>
             <small class="text-xs text-slate-600">{{ p.agent_title }} · {{ dateTime(p.created_at) }}</small>
           </div>
           <p class="text-sm text-slate-700">{{ p.reason }}</p>
           <p v-if="p.ai_note" class="flex gap-1.5 text-sm text-brand-800">
-            <Sparkles :size="15" class="mt-0.5 shrink-0" /><span>{{ p.ai_note }} <small class="text-slate-500">(AI cục bộ)</small></span>
+            <Sparkles :size="15" class="mt-0.5 shrink-0" /><span
+              >{{ p.ai_note }} <small class="text-slate-500">(AI cục bộ)</small></span
+            >
           </p>
           <div v-if="canDecide(p)" class="flex flex-wrap items-center gap-2">
             <button type="button" class="btn-primary !py-1.5" :disabled="busy === p.id" @click="decide(p, true)">
               <Check :size="15" />Duyệt
             </button>
-            <button v-if="rejecting !== p.id" type="button" class="btn-outline !py-1.5" :disabled="busy === p.id" @click="rejecting = p.id; note = ''">
+            <button
+              v-if="rejecting !== p.id"
+              type="button"
+              class="btn-outline !py-1.5"
+              :disabled="busy === p.id"
+              @click="startReject(p)"
+            >
               <X :size="15" />Từ chối
             </button>
             <form v-else class="flex flex-1 flex-wrap gap-2" @submit.prevent="decide(p, false)">
               <label :for="`note-${p.id}`" class="sr-only">Lý do từ chối</label>
-              <input :id="`note-${p.id}`" v-model="note" class="field min-w-48 flex-1 !py-1.5" maxlength="500" placeholder="Lý do (không bắt buộc)" />
+              <input
+                :id="`note-${p.id}`"
+                v-model="note"
+                class="field min-w-48 flex-1 !py-1.5"
+                maxlength="500"
+                placeholder="Lý do (không bắt buộc)"
+              />
               <button type="submit" class="btn-outline !py-1.5" :disabled="busy === p.id">Xác nhận từ chối</button>
               <button type="button" class="text-sm font-semibold text-slate-600" @click="rejecting = null">Hủy</button>
             </form>
@@ -160,11 +202,18 @@ async function decide(p: Proposal, approve: boolean) {
     <section v-if="data?.recent?.length" class="panel overflow-hidden">
       <h3 class="border-b border-slate-100 px-4 py-3 font-bold text-ink">Quyết định gần đây</h3>
       <ul class="divide-y divide-slate-100">
-        <li v-for="p in data.recent" :key="p.id" class="flex flex-wrap items-center gap-x-3 gap-y-1 px-4 py-2.5 text-sm">
-          <span :class="['rounded-full px-2 py-0.5 text-xs font-semibold', STATUS[p.status].cls]">{{ STATUS[p.status].label }}</span>
+        <li
+          v-for="p in data.recent"
+          :key="p.id"
+          class="flex flex-wrap items-center gap-x-3 gap-y-1 px-4 py-2.5 text-sm"
+        >
+          <span :class="['rounded-full px-2 py-0.5 text-xs font-semibold', STATUS[p.status].cls]">{{
+            STATUS[p.status].label
+          }}</span>
           <span class="min-w-0 flex-1 text-ink">{{ p.title }}</span>
           <small class="text-xs text-slate-600">
-            {{ p.decided_by_name || 'Hệ thống' }} · {{ dateTime(p.decided_at) }}<template v-if="p.decision_note || p.error"> · {{ p.decision_note || p.error }}</template>
+            {{ p.decided_by_name || 'Hệ thống' }} · {{ dateTime(p.decided_at)
+            }}<template v-if="p.decision_note || p.error"> · {{ p.decision_note || p.error }}</template>
           </small>
         </li>
       </ul>

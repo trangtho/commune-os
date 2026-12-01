@@ -7,7 +7,7 @@ import { dirname, resolve } from 'node:path'
 import { fileURLToPath } from 'node:url'
 
 const root = resolve(dirname(fileURLToPath(import.meta.url)), '..')
-const read = file => readFileSync(resolve(root, file), 'utf8')
+const read = (file) => readFileSync(resolve(root, file), 'utf8')
 
 test('Header removes redundant notification nav button and retains clickable bell preview', () => {
   const layout = read('layouts/default.vue')

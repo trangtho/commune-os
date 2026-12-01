@@ -11,6 +11,12 @@ Mọi thay đổi đáng chú ý của dự án được ghi tại đây.
 
 ## [Chưa phát hành]
 
+### Thay đổi (định dạng mã, 2026-12-01)
+
+- Định dạng mã thống nhất bằng Prettier (`.prettierrc.json`, `make format`, `make format-check`, CI kiểm tra); kiểm thử
+  đọc mã nguồn so khớp không phụ thuộc định dạng (`core/tests/source-match.mjs`). Trình xử lý sự kiện nhiều câu lệnh
+  trong template chuyển thành hàm.
+
 ### Thêm (tác tử AI, OCR, ký số sổ ghi nhận, mã truy vết, 2026-11-30)
 
 - Tác tử AI có người duyệt, dùng chung cho mọi gói (`core/db/init/14-tac-tu.sql`): tác tử đọc dữ liệu và tạo đề xuất,

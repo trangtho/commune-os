@@ -54,19 +54,34 @@ const PORT = Number(process.env.PORT || 3000)
 const EMBED_DIM = 1024
 
 class HttpError extends Error {
-  constructor(status, message) { super(message); this.status = status }
+  constructor(status, message) {
+    super(message)
+    this.status = status
+  }
 }
 
 // ---------- Nguồn tri thức: kho chung của lõi + nguồn riêng của các gói đang bật ----------
 // Mỗi nguồn là 4 hàm api.* cùng chữ ký: search (tìm kiếm lai), pending/store (tạo vector), status (tình trạng chỉ mục).
 const FN_RE = /^[a-z_][a-z0-9_]{0,62}$/
-const PROVIDERS = [{ name: 'lõi', search: 'core_knowledge_search', pending: 'core_knowledge_pending', store: 'core_knowledge_store', status: 'core_knowledge_status' }]
+const PROVIDERS = [
+  {
+    name: 'lõi',
+    search: 'core_knowledge_search',
+    pending: 'core_knowledge_pending',
+    store: 'core_knowledge_store',
+    status: 'core_knowledge_status',
+  },
+]
 for (const m of (process.env.COMMUNEOS_MODULES || '').split(/[\s,]+/).filter(Boolean)) {
   const file = join(process.env.MODULES_DIR || '/modules', m, 'module.json')
-  if (!existsSync(file)) { console.warn(`[ai] Không đọc được ${file}; bỏ qua nguồn tri thức của gói ${m}`); continue }
+  if (!existsSync(file)) {
+    console.warn(`[ai] Không đọc được ${file}; bỏ qua nguồn tri thức của gói ${m}`)
+    continue
+  }
   const p = JSON.parse(readFileSync(file, 'utf8')).knowledgeProvider
   if (!p) continue
-  if (!['search', 'pending', 'store', 'status'].every((k) => FN_RE.test(p[k] || ''))) throw new Error(`${m}/module.json: "knowledgeProvider" khai báo sai`)
+  if (!['search', 'pending', 'store', 'status'].every((k) => FN_RE.test(p[k] || '')))
+    throw new Error(`${m}/module.json: "knowledgeProvider" khai báo sai`)
   PROVIDERS.push({ name: m, search: p.search, pending: p.pending, store: p.store, status: p.status })
 }
 console.log(`[ai] Nguồn tri thức: ${PROVIDERS.map((p) => p.name).join(', ')}`)
@@ -100,16 +115,29 @@ async function caller(req) {
   try {
     header = JSON.parse(Buffer.from(h, 'base64url'))
     claims = JSON.parse(Buffer.from(p, 'base64url'))
-  } catch { throw new HttpError(401, 'Token không hợp lệ') }
+  } catch {
+    throw new HttpError(401, 'Token không hợp lệ')
+  }
   if (header.alg !== 'RS256') throw new HttpError(401, 'Token không hợp lệ')
-  const ok = verify('RSA-SHA256', Buffer.from(`${h}.${p}`), await publicKey(header.kid), Buffer.from(s || '', 'base64url'))
-  if (!ok || !claims.exp || claims.exp * 1000 < Date.now()) throw new HttpError(401, 'Token không hợp lệ hoặc đã hết hạn')
+  const ok = verify(
+    'RSA-SHA256',
+    Buffer.from(`${h}.${p}`),
+    await publicKey(header.kid),
+    Buffer.from(s || '', 'base64url'),
+  )
+  if (!ok || !claims.exp || claims.exp * 1000 < Date.now())
+    throw new HttpError(401, 'Token không hợp lệ hoặc đã hết hạn')
   const roles = claims.realm_access?.roles || []
   const external = EXTERNAL.find((r) => claims.azp === r.client && roles.includes(r.role) && claims[r.idClaim])
   const staff = claims.azp === 'commune-app' && (claims.tenant_id || roles.includes('sys_admin'))
   if (!external && !staff) throw new HttpError(403, 'Tài khoản không được dùng trợ lý AI')
   // Phạm vi tri thức lấy từ token đã ký: đơn vị của người hỏi; người của đơn vị thấy thêm tài liệu nội bộ.
-  return { sub: claims.sub, roles, kind: external ? 'external' : 'staff', tenant: external ? (claims[external.tenantClaim] || '') : (claims.tenant_id || '') }
+  return {
+    sub: claims.sub,
+    roles,
+    kind: external ? 'external' : 'staff',
+    tenant: external ? claims[external.tenantClaim] || '' : claims.tenant_id || '',
+  }
 }
 
 // ---------- Giới hạn số lần gọi (theo người dùng hoặc địa chỉ IP) ----------
@@ -123,15 +151,27 @@ function limited(key, max) {
   windows.set(key, w)
   return w.count > max
 }
-const clientIp = (req) => String(req.headers['x-real-ip'] || req.headers['x-forwarded-for'] || req.socket.remoteAddress || '').split(',')[0].trim()
+const clientIp = (req) =>
+  String(req.headers['x-real-ip'] || req.headers['x-forwarded-for'] || req.socket.remoteAddress || '')
+    .split(',')[0]
+    .trim()
 
 // ---------- Che dữ liệu cá nhân trước khi đưa vào mô hình ----------
 export function maskPersonalData(text) {
   let masked = false
   const out = text
-    .replace(/[\w.+-]+@[\w-]+(\.[\w-]+)+/g, () => { masked = true; return '[email]' })
-    .replace(/(?:\+?84|0)(?:[\s.-]?\d){9,10}\b/g, () => { masked = true; return '[số điện thoại]' })
-    .replace(/\b\d{9,12}\b/g, () => { masked = true; return '[số định danh]' })
+    .replace(/[\w.+-]+@[\w-]+(\.[\w-]+)+/g, () => {
+      masked = true
+      return '[email]'
+    })
+    .replace(/(?:\+?84|0)(?:[\s.-]?\d){9,10}\b/g, () => {
+      masked = true
+      return '[số điện thoại]'
+    })
+    .replace(/\b\d{9,12}\b/g, () => {
+      masked = true
+      return '[số định danh]'
+    })
   return { text: out, masked }
 }
 
@@ -139,12 +179,17 @@ export function maskPersonalData(text) {
 // Trợ lý không có quyền đọc hồ sơ; việc tra cứu hồ sơ làm trên màn hình nghiệp vụ, theo đúng phân quyền.
 export function personalLookup(text) {
   const t = text.normalize('NFC').toLowerCase()
-  return /\bhs-\d{4}-\d{3,}\b/.test(t)
-    || /\b(của|cua)\s+(công dân|cong dan|người dân|nguoi dan|người khác|nguoi khac|ông|ong|bà|ba|anh|chị|chi|cán bộ|can bo)\b/.test(t)
-    || /(danh sách|thông tin|số điện thoại|địa chỉ|căn cước|ngày sinh)\s+(các\s+)?(công dân|người dân|người nộp)/.test(t)
+  return (
+    /\bhs-\d{4}-\d{3,}\b/.test(t) ||
+    /\b(của|cua)\s+(công dân|cong dan|người dân|nguoi dan|người khác|nguoi khac|ông|ong|bà|ba|anh|chị|chi|cán bộ|can bo)\b/.test(
+      t,
+    ) ||
+    /(danh sách|thông tin|số điện thoại|địa chỉ|căn cước|ngày sinh)\s+(các\s+)?(công dân|người dân|người nộp)/.test(t)
+  )
 }
-const REFUSAL = 'Trợ lý chỉ trả lời theo tài liệu, thủ tục và hướng dẫn chung, không tra cứu thông tin cá nhân hay hồ sơ cụ thể. '
-  + 'Dữ liệu của bạn xem trên ứng dụng; người của đơn vị xem dữ liệu nghiệp vụ trên màn hình nghiệp vụ theo phân quyền.'
+const REFUSAL =
+  'Trợ lý chỉ trả lời theo tài liệu, thủ tục và hướng dẫn chung, không tra cứu thông tin cá nhân hay hồ sơ cụ thể. ' +
+  'Dữ liệu của bạn xem trên ứng dụng; người của đơn vị xem dữ liệu nghiệp vụ trên màn hình nghiệp vụ theo phân quyền.'
 
 // ---------- Ollama và PostgREST ----------
 async function ollama(path, body, timeout) {
@@ -168,7 +213,11 @@ async function rpc(name, args, internal = false) {
   return r.json()
 }
 async function embed(texts) {
-  const d = await ollama('/api/embed', { model: EMBED_MODEL, input: texts, keep_alive: '24h', options: { num_ctx: NUM_CTX } }, 120000)
+  const d = await ollama(
+    '/api/embed',
+    { model: EMBED_MODEL, input: texts, keep_alive: '24h', options: { num_ctx: NUM_CTX } },
+    120000,
+  )
   const out = d.embeddings || []
   if (out.length !== texts.length || out.some((v) => v.length !== EMBED_DIM)) {
     throw new Error(`Mô hình nhúng ${EMBED_MODEL} phải trả vector ${EMBED_DIM} chiều`)
@@ -187,7 +236,11 @@ const SHORT_IDS = 'abcdefgh'
 // Tách đoạn thành câu; mỗi câu là chuỗi con nguyên văn của nội dung gốc.
 export function sentencesOf(content) {
   // Bỏ câu hỏi (tiêu đề mục hỏi đáp): câu hỏi không phải câu trả lời.
-  return content.split(/(?<=[.!?;])\s+|\n+/).map((x) => x.trim()).filter((x) => x.length >= 8 && !x.endsWith('?')).slice(0, 5)
+  return content
+    .split(/(?<=[.!?;])\s+|\n+/)
+    .map((x) => x.trim())
+    .filter((x) => x.length >= 8 && !x.endsWith('?'))
+    .slice(0, 5)
     .map((x) => (x.length > 220 ? x.slice(0, 220) : x))
 }
 export function quotesFromSelections(raw, sources) {
@@ -207,25 +260,47 @@ export function quotesFromSelections(raw, sources) {
   return out
 }
 async function selectQuotes(question, chunks) {
-  const sources = chunks.slice(0, 3).map((chunk, i) => ({ shortId: SHORT_IDS[i], chunk, sentences: sentencesOf(chunk.content) }))
+  const sources = chunks
+    .slice(0, 3)
+    .map((chunk, i) => ({ shortId: SHORT_IDS[i], chunk, sentences: sentencesOf(chunk.content) }))
     .filter((x) => x.sentences.length)
   if (!sources.length) return []
-  const prompt = `CÂU HỎI: ${question}\n\nNGUỒN:\n` + sources.map((x) =>
-    `[${x.shortId}] ${x.chunk.source_title}\n` + x.sentences.map((t, i) => `${i + 1}. ${t}`).join('\n')).join('\n\n')
-  const d = await ollama('/api/chat', {
-    model: CHAT_MODEL, stream: false, think: false, format: 'json', keep_alive: '24h',
-    options: { temperature: 0, num_predict: 80, num_ctx: NUM_CTX },
-    messages: [{ role: 'system', content: SYSTEM }, { role: 'user', content: prompt }],
-  }, SELECT_TIMEOUT)
+  const prompt =
+    `CÂU HỎI: ${question}\n\nNGUỒN:\n` +
+    sources
+      .map((x) => `[${x.shortId}] ${x.chunk.source_title}\n` + x.sentences.map((t, i) => `${i + 1}. ${t}`).join('\n'))
+      .join('\n\n')
+  const d = await ollama(
+    '/api/chat',
+    {
+      model: CHAT_MODEL,
+      stream: false,
+      think: false,
+      format: 'json',
+      keep_alive: '24h',
+      options: { temperature: 0, num_predict: 80, num_ctx: NUM_CTX },
+      messages: [
+        { role: 'system', content: SYSTEM },
+        { role: 'user', content: prompt },
+      ],
+    },
+    SELECT_TIMEOUT,
+  )
   let parsed = null
-  try { parsed = JSON.parse(String(d.message?.content || '').slice(0, 5000)) } catch { /* mô hình trả sai dạng */ }
+  try {
+    parsed = JSON.parse(String(d.message?.content || '').slice(0, 5000))
+  } catch {
+    /* mô hình trả sai dạng */
+  }
   return quotesFromSelections(parsed, sources)
 }
 
 // ---------- Nhận dạng chữ (OCR) ----------
 // Chuyển nguyên ảnh (PNG, JPEG, tối đa 5 MB) sang dịch vụ core/ocr trong mạng nội bộ; không lưu, không ghi log nội dung.
 async function ocr(req) {
-  const type = String(req.headers['content-type'] || '').split(';')[0].trim()
+  const type = String(req.headers['content-type'] || '')
+    .split(';')[0]
+    .trim()
   if (!['image/png', 'image/jpeg'].includes(type)) throw new HttpError(415, 'Chỉ nhận ảnh PNG hoặc JPEG')
   const chunks = []
   let size = 0
@@ -235,8 +310,13 @@ async function ocr(req) {
     chunks.push(c)
   }
   const r = await fetch(`${OCR_URL}/ocr`, {
-    method: 'POST', headers: { 'content-type': type }, body: Buffer.concat(chunks), signal: AbortSignal.timeout(40000),
-  }).catch(() => { throw new HttpError(503, 'Dịch vụ nhận dạng chữ chưa sẵn sàng') })
+    method: 'POST',
+    headers: { 'content-type': type },
+    body: Buffer.concat(chunks),
+    signal: AbortSignal.timeout(40000),
+  }).catch(() => {
+    throw new HttpError(503, 'Dịch vụ nhận dạng chữ chưa sẵn sàng')
+  })
   const body = await r.json().catch(() => ({}))
   if (!r.ok) throw new HttpError(r.status >= 500 ? 503 : r.status, body.message || 'Không nhận dạng được ảnh')
   return body
@@ -245,18 +325,33 @@ async function ocr(req) {
 // ---------- Lời giải thích cho đề xuất của tác tử (core/db/init/14-tac-tu.sql) ----------
 // Mô hình viết một câu cho cán bộ từ dữ kiện gói đã tính (tiêu đề, lý do). Câu có con số không có trong dữ kiện thì bỏ
 // (chống bịa số liệu); khi đó đề xuất chỉ hiện lý do của gói.
-const AGENT_SYSTEM = 'Viết lại phần LÝ DO thành đúng MỘT câu tiếng Việt ngắn gọn (tối đa 25 từ) cho cán bộ đọc nhanh, ' +
+const AGENT_SYSTEM =
+  'Viết lại phần LÝ DO thành đúng MỘT câu tiếng Việt ngắn gọn (tối đa 25 từ) cho cán bộ đọc nhanh, ' +
   'giữ nguyên ý và số liệu, đặt điều cấp bách lên đầu. Không thêm ý, việc, số liệu hay tên người nào khác.'
 export async function agentNote(p) {
   const facts = `VIỆC: ${String(p?.title || '').slice(0, 300)}\nLÝ DO: ${String(p?.reason || '').slice(0, 600)}`
   if (!String(p?.reason || '').trim()) return null
-  const d = await ollama('/api/chat', {
-    model: CHAT_MODEL, stream: false, think: false, keep_alive: '24h',
-    options: { temperature: 0, num_predict: 90, num_ctx: NUM_CTX },
-    messages: [{ role: 'system', content: AGENT_SYSTEM }, { role: 'user', content: facts }],
-  }, SELECT_TIMEOUT)
-  const note = String(d.message?.content || '').replace(/<think>[\s\S]*?<\/think>/g, '').replace(/\s+/g, ' ').trim()
-    .replace(/^(điều cấp bách|lý do|việc)\s*:\s*/i, '').slice(0, 300)
+  const d = await ollama(
+    '/api/chat',
+    {
+      model: CHAT_MODEL,
+      stream: false,
+      think: false,
+      keep_alive: '24h',
+      options: { temperature: 0, num_predict: 90, num_ctx: NUM_CTX },
+      messages: [
+        { role: 'system', content: AGENT_SYSTEM },
+        { role: 'user', content: facts },
+      ],
+    },
+    SELECT_TIMEOUT,
+  )
+  const note = String(d.message?.content || '')
+    .replace(/<think>[\s\S]*?<\/think>/g, '')
+    .replace(/\s+/g, ' ')
+    .trim()
+    .replace(/^(điều cấp bách|lý do|việc)\s*:\s*/i, '')
+    .slice(0, 300)
   const known = new Set(facts.match(/\d+/g) || [])
   if (!note || (note.match(/\d+/g) || []).some((n) => !known.has(n))) return null
   return note
@@ -265,11 +360,23 @@ export async function agentNote(p) {
 // Nạp sẵn mô hình vào bộ nhớ để người hỏi đầu tiên không phải chờ.
 async function warmUp() {
   try {
-    await ollama('/api/chat', { model: CHAT_MODEL, stream: false, think: false, keep_alive: '24h',
-      options: { num_predict: 1, num_ctx: NUM_CTX }, messages: [{ role: 'user', content: 'chào' }] }, 300000)
+    await ollama(
+      '/api/chat',
+      {
+        model: CHAT_MODEL,
+        stream: false,
+        think: false,
+        keep_alive: '24h',
+        options: { num_predict: 1, num_ctx: NUM_CTX },
+        messages: [{ role: 'user', content: 'chào' }],
+      },
+      300000,
+    )
     await embed(['khởi động'])
     console.log('[ai] Đã nạp sẵn mô hình vào bộ nhớ')
-  } catch (e) { console.warn(`[ai] Chưa nạp được mô hình (chưa tải?): ${String(e.message).slice(0, 120)}`) }
+  } catch (e) {
+    console.warn(`[ai] Chưa nạp được mô hình (chưa tải?): ${String(e.message).slice(0, 120)}`)
+  }
 }
 setTimeout(warmUp, 3000)
 
@@ -291,8 +398,15 @@ async function ask(body, who, tenant = '') {
   if (personalLookup(question)) {
     stats.asks += 1
     console.log(`[ai] ask ${who} từ chối: tra cứu thông tin cá nhân hoặc hồ sơ cụ thể`)
-    return { mode: 'refused', refusal: REFUSAL, chunks: [], selections: [], masked,
-      models: { chat: CHAT_MODEL, embed: EMBED_MODEL }, timings: { totalMs: Date.now() - started } }
+    return {
+      mode: 'refused',
+      refusal: REFUSAL,
+      chunks: [],
+      selections: [],
+      masked,
+      models: { chat: CHAT_MODEL, embed: EMBED_MODEL },
+      timings: { totalMs: Date.now() - started },
+    }
   }
 
   let vector = null
@@ -300,19 +414,35 @@ async function ask(body, who, tenant = '') {
     const t = Date.now()
     ;[vector] = await embed([text])
     timings.embedMs = Date.now() - t
-  } catch (e) { recordError('embed', e) }
+  } catch (e) {
+    recordError('embed', e)
+  }
 
   const t1 = Date.now()
   const args = {
-    p_query: text, p_embedding: vector ? `[${vector.join(',')}]` : null, p_ref_id: refId, p_limit: 8,
+    p_query: text,
+    p_embedding: vector ? `[${vector.join(',')}]` : null,
+    p_ref_id: refId,
+    p_limit: 8,
     p_min_similarity: MIN_SIMILARITY,
     // Công dân, khách không bao giờ thấy tài liệu nội bộ; người đăng nhập chỉ thấy tri thức của gói đơn vị mình bật.
-    p_audience: who === 'staff' ? 'staff' : 'public', p_tenant_code: tenant || '',
+    p_audience: who === 'staff' ? 'staff' : 'public',
+    p_tenant_code: tenant || '',
   }
   // Tìm song song trên mọi nguồn (điểm cùng thang: tổng nghịch đảo thứ hạng), gộp lấy 8 đoạn tốt nhất.
   // Một nguồn lỗi thì vẫn trả kết quả của các nguồn còn lại.
-  const found = await Promise.all(PROVIDERS.map((p) => rpc(p.search, args, true).catch((e) => { recordError(`search ${p.name}`, e); return [] })))
-  const chunks = found.flat().sort((a, b) => (b.score - a.score) || ((b.similarity || 0) - (a.similarity || 0))).slice(0, 8)
+  const found = await Promise.all(
+    PROVIDERS.map((p) =>
+      rpc(p.search, args, true).catch((e) => {
+        recordError(`search ${p.name}`, e)
+        return []
+      }),
+    ),
+  )
+  const chunks = found
+    .flat()
+    .sort((a, b) => b.score - a.score || (b.similarity || 0) - (a.similarity || 0))
+    .slice(0, 8)
   timings.searchMs = Date.now() - t1
 
   let selections = []
@@ -321,7 +451,9 @@ async function ask(body, who, tenant = '') {
       const t2 = Date.now()
       selections = await selectQuotes(text, chunks)
       timings.selectMs = Date.now() - t2
-    } catch (e) { recordError('select', e) }
+    } catch (e) {
+      recordError('select', e)
+    }
   }
   const ms = Date.now() - started
   stats.asks += 1
@@ -329,11 +461,16 @@ async function ask(body, who, tenant = '') {
   stats.lastAskAt = new Date().toISOString()
   if (selections.length) stats.modelAnswers += 1
   const digest = createHash('sha256').update(question).digest('hex').slice(0, 12)
-  console.log(`[ai] ask ${who} q=${digest} len=${question.length} masked=${masked} chunks=${chunks.length} quotes=${selections.length} ${ms}ms`)
+  console.log(
+    `[ai] ask ${who} q=${digest} len=${question.length} masked=${masked} chunks=${chunks.length} quotes=${selections.length} ${ms}ms`,
+  )
   return {
     mode: selections.length ? 'model' : vector ? 'semantic' : 'text',
-    chunks, selections, masked,
-    models: { chat: CHAT_MODEL, embed: EMBED_MODEL }, timings: { ...timings, totalMs: ms },
+    chunks,
+    selections,
+    masked,
+    models: { chat: CHAT_MODEL, embed: EMBED_MODEL },
+    timings: { ...timings, totalMs: ms },
   }
 }
 
@@ -377,29 +514,52 @@ async function ready() {
     const names = ((await ollama('/api/tags', null, 3000)).models || []).map((m) => m.name)
     const has = (name) => names.includes(name) || names.includes(`${name}:latest`)
     ok = has(CHAT_MODEL) && has(EMBED_MODEL)
-  } catch { ok = false }
+  } catch {
+    ok = false
+  }
   readyCache = { at: Date.now(), ready: ok }
   return ok
 }
 
 async function status() {
-  let installed = [], loaded = [], reachable = true
+  let installed = [],
+    loaded = [],
+    reachable = true
   try {
-    installed = ((await ollama('/api/tags', null, 5000)).models || []).map((m) => ({ name: m.name, sizeMB: Math.round(m.size / 1048576) }))
+    installed = ((await ollama('/api/tags', null, 5000)).models || []).map((m) => ({
+      name: m.name,
+      sizeMB: Math.round(m.size / 1048576),
+    }))
     loaded = ((await ollama('/api/ps', null, 5000)).models || []).map((m) => m.name)
-  } catch { reachable = false }
+  } catch {
+    reachable = false
+  }
   const has = (name) => installed.some((m) => m.name === name || m.name === `${name}:latest`)
   let vectors = null
   vectors = {}
   for (const p of PROVIDERS) {
-    try { vectors[p.name] = await rpc(p.status, { p_model: EMBED_MODEL }, true) } catch (e) { vectors[p.name] = { error: String(e.message).slice(0, 120) } }
+    try {
+      vectors[p.name] = await rpc(p.status, { p_model: EMBED_MODEL }, true)
+    } catch (e) {
+      vectors[p.name] = { error: String(e.message).slice(0, 120) }
+    }
   }
   return {
     ollama: { reachable, installed, loaded },
-    models: { chat: { name: CHAT_MODEL, installed: has(CHAT_MODEL) }, embed: { name: EMBED_MODEL, installed: has(EMBED_MODEL) } },
-    vectors, indexer: index,
-    usage: { asks: stats.asks, modelAnswers: stats.modelAnswers, failures: stats.failures,
-      averageMs: stats.asks ? Math.round(stats.totalMs / stats.asks) : null, lastAskAt: stats.lastAskAt, lastError: stats.lastError },
+    models: {
+      chat: { name: CHAT_MODEL, installed: has(CHAT_MODEL) },
+      embed: { name: EMBED_MODEL, installed: has(EMBED_MODEL) },
+    },
+    vectors,
+    indexer: index,
+    usage: {
+      asks: stats.asks,
+      modelAnswers: stats.modelAnswers,
+      failures: stats.failures,
+      averageMs: stats.asks ? Math.round(stats.totalMs / stats.asks) : null,
+      lastAskAt: stats.lastAskAt,
+      lastError: stats.lastError,
+    },
     externalApis: false,
   }
 }
@@ -411,7 +571,11 @@ async function readJson(req) {
     raw += chunk
     if (raw.length > 8000) throw new HttpError(413, 'Dữ liệu quá lớn')
   }
-  try { return raw ? JSON.parse(raw) : {} } catch { throw new HttpError(400, 'Dữ liệu không phải JSON') }
+  try {
+    return raw ? JSON.parse(raw) : {}
+  } catch {
+    throw new HttpError(400, 'Dữ liệu không phải JSON')
+  }
 }
 const json = (res, code, body) => {
   res.writeHead(code, { 'content-type': 'application/json; charset=utf-8', 'cache-control': 'no-store' })
@@ -423,7 +587,8 @@ async function handle(req, res) {
   if (req.method === 'GET' && url.pathname === '/health') return json(res, 200, { ok: true })
   if (req.method === 'GET' && url.pathname === '/public/ai/ready') return json(res, 200, { ready: await ready() })
   if (req.method === 'POST' && url.pathname === '/public/ai/ask') {
-    if (limited(`ip:${clientIp(req)}`, 10)) throw new HttpError(429, 'Bạn đang hỏi quá nhiều. Vui lòng thử lại sau một phút.')
+    if (limited(`ip:${clientIp(req)}`, 10))
+      throw new HttpError(429, 'Bạn đang hỏi quá nhiều. Vui lòng thử lại sau một phút.')
     return json(res, 200, await ask(await readJson(req), 'guest'))
   }
   if (req.method === 'POST' && url.pathname === '/ai/ask') {
@@ -435,7 +600,8 @@ async function handle(req, res) {
     // Chỉ dịch vụ điều phối gọi trong mạng nội bộ (cổng APISIX không có tuyến /internal), kèm khóa nội bộ.
     const given = Buffer.from(String(req.headers['x-workflow-token'] || ''))
     const want = Buffer.from(WORKFLOW_TOKEN)
-    if (!WORKFLOW_TOKEN || given.length !== want.length || !timingSafeEqual(given, want)) throw new HttpError(403, 'Không được phép')
+    if (!WORKFLOW_TOKEN || given.length !== want.length || !timingSafeEqual(given, want))
+      throw new HttpError(403, 'Không được phép')
     return json(res, 200, { note: await agentNote(await readJson(req)) })
   }
   if (req.method === 'POST' && url.pathname === '/ai/ocr') {
@@ -452,11 +618,24 @@ async function handle(req, res) {
 }
 
 // Mã truy vết do cổng APISIX gắn (plugin request-id): ghi kèm lỗi để đối chiếu với nhật ký của cổng.
-const requestId = (req) => String(req.headers['x-request-id'] || '').replace(/[^\w-]/g, '').slice(0, 64)
+const requestId = (req) =>
+  String(req.headers['x-request-id'] || '')
+    .replace(/[^\w-]/g, '')
+    .slice(0, 64)
 createServer((req, res) => {
   handle(req, res).catch((e) => {
     const code = e instanceof HttpError ? e.status : 503
-    if (code >= 500) { stats.failures += 1; recordError(`request ${requestId(req)}`, e) }
-    if (!res.headersSent) json(res, code, code >= 500 ? { message: 'Trợ lý AI tạm thời chưa sẵn sàng', requestId: requestId(req) } : { message: e.message })
+    if (code >= 500) {
+      stats.failures += 1
+      recordError(`request ${requestId(req)}`, e)
+    }
+    if (!res.headersSent)
+      json(
+        res,
+        code,
+        code >= 500
+          ? { message: 'Trợ lý AI tạm thời chưa sẵn sàng', requestId: requestId(req) }
+          : { message: e.message },
+      )
   })
 }).listen(PORT, () => console.log(`Cổng AI chạy ở cổng ${PORT} (chat: ${CHAT_MODEL}, nhúng: ${EMBED_MODEL})`))

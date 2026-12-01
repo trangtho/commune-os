@@ -3,21 +3,21 @@ SPDX-FileCopyrightText: 2026 CommuneOS Contributors
 SPDX-License-Identifier: Apache-2.0
 -->
 <script setup lang="ts">
-import { Check, Copy, KeyRound, X } from "lucide-vue-next";
-import type { IssuedPassword } from "~/types";
+import { Check, Copy, KeyRound, X } from 'lucide-vue-next'
+import type { IssuedPassword } from '~/types'
 
 // Mật khẩu tạm chỉ hiện một lần: hệ thống không lưu lại, đóng là mất. Lãnh đạo phải đổi khi đăng nhập lần đầu.
-const props = defineProps<{ issued: IssuedPassword; title?: string }>();
-defineEmits<{ close: [] }>();
+const props = defineProps<{ issued: IssuedPassword; title?: string }>()
+defineEmits<{ close: [] }>()
 
-const copied = ref(false);
+const copied = ref(false)
 async function copy() {
   try {
-    await navigator.clipboard.writeText(`${props.issued.username}\n${props.issued.temporaryPassword}`);
-    copied.value = true;
-    setTimeout(() => (copied.value = false), 2000);
+    await navigator.clipboard.writeText(`${props.issued.username}\n${props.issued.temporaryPassword}`)
+    copied.value = true
+    setTimeout(() => (copied.value = false), 2000)
   } catch {
-    copied.value = false;
+    copied.value = false
   }
 }
 </script>
@@ -27,9 +27,14 @@ async function copy() {
     <div class="flex items-start justify-between gap-3">
       <h2 class="flex items-center gap-2 text-lg font-semibold text-amber-900">
         <KeyRound class="h-5 w-5" aria-hidden="true" />
-        {{ title ?? "Mật khẩu tạm của lãnh đạo xã" }}
+        {{ title ?? 'Mật khẩu tạm của lãnh đạo xã' }}
       </h2>
-      <button type="button" class="rounded p-1 text-amber-800 hover:bg-amber-100" aria-label="Đóng" @click="$emit('close')">
+      <button
+        type="button"
+        class="rounded p-1 text-amber-800 hover:bg-amber-100"
+        aria-label="Đóng"
+        @click="$emit('close')"
+      >
         <X class="h-5 w-5" aria-hidden="true" />
       </button>
     </div>
@@ -40,8 +45,8 @@ async function copy() {
       <dd class="font-mono text-lg font-bold tracking-wider">{{ issued.temporaryPassword }}</dd>
     </dl>
     <p class="mt-3 text-sm text-amber-900">
-      Mật khẩu chỉ hiện <b>một lần</b>. Gửi cho lãnh đạo xã qua kênh an toàn; khi đăng nhập Cổng cán bộ xã lần đầu,
-      lãnh đạo phải đặt mật khẩu mới.
+      Mật khẩu chỉ hiện <b>một lần</b>. Gửi cho lãnh đạo xã qua kênh an toàn; khi đăng nhập Cổng cán bộ xã lần đầu, lãnh
+      đạo phải đặt mật khẩu mới.
     </p>
     <button
       type="button"
@@ -49,7 +54,7 @@ async function copy() {
       @click="copy"
     >
       <component :is="copied ? Check : Copy" class="h-4 w-4" aria-hidden="true" />
-      {{ copied ? "Đã chép" : "Chép tên đăng nhập và mật khẩu" }}
+      {{ copied ? 'Đã chép' : 'Chép tên đăng nhập và mật khẩu' }}
     </button>
   </div>
 </template>

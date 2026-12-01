@@ -3,7 +3,7 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
 import { readFileSync } from 'node:fs'
-const read = file => readFileSync(new URL(file, import.meta.url), 'utf8')
+const read = (file) => readFileSync(new URL(file, import.meta.url), 'utf8')
 const migration = read('../../../modules/xa/db/03-citizen-chat-history.sql')
 const api = read('../server/api/chat/index.post.ts')
 const list = read('../server/api/chat/conversations/index.get.ts')
@@ -13,7 +13,7 @@ const chat = read('../pages/tro-ly.vue')
 const panel = read('../components/ChatHistoryPanel.vue')
 // Lưu, đọc, xóa lịch sử trò chuyện là API của lõi (gọi qua cổng bằng token công dân).
 const supportApi = read('../../../modules/xa/db/31-citizen-api-support.sql')
-const fn = name => supportApi.slice(supportApi.indexOf(`FUNCTION api.${name}(`)).split('END $$;')[0]
+const fn = (name) => supportApi.slice(supportApi.indexOf(`FUNCTION api.${name}(`)).split('END $$;')[0]
 const compose = read('../../../modules/xa/module.json')
 
 test('Migration grants account+tenant scoped RLS and cascades deletion', () => {
@@ -45,8 +45,14 @@ test('History endpoints are private, validate identifiers, page results and scop
     assert.match(source, /no-store/)
   }
   assert.match(fn('citizen_chat_conversations'), /LIMIT 20 OFFSET \(p_page - 1\) \* 20/)
-  assert.match(fn('citizen_chat_conversation'), /WHERE conversation_id = p_conversation_id AND \(p_before IS NULL OR id < p_before\)/)
-  assert.match(fn('citizen_chat_conversation_delete'), /DELETE FROM citizen_ai_conversations WHERE id = p_conversation_id/)
+  assert.match(
+    fn('citizen_chat_conversation'),
+    /WHERE conversation_id = p_conversation_id AND \(p_before IS NULL OR id < p_before\)/,
+  )
+  assert.match(
+    fn('citizen_chat_conversation_delete'),
+    /DELETE FROM citizen_ai_conversations WHERE id = p_conversation_id/,
+  )
 })
 
 test('Chat UI opens, paginates and deletes saved conversations without losing RAG citations', () => {

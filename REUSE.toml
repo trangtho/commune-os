@@ -18,6 +18,7 @@ path = [
   "**/.dockerignore",
   "**/robots.txt",
   ".gitattributes",
+  ".prettierrc.json",
   "LICENSE",
 ]
 SPDX-FileCopyrightText = "2026 CommuneOS Contributors"

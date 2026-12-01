@@ -21,8 +21,11 @@ export default defineEventHandler(async (event) => {
       push('status', { status: change.resource })
       return
     }
-    if (change.resource !== 'procedures' &&
-      (!citizen || change.citizenId !== citizen.id || change.tenantId !== citizen.tenantId)) return
+    if (
+      change.resource !== 'procedures' &&
+      (!citizen || change.citizenId !== citizen.id || change.tenantId !== citizen.tenantId)
+    )
+      return
     // Never broadcast case IDs, names, documents or other citizen data via SSE.
     push('change', { resource: change.resource })
   })

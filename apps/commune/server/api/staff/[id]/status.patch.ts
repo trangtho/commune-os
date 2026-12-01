@@ -7,6 +7,7 @@ import { coreAccounts } from '../../../utils/core-accounts'
 export default defineEventHandler(async (event) => {
   const id = encodeURIComponent(getRouterParam(event, 'id') || '')
   const body = await readBody<{ enabled?: unknown }>(event)
-  if (typeof body?.enabled !== 'boolean') throw createError({ statusCode: 400, statusMessage: 'Thiếu trạng thái khóa/mở' })
+  if (typeof body?.enabled !== 'boolean')
+    throw createError({ statusCode: 400, statusMessage: 'Thiếu trạng thái khóa/mở' })
   return coreAccounts(event, `/staff/${id}/status`, { method: 'PATCH', body: { enabled: body.enabled } })
 })

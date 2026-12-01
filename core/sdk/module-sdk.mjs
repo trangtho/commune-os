@@ -18,21 +18,42 @@ import { join, resolve, normalize, isAbsolute } from 'node:path'
 import { pathToFileURL } from 'node:url'
 
 // ---------- Quy tắc tên (cùng quy tắc với lõi) ----------
-export const MODULE_RE = /^[a-z][a-z0-9-]{1,40}$/          // tên gói (core_modules, vai trò "<gói>:<vai trò>")
-const NAME_RE = /^[a-z][a-z0-9_-]{0,62}$/                   // loại đối tượng, bảng ảo, trạng thái (orchestrator, files)
-const FN_RE = /^[a-z_][a-z0-9_]{0,62}$/                     // hàm api.* (PostgREST)
-const ROLE_RE = /^[a-z][a-z0-9-]{0,40}$/                    // vai trò của gói (core_module_roles, identity-setup)
+export const MODULE_RE = /^[a-z][a-z0-9-]{1,40}$/ // tên gói (core_modules, vai trò "<gói>:<vai trò>")
+const NAME_RE = /^[a-z][a-z0-9_-]{0,62}$/ // loại đối tượng, bảng ảo, trạng thái (orchestrator, files)
+const FN_RE = /^[a-z_][a-z0-9_]{0,62}$/ // hàm api.* (PostgREST)
+const ROLE_RE = /^[a-z][a-z0-9-]{0,40}$/ // vai trò của gói (core_module_roles, identity-setup)
 const ENV_RE = /^[A-Z][A-Z0-9_]*$/
 const SEMVER_RE = /^\d+\.\d+\.\d+(-[0-9A-Za-z.-]+)?$/
 // Ghép chuỗi để công cụ REUSE không đọc dòng mã này như một khai báo giấy phép.
 const SPDX_TAG = 'SPDX-' + 'License-Identifier:'
 const RESERVED = new Set(['core', 'api', 'public', 'lo-i', 'loi'])
-const KEYS = new Set(['name', 'title', 'version', 'description', 'db', 'identity', 'registration', 'publicRpc', 'files',
-  'attachments', 'knowledge', 'knowledgeProvider', 'roles', 'workflows', 'jobs', 'stats', 'agents', 'tenantKind', 'tenantKinds', 'catalogs'])
+const KEYS = new Set([
+  'name',
+  'title',
+  'version',
+  'description',
+  'db',
+  'identity',
+  'registration',
+  'publicRpc',
+  'files',
+  'attachments',
+  'knowledge',
+  'knowledgeProvider',
+  'roles',
+  'workflows',
+  'jobs',
+  'stats',
+  'agents',
+  'tenantKind',
+  'tenantKinds',
+  'catalogs',
+])
 const IDENTITY_KEYS = new Set(['_comment', 'roles', 'clients', 'userProfileAttributes', 'confidentialClients'])
 
 const isObj = (v) => v !== null && typeof v === 'object' && !Array.isArray(v)
-const safeRel = (p) => typeof p === 'string' && p !== '' && !isAbsolute(p) && !normalize(p).startsWith('..') && !p.includes('\\')
+const safeRel = (p) =>
+  typeof p === 'string' && p !== '' && !isAbsolute(p) && !normalize(p).startsWith('..') && !p.includes('\\')
 
 // ---------- Kiểm tra một gói ----------
 // Trả { errors: [...], warnings: [...], manifest }. Đường dẫn trong thông báo tính từ thư mục gói.
@@ -45,12 +66,15 @@ export function validateModule(dir, name) {
   if (!MODULE_RE.test(name)) err(`tên thư mục gói "${name}" không hợp lệ (chữ thường, số, gạch nối; 2–41 ký tự)`)
   if (!existsSync(file)) return { errors: [...errors, 'không có module.json'], warnings, manifest: null }
   let m
-  try { m = JSON.parse(readFileSync(file, 'utf8')) } catch (e) {
+  try {
+    m = JSON.parse(readFileSync(file, 'utf8'))
+  } catch (e) {
     return { errors: [...errors, `module.json không phải JSON hợp lệ: ${e.message}`], warnings, manifest: null }
   }
   if (!isObj(m)) return { errors: [...errors, 'module.json phải là một đối tượng JSON'], warnings, manifest: null }
 
-  for (const k of Object.keys(m)) if (!KEYS.has(k)) err(`mục "${k}" không có trong hợp đồng gói (gõ nhầm?); các mục: ${[...KEYS].join(', ')}`)
+  for (const k of Object.keys(m))
+    if (!KEYS.has(k)) err(`mục "${k}" không có trong hợp đồng gói (gõ nhầm?); các mục: ${[...KEYS].join(', ')}`)
   if (m.name !== name) err(`"name" phải trùng tên thư mục ("${name}"), đang là "${m.name}"`)
   if (typeof m.title !== 'string' || !m.title.trim()) err('"title" (tên hiển thị) bắt buộc')
   if (typeof m.version !== 'string' || !SEMVER_RE.test(m.version)) err('"version" phải theo dạng 1.2.3')
@@ -58,9 +82,15 @@ export function validateModule(dir, name) {
   // Toàn bộ SQL của gói, để đối chiếu hàm và bảng ảo khai báo trong module.json.
   let sql = ''
   const exists = (rel, what) => {
-    if (!safeRel(rel)) { err(`${what}: đường dẫn "${rel}" không hợp lệ (phải là đường dẫn tương đối trong gói)`); return false }
+    if (!safeRel(rel)) {
+      err(`${what}: đường dẫn "${rel}" không hợp lệ (phải là đường dẫn tương đối trong gói)`)
+      return false
+    }
     const p = join(root, rel)
-    if (!existsSync(p) || !statSync(p).isFile()) { err(`${what}: không có tệp ${rel}`); return false }
+    if (!existsSync(p) || !statSync(p).isFile()) {
+      err(`${what}: không có tệp ${rel}`)
+      return false
+    }
     return true
   }
 
@@ -75,24 +105,35 @@ export function validateModule(dir, name) {
   }
   if (!(m.db || []).length) warnings.push('"db" trống: gói không tạo bảng, hàm nào')
   const sqlHas = (kind, fn) => new RegExp(`CREATE\\s+(OR\\s+REPLACE\\s+)?${kind}\\s+api\\.${fn}\\b`, 'i').test(sql)
-  const needFn = (fn, where) => { if (FN_RE.test(fn || '') && !sqlHas('FUNCTION', fn)) err(`${where}: SQL của gói không tạo hàm api.${fn}`) }
-  const needView = (v, where) => { if (NAME_RE.test(v || '') && !sqlHas('VIEW', v)) err(`${where}: SQL của gói không tạo bảng ảo api.${v}`) }
+  const needFn = (fn, where) => {
+    if (FN_RE.test(fn || '') && !sqlHas('FUNCTION', fn)) err(`${where}: SQL của gói không tạo hàm api.${fn}`)
+  }
+  const needView = (v, where) => {
+    if (NAME_RE.test(v || '') && !sqlHas('VIEW', v)) err(`${where}: SQL của gói không tạo bảng ảo api.${v}`)
+  }
 
   // knowledge (migrate.sh → knowledge_load_module_doc)
   if (m.knowledge !== undefined && !Array.isArray(m.knowledge)) err('"knowledge" phải là danh sách { file, audience }')
   for (const k of m.knowledge || []) {
-    if (!isObj(k)) { err('"knowledge": mỗi mục là { "file": "kb/...md", "audience": "staff" | "public" }'); continue }
+    if (!isObj(k)) {
+      err('"knowledge": mỗi mục là { "file": "kb/...md", "audience": "staff" | "public" }')
+      continue
+    }
     if (!/\.md$/.test(String(k.file))) err(`"knowledge": ${k.file} phải là tệp Markdown (.md)`)
     if (String(k.file).includes(',')) err(`"knowledge": tên tệp ${k.file} không được có dấu phẩy`)
     exists(k.file, '"knowledge"')
-    if (k.audience !== undefined && !['staff', 'public'].includes(k.audience)) err(`"knowledge": audience của ${k.file} chỉ nhận staff hoặc public`)
+    if (k.audience !== undefined && !['staff', 'public'].includes(k.audience))
+      err(`"knowledge": audience của ${k.file} chỉ nhận staff hoặc public`)
   }
 
   // roles (identity-setup, module_roles_sync)
   if (m.roles !== undefined && !Array.isArray(m.roles)) err('"roles" phải là danh sách { name, title, description }')
   const roleNames = new Set()
   for (const r of m.roles || []) {
-    if (!isObj(r) || !ROLE_RE.test(r.name || '')) { err(`"roles": tên vai trò "${r?.name}" không hợp lệ (chữ thường, số, gạch nối)`); continue }
+    if (!isObj(r) || !ROLE_RE.test(r.name || '')) {
+      err(`"roles": tên vai trò "${r?.name}" không hợp lệ (chữ thường, số, gạch nối)`)
+      continue
+    }
     if (roleNames.has(r.name)) err(`"roles": vai trò "${r.name}" khai báo hai lần`)
     roleNames.add(r.name)
   }
@@ -112,11 +153,15 @@ export function validateModule(dir, name) {
     else {
       if (!/^[a-z][a-z0-9-]{1,62}$/.test(r.client || '')) err('"registration.client": tên client Keycloak không hợp lệ')
       if (!/^[a-z][a-z0-9_-]{0,40}$/.test(r.role || '')) err('"registration.role" không hợp lệ')
-      for (const k of ['rpc', 'undoRpc', 'undoArg', 'idField']) if (!FN_RE.test(r[k] || '')) err(`"registration.${k}" không hợp lệ`)
-      needFn(r.rpc, '"registration.rpc"'); needFn(r.undoRpc, '"registration.undoRpc"')
-      if (!ENV_RE.test(r.clientSecretEnv || '')) err('"registration.clientSecretEnv": tên biến môi trường chứa secret (CHỮ_HOA)')
+      for (const k of ['rpc', 'undoRpc', 'undoArg', 'idField'])
+        if (!FN_RE.test(r[k] || '')) err(`"registration.${k}" không hợp lệ`)
+      needFn(r.rpc, '"registration.rpc"')
+      needFn(r.undoRpc, '"registration.undoRpc"')
+      if (!ENV_RE.test(r.clientSecretEnv || ''))
+        err('"registration.clientSecretEnv": tên biến môi trường chứa secret (CHỮ_HOA)')
       if (r.attributes !== undefined && !isObj(r.attributes)) err('"registration.attributes" phải là đối tượng')
-      if (!r.idClaim || !r.tenantClaim) warnings.push('"registration": thiếu idClaim/tenantClaim nên trợ lý AI không nhận người dùng của gói')
+      if (!r.idClaim || !r.tenantClaim)
+        warnings.push('"registration": thiếu idClaim/tenantClaim nên trợ lý AI không nhận người dùng của gói')
       if (!m.identity) warnings.push('"registration" cần client, vai trò trong Keycloak: khai báo ở "identity"')
     }
   }
@@ -125,30 +170,46 @@ export function validateModule(dir, name) {
   if (m.identity !== undefined && exists(m.identity, '"identity"')) {
     try {
       const frag = JSON.parse(readFileSync(join(root, m.identity), 'utf8'))
-      for (const k of Object.keys(frag)) if (!IDENTITY_KEYS.has(k)) err(`"identity": mục "${k}" không được nạp (chỉ ${[...IDENTITY_KEYS].join(', ')})`)
+      for (const k of Object.keys(frag))
+        if (!IDENTITY_KEYS.has(k)) err(`"identity": mục "${k}" không được nạp (chỉ ${[...IDENTITY_KEYS].join(', ')})`)
       for (const r of frag.roles?.realm || []) {
-        if (['sys_admin', 'leader', 'officer'].includes(r.name)) err(`"identity": không khai báo lại vai trò của lõi "${r.name}"`)
+        if (['sys_admin', 'leader', 'officer'].includes(r.name))
+          err(`"identity": không khai báo lại vai trò của lõi "${r.name}"`)
       }
-    } catch (e) { err(`"identity": ${m.identity} không phải JSON hợp lệ: ${e.message}`) }
+    } catch (e) {
+      err(`"identity": ${m.identity} không phải JSON hợp lệ: ${e.message}`)
+    }
   }
 
   // files (dịch vụ files: đường dẫn riêng của gói)
   if (m.files !== undefined && !Array.isArray(m.files)) err('"files" phải là danh sách đường dẫn')
   for (const r of m.files || []) {
     const segs = String(r?.path || '').split('/')
-    if (!['GET', 'POST'].includes(r?.method) || !FN_RE.test(r?.rpc || '') || !r?.path ||
-        !segs.every((x) => /^[a-z][a-z0-9-]*$/.test(x) || /^\{[a-zA-Z]+(:uuid)?\}$/.test(x))) {
-      err(`"files": khai báo sai (${r?.method} ${r?.path})`); continue
+    if (
+      !['GET', 'POST'].includes(r?.method) ||
+      !FN_RE.test(r?.rpc || '') ||
+      !r?.path ||
+      !segs.every((x) => /^[a-z][a-z0-9-]*$/.test(x) || /^\{[a-zA-Z]+(:uuid)?\}$/.test(x))
+    ) {
+      err(`"files": khai báo sai (${r?.method} ${r?.path})`)
+      continue
     }
-    if (segs[0] === 'attachments' || (segs.length === 3 && segs[2] === 'attachments')) err(`"files": ${r.path} trùng đường dẫn tệp đính kèm của lõi`)
+    if (segs[0] === 'attachments' || (segs.length === 3 && segs[2] === 'attachments'))
+      err(`"files": ${r.path} trùng đường dẫn tệp đính kèm của lõi`)
     needFn(r.rpc, `"files" ${r.method} ${r.path}`)
   }
 
   // attachments (dịch vụ files: tệp đính kèm dùng chung)
   if (m.attachments !== undefined && !Array.isArray(m.attachments)) err('"attachments" phải là danh sách')
   for (const a of m.attachments || []) {
-    if (!NAME_RE.test(a?.resource || '') || !NAME_RE.test(a?.view || '')) { err('"attachments": resource, view không hợp lệ'); continue }
-    if (a.uploadStatuses !== undefined && !(Array.isArray(a.uploadStatuses) && a.uploadStatuses.every((s) => NAME_RE.test(s)))) {
+    if (!NAME_RE.test(a?.resource || '') || !NAME_RE.test(a?.view || '')) {
+      err('"attachments": resource, view không hợp lệ')
+      continue
+    }
+    if (
+      a.uploadStatuses !== undefined &&
+      !(Array.isArray(a.uploadStatuses) && a.uploadStatuses.every((s) => NAME_RE.test(s)))
+    ) {
       err(`"attachments" ${a.resource}: uploadStatuses phải là danh sách trạng thái`)
     }
     needView(a.view, `"attachments" ${a.resource}`)
@@ -165,15 +226,27 @@ export function validateModule(dir, name) {
   // workflows (orchestrator) và sơ đồ BPMN
   if (m.workflows !== undefined && !Array.isArray(m.workflows)) err('"workflows" phải là danh sách')
   const bpmnDir = join(root, 'bpmn')
-  const bpmn = existsSync(bpmnDir) ? readdirSync(bpmnDir).filter((f) => f.endsWith('.bpmn20.xml')).map((f) => readFileSync(join(bpmnDir, f), 'utf8')) : []
+  const bpmn = existsSync(bpmnDir)
+    ? readdirSync(bpmnDir)
+        .filter((f) => f.endsWith('.bpmn20.xml'))
+        .map((f) => readFileSync(join(bpmnDir, f), 'utf8'))
+    : []
   for (const w of m.workflows || []) {
     const where = `"workflows" ${w?.name}`
     let ok = true
     for (const k of ['name', 'processKey', 'view', 'statusRpc', 'idParam']) {
-      if (typeof w?.[k] !== 'string' || !NAME_RE.test(w[k])) { err(`${where}: "${k}" không hợp lệ`); ok = false }
+      if (typeof w?.[k] !== 'string' || !NAME_RE.test(w[k])) {
+        err(`${where}: "${k}" không hợp lệ`)
+        ok = false
+      }
     }
-    if (!Array.isArray(w?.final) || !w.final.length || !w.final.every((x) => typeof x === 'string' && NAME_RE.test(x))) {
-      err(`${where}: "final" phải là danh sách trạng thái kết thúc`); ok = false
+    if (
+      !Array.isArray(w?.final) ||
+      !w.final.length ||
+      !w.final.every((x) => typeof x === 'string' && NAME_RE.test(x))
+    ) {
+      err(`${where}: "final" phải là danh sách trạng thái kết thúc`)
+      ok = false
     }
     for (const [k, v] of Object.entries(w?.variables || {})) {
       if (!NAME_RE.test(k) || typeof v !== 'string' || !NAME_RE.test(v)) err(`${where}: "variables" không hợp lệ`)
@@ -182,9 +255,13 @@ export function validateModule(dir, name) {
     needView(w.view, where)
     needFn(w.statusRpc, where)
     const model = bpmn.find((x) => new RegExp(`<process\\s[^>]*id="${w.processKey}"`).test(x))
-    if (!model) { err(`${where}: không có sơ đồ bpmn/*.bpmn20.xml với <process id="${w.processKey}">`); continue }
+    if (!model) {
+      err(`${where}: không có sơ đồ bpmn/*.bpmn20.xml với <process id="${w.processKey}">`)
+      continue
+    }
     for (const f of w.final) {
-      if (!new RegExp(`<endEvent\\s[^>]*id="${f}"`).test(model)) err(`${where}: sơ đồ thiếu <endEvent id="${f}"> cho trạng thái kết thúc`)
+      if (!new RegExp(`<endEvent\\s[^>]*id="${f}"`).test(model))
+        err(`${where}: sơ đồ thiếu <endEvent id="${f}"> cho trạng thái kết thúc`)
     }
     if (!/<userTask\s/.test(model)) err(`${where}: sơ đồ không có bước nào (userTask)`)
   }
@@ -195,7 +272,9 @@ export function validateModule(dir, name) {
   if (m.jobs !== undefined && !Array.isArray(m.jobs)) err('"jobs" phải là danh sách')
   for (const j of m.jobs || []) {
     if (!j?.name || !FN_RE.test(j.rpc || '') || !(j.everyMinutes > 0) || !ENV_RE.test(j.enabledBy || '')) {
-      err(`"jobs": việc định kỳ "${j?.name}" khai báo sai (cần name, rpc, everyMinutes > 0, enabledBy là tên biến môi trường)`)
+      err(
+        `"jobs": việc định kỳ "${j?.name}" khai báo sai (cần name, rpc, everyMinutes > 0, enabledBy là tên biến môi trường)`,
+      )
     } else needFn(j.rpc, `"jobs" ${j.name}`)
   }
 
@@ -203,63 +282,106 @@ export function validateModule(dir, name) {
   if (m.stats !== undefined && !Array.isArray(m.stats)) err('"stats" phải là danh sách { rpc, title, unit }')
   const statFns = new Set()
   for (const st of m.stats || []) {
-    if (!isObj(st) || !FN_RE.test(st.rpc || '')) { err(`"stats": tên hàm "${st?.rpc}" không hợp lệ`); continue }
+    if (!isObj(st) || !FN_RE.test(st.rpc || '')) {
+      err(`"stats": tên hàm "${st?.rpc}" không hợp lệ`)
+      continue
+    }
     if (statFns.has(st.rpc)) err(`"stats": hàm ${st.rpc} khai báo hai lần`)
     statFns.add(st.rpc)
-    if (typeof st.title !== 'string' || !st.title.trim() || st.title.length > 120) err(`"stats" ${st.rpc}: "title" bắt buộc, tối đa 120 ký tự`)
+    if (typeof st.title !== 'string' || !st.title.trim() || st.title.length > 120)
+      err(`"stats" ${st.rpc}: "title" bắt buộc, tối đa 120 ký tự`)
     if (st.chart !== undefined && st.chart !== 'bar') err(`"stats" ${st.rpc}: "chart" hiện chỉ nhận "bar"`)
-    if (st.unit !== undefined && (typeof st.unit !== 'string' || st.unit.length > 20)) err(`"stats" ${st.rpc}: "unit" tối đa 20 ký tự`)
+    if (st.unit !== undefined && (typeof st.unit !== 'string' || st.unit.length > 20))
+      err(`"stats" ${st.rpc}: "unit" tối đa 20 ký tự`)
     needFn(st.rpc, `"stats" ${st.rpc}`)
   }
 
   // tenantKind, tenantKinds (loại đơn vị: core/db/init/07-goi-nghiep-vu.sql, 08-goi-theo-don-vi.sql)
   const KIND_RE = /^[a-z][a-z0-9-]{0,40}$/
-  if (m.tenantKind !== undefined && (!isObj(m.tenantKind) || !KIND_RE.test(m.tenantKind.code || '')
-      || typeof m.tenantKind.title !== 'string' || !m.tenantKind.title.trim() || m.tenantKind.title.length > 80)) {
+  if (
+    m.tenantKind !== undefined &&
+    (!isObj(m.tenantKind) ||
+      !KIND_RE.test(m.tenantKind.code || '') ||
+      typeof m.tenantKind.title !== 'string' ||
+      !m.tenantKind.title.trim() ||
+      m.tenantKind.title.length > 80)
+  ) {
     err('"tenantKind" là { "code": "chu-thuong", "title": "Tên loại đơn vị (tối đa 80 ký tự)" }')
   }
-  if (m.tenantKinds !== undefined && !(Array.isArray(m.tenantKinds) && m.tenantKinds.every((k) => typeof k === 'string' && KIND_RE.test(k)))) {
+  if (
+    m.tenantKinds !== undefined &&
+    !(Array.isArray(m.tenantKinds) && m.tenantKinds.every((k) => typeof k === 'string' && KIND_RE.test(k)))
+  ) {
     err('"tenantKinds" là danh sách mã loại đơn vị dùng được gói, ví dụ ["xa", "doanh-nghiep"]; [] là mọi loại')
   }
 
   // catalogs (danh mục cấu hình trong bảng quản trị: core/db/init/16-danh-muc.sql, catalogs_sync)
-  if (m.catalogs !== undefined && !Array.isArray(m.catalogs)) err('"catalogs" phải là danh sách { name, title, view, key, fields, save, tenantToggle, page }')
+  if (m.catalogs !== undefined && !Array.isArray(m.catalogs))
+    err('"catalogs" phải là danh sách { name, title, view, key, fields, save, tenantToggle, page }')
   const catalogNames = new Set()
   for (const c of m.catalogs || []) {
-    if (!isObj(c) || !/^[a-z][a-z0-9-]{0,62}$/.test(c.name || '')) { err(`"catalogs": tên danh mục "${c?.name}" không hợp lệ`); continue }
+    if (!isObj(c) || !/^[a-z][a-z0-9-]{0,62}$/.test(c.name || '')) {
+      err(`"catalogs": tên danh mục "${c?.name}" không hợp lệ`)
+      continue
+    }
     if (catalogNames.has(c.name)) err(`"catalogs": danh mục ${c.name} khai báo hai lần`)
     catalogNames.add(c.name)
-    if (typeof c.title !== 'string' || !c.title.trim() || c.title.length > 120) err(`"catalogs" ${c.name}: "title" bắt buộc, tối đa 120 ký tự`)
-    if (c.page !== undefined && !/^\/[a-z0-9/-]{1,100}$/.test(c.page)) err(`"catalogs" ${c.name}: "page" là đường dẫn trong bảng quản trị, ví dụ "/thu-tuc"`)
+    if (typeof c.title !== 'string' || !c.title.trim() || c.title.length > 120)
+      err(`"catalogs" ${c.name}: "title" bắt buộc, tối đa 120 ký tự`)
+    if (c.page !== undefined && !/^\/[a-z0-9/-]{1,100}$/.test(c.page))
+      err(`"catalogs" ${c.name}: "page" là đường dẫn trong bảng quản trị, ví dụ "/thu-tuc"`)
     if (c.page === undefined) {
       // Trang dựng sẵn: cần bảng ảo, khóa, trường, hàm lưu.
       if (!FN_RE.test(c.view || '')) err(`"catalogs" ${c.name}: "view" là bảng ảo api.* (hoặc khai báo "page")`)
       else needView(c.view, `"catalogs" ${c.name}`)
       if (c.key !== undefined && !FN_RE.test(c.key)) err(`"catalogs" ${c.name}: "key" là tên cột`)
-      if (!Array.isArray(c.fields) || !c.fields.length || !c.fields.every((f) => isObj(f) && FN_RE.test(f.name || '')
-          && typeof f.label === 'string' && f.label.trim() && ['text', 'textarea', 'number', 'boolean'].includes(f.type ?? 'text'))) {
-        err(`"catalogs" ${c.name}: "fields" là danh sách { name, label, type: text | textarea | number | boolean, required }`)
+      if (
+        !Array.isArray(c.fields) ||
+        !c.fields.length ||
+        !c.fields.every(
+          (f) =>
+            isObj(f) &&
+            FN_RE.test(f.name || '') &&
+            typeof f.label === 'string' &&
+            f.label.trim() &&
+            ['text', 'textarea', 'number', 'boolean'].includes(f.type ?? 'text'),
+        )
+      ) {
+        err(
+          `"catalogs" ${c.name}: "fields" là danh sách { name, label, type: text | textarea | number | boolean, required }`,
+        )
       }
       if (!FN_RE.test(c.save || '')) err(`"catalogs" ${c.name}: "save" là hàm api.<save>(p_data jsonb)`)
       else needFn(c.save, `"catalogs" ${c.name}.save`)
     }
     if (c.tenantToggle !== undefined) {
-      if (!FN_RE.test(c.tenantToggle)) err(`"catalogs" ${c.name}: "tenantToggle" là hàm api.<hàm>(p_tenant, p_key, p_enabled)`)
+      if (!FN_RE.test(c.tenantToggle))
+        err(`"catalogs" ${c.name}: "tenantToggle" là hàm api.<hàm>(p_tenant, p_key, p_enabled)`)
       else needFn(c.tenantToggle, `"catalogs" ${c.name}.tenantToggle`)
     }
   }
 
   // agents (tác tử AI có người duyệt: core/db/init/14-tac-tu.sql, agents_sync)
-  if (m.agents !== undefined && !Array.isArray(m.agents)) err('"agents" phải là danh sách { name, title, detect, action, approver, everyMinutes }')
+  if (m.agents !== undefined && !Array.isArray(m.agents))
+    err('"agents" phải là danh sách { name, title, detect, action, approver, everyMinutes }')
   const agentNames = new Set()
   for (const a of m.agents || []) {
-    if (!isObj(a) || !/^[a-z][a-z0-9-]{0,62}$/.test(a.name || '')) { err(`"agents": tên tác tử "${a?.name}" không hợp lệ (chữ thường, số, gạch nối)`); continue }
+    if (!isObj(a) || !/^[a-z][a-z0-9-]{0,62}$/.test(a.name || '')) {
+      err(`"agents": tên tác tử "${a?.name}" không hợp lệ (chữ thường, số, gạch nối)`)
+      continue
+    }
     if (agentNames.has(a.name)) err(`"agents": tác tử ${a.name} khai báo hai lần`)
     agentNames.add(a.name)
-    if (typeof a.title !== 'string' || !a.title.trim() || a.title.length > 120) err(`"agents" ${a.name}: "title" bắt buộc, tối đa 120 ký tự`)
-    if (a.description !== undefined && (typeof a.description !== 'string' || a.description.length > 500)) err(`"agents" ${a.name}: "description" tối đa 500 ký tự`)
-    if (a.approver !== undefined && !['leader', 'staff'].includes(a.approver)) err(`"agents" ${a.name}: "approver" là "leader" hoặc "staff"`)
-    if (a.everyMinutes !== undefined && !(Number.isInteger(a.everyMinutes) && a.everyMinutes >= 5 && a.everyMinutes <= 10080)) {
+    if (typeof a.title !== 'string' || !a.title.trim() || a.title.length > 120)
+      err(`"agents" ${a.name}: "title" bắt buộc, tối đa 120 ký tự`)
+    if (a.description !== undefined && (typeof a.description !== 'string' || a.description.length > 500))
+      err(`"agents" ${a.name}: "description" tối đa 500 ký tự`)
+    if (a.approver !== undefined && !['leader', 'staff'].includes(a.approver))
+      err(`"agents" ${a.name}: "approver" là "leader" hoặc "staff"`)
+    if (
+      a.everyMinutes !== undefined &&
+      !(Number.isInteger(a.everyMinutes) && a.everyMinutes >= 5 && a.everyMinutes <= 10080)
+    ) {
       err(`"agents" ${a.name}: "everyMinutes" là số nguyên từ 5 đến 10080`)
     }
     for (const k of ['detect', 'action']) {
@@ -269,7 +391,8 @@ export function validateModule(dir, name) {
   }
 
   const docs = join(root, 'api-docs.yaml')
-  if (existsSync(docs) && !/^openapi:\s*3\./m.test(readFileSync(docs, 'utf8'))) err('api-docs.yaml phải là đặc tả OpenAPI 3 (dòng "openapi: 3.x")')
+  if (existsSync(docs) && !/^openapi:\s*3\./m.test(readFileSync(docs, 'utf8')))
+    err('api-docs.yaml phải là đặc tả OpenAPI 3 (dòng "openapi: 3.x")')
   return { errors, warnings, manifest: m }
 }
 
@@ -277,23 +400,33 @@ export function validateModule(dir, name) {
 export function crossCheck(results) {
   const errors = []
   const seen = (label, key, mod, map) => {
-    if (map.has(key) && map.get(key) !== mod) errors.push(`${label} "${key}" khai báo ở cả gói ${map.get(key)} và ${mod}`)
+    if (map.has(key) && map.get(key) !== mod)
+      errors.push(`${label} "${key}" khai báo ở cả gói ${map.get(key)} và ${mod}`)
     else map.set(key, mod)
   }
-  const wf = new Map(); const att = new Map(); const pub = new Map(); const files = new Map(); const reg = new Map()
+  const wf = new Map()
+  const att = new Map()
+  const pub = new Map()
+  const files = new Map()
+  const reg = new Map()
   for (const [mod, { manifest: m }] of results) {
     if (!m) continue
     for (const w of m.workflows || []) seen('Loại đối tượng /workflow', w?.name, mod, wf)
     for (const a of m.attachments || []) seen('Loại đính kèm /files', a?.resource, mod, att)
     for (const f of m.publicRpc || []) seen('Hàm công khai', f, mod, pub)
-    for (const r of m.files || []) seen('Đường dẫn tệp', `${r?.method} ${String(r?.path).replace(/\{[^}]+\}/g, '{}')}`, mod, files)
+    for (const r of m.files || [])
+      seen('Đường dẫn tệp', `${r?.method} ${String(r?.path).replace(/\{[^}]+\}/g, '{}')}`, mod, files)
     if (m.registration?.client) seen('Client đăng ký', m.registration.client, mod, reg)
   }
   return errors
 }
 
 export function validateAll(dir, only = []) {
-  const all = existsSync(dir) ? readdirSync(dir).filter((d) => existsSync(join(dir, d, 'module.json'))).sort() : []
+  const all = existsSync(dir)
+    ? readdirSync(dir)
+        .filter((d) => existsSync(join(dir, d, 'module.json')))
+        .sort()
+    : []
   const targets = only.length ? only : all
   const results = new Map(all.map((d) => [d, validateModule(dir, d)]))
   for (const d of targets) if (!results.has(d)) results.set(d, validateModule(dir, d))
@@ -314,19 +447,34 @@ export function scaffold(name, title) {
   const status = `${schema}_item_status`
   const process = `${name}-duyet`
   const t = title
-  const shellTitle = title.replace(/["$`\\']/g, '')      // đặt trong chuỗi JSON của lệnh sh
+  const shellTitle = title.replace(/["$`\\']/g, '') // đặt trong chuỗi JSON của lệnh sh
   const files = {}
 
-  files['module.json'] = JSON.stringify({
-    name, title: t, version: '0.1.0',
-    db: [`db/01-${name}.sql`],
-    knowledge: [{ file: 'kb/huong-dan.md', audience: 'staff' }],
-    attachments: [{ resource: name, view, label: t, uploadStatuses: ['submitted'] }],
-    workflows: [{
-      name, label: t, processKey: process, view, statusRpc: status, idParam: 'item_id',
-      final: ['approved', 'rejected'], variables: { tenant: 'tenant_code' },
-    }],
-  }, null, 2) + '\n'
+  files['module.json'] =
+    JSON.stringify(
+      {
+        name,
+        title: t,
+        version: '0.1.0',
+        db: [`db/01-${name}.sql`],
+        knowledge: [{ file: 'kb/huong-dan.md', audience: 'staff' }],
+        attachments: [{ resource: name, view, label: t, uploadStatuses: ['submitted'] }],
+        workflows: [
+          {
+            name,
+            label: t,
+            processKey: process,
+            view,
+            statusRpc: status,
+            idParam: 'item_id',
+            final: ['approved', 'rejected'],
+            variables: { tenant: 'tenant_code' },
+          },
+        ],
+      },
+      null,
+      2,
+    ) + '\n'
 
   files[`db/01-${name}.sql`] = `-- SPDX-FileCopyrightText: 2026 CommuneOS Contributors
 -- SPDX-License-Identifier: Apache-2.0
@@ -652,11 +800,16 @@ quản trị (Đơn vị → chi tiết đơn vị).
 }
 
 export function createModule(dir, name, title) {
-  if (!MODULE_RE.test(name)) throw new Error(`Tên gói "${name}" không hợp lệ: chữ thường không dấu, số, gạch nối; 2–41 ký tự, bắt đầu bằng chữ`)
+  if (!MODULE_RE.test(name))
+    throw new Error(`Tên gói "${name}" không hợp lệ: chữ thường không dấu, số, gạch nối; 2–41 ký tự, bắt đầu bằng chữ`)
   if (RESERVED.has(name)) throw new Error(`Tên gói "${name}" dành riêng cho lõi`)
   const root = resolve(dir, name)
   if (existsSync(root)) throw new Error(`Đã có thư mục ${join(dir, name)}; không ghi đè`)
-  const clean = String(title || name).replace(/[\r\n\t]+/g, ' ').trim().slice(0, 80) || name
+  const clean =
+    String(title || name)
+      .replace(/[\r\n\t]+/g, ' ')
+      .trim()
+      .slice(0, 80) || name
   const files = scaffold(name, clean)
   for (const [rel, content] of Object.entries(files)) {
     const p = join(root, rel)
@@ -689,14 +842,26 @@ function main(argv) {
       for (const f of files) console.log(`  ${f}`)
       const { results } = validateAll(a.dir, [name])
       const r = results.get(name)
-      if (r.errors.length) { console.error('Khung vừa sinh không qua kiểm tra (lỗi của SDK):'); r.errors.forEach((e) => console.error(`  ${e}`)); return 1 }
-      console.log(`\nTiếp theo:\n  1. Thêm ${name} vào COMMUNEOS_MODULES trong .env\n  2. make up\n  3. sh ${join(a.dir, name)}/test.sh`)
+      if (r.errors.length) {
+        console.error('Khung vừa sinh không qua kiểm tra (lỗi của SDK):')
+        r.errors.forEach((e) => console.error(`  ${e}`))
+        return 1
+      }
+      console.log(
+        `\nTiếp theo:\n  1. Thêm ${name} vào COMMUNEOS_MODULES trong .env\n  2. make up\n  3. sh ${join(a.dir, name)}/test.sh`,
+      )
       return 0
-    } catch (e) { console.error(e.message); return 1 }
+    } catch (e) {
+      console.error(e.message)
+      return 1
+    }
   }
   if (cmd === 'validate') {
     const { targets, results, cross } = validateAll(a.dir, a._)
-    if (!targets.length) { console.error(`Không có gói nào trong ${a.dir}`); return 1 }
+    if (!targets.length) {
+      console.error(`Không có gói nào trong ${a.dir}`)
+      return 1
+    }
     let bad = 0
     for (const name of targets) {
       const { errors, warnings } = results.get(name)
@@ -709,7 +874,9 @@ function main(argv) {
     console.log(bad || cross.length ? 'KẾT QUẢ: CÓ LỖI' : 'KẾT QUẢ: ĐẠT')
     return bad || cross.length ? 1 : 0
   }
-  console.log('Dùng: node core/sdk/module-sdk.mjs create <tên-gói> [--title "Tên hiển thị"] | validate [<tên-gói>...]  [--dir modules]')
+  console.log(
+    'Dùng: node core/sdk/module-sdk.mjs create <tên-gói> [--title "Tên hiển thị"] | validate [<tên-gói>...]  [--dir modules]',
+  )
   return cmd ? 1 : 0
 }
 

@@ -8,23 +8,39 @@
 export type OcrLine = { text: string; confidence: number }
 export type OcrField = { key: string; label: string; value: string; confidence: number }
 
-export const normalizeLabel = (s: string) => s.normalize('NFD').replace(/[̀-ͯ]/g, '').replace(/đ/gi, 'd')
-  .toLowerCase().replace(/[^a-z0-9 ]+/g, ' ').replace(/\s+/g, ' ').trim()
+export const normalizeLabel = (s: string) =>
+  s
+    .normalize('NFD')
+    .replace(/[̀-ͯ]/g, '')
+    .replace(/đ/gi, 'd')
+    .toLowerCase()
+    .replace(/[^a-z0-9 ]+/g, ' ')
+    .replace(/\s+/g, ' ')
+    .trim()
 
 export function matchOcrFields(lines: OcrLine[], fields: Map<string, string>): OcrField[] {
-  const wanted = [...fields].map(([key, label]) => ({ key, label, norm: normalizeLabel(label) })).filter((f) => f.norm.length >= 3)
+  const wanted = [...fields]
+    .map(([key, label]) => ({ key, label, norm: normalizeLabel(label) }))
+    .filter((f) => f.norm.length >= 3)
   const found = new Map<string, OcrField>()
   for (const line of lines.slice(0, 300)) {
     const i = line.text.indexOf(':')
     if (i < 2) continue
     const left = normalizeLabel(line.text.slice(0, i))
-    const value = line.text.slice(i + 1).replace(/\s+/g, ' ').trim().slice(0, 200)
+    const value = line.text
+      .slice(i + 1)
+      .replace(/\s+/g, ' ')
+      .trim()
+      .slice(0, 200)
     if (!left || !value) continue
-    const field = wanted.find((f) => left === f.norm || left.endsWith(` ${f.norm}`) || (left.length >= 4 && f.norm.startsWith(left)))
+    const field = wanted.find(
+      (f) => left === f.norm || left.endsWith(` ${f.norm}`) || (left.length >= 4 && f.norm.startsWith(left)),
+    )
     if (!field) continue
     const confidence = Math.max(0, Math.min(1, Number(line.confidence) || 0))
     const old = found.get(field.key)
-    if (!old || confidence > old.confidence) found.set(field.key, { key: field.key, label: field.label, value, confidence })
+    if (!old || confidence > old.confidence)
+      found.set(field.key, { key: field.key, label: field.label, value, confidence })
   }
   return [...found.values()].slice(0, 25)
 }

@@ -10,9 +10,14 @@ export function db() {
   if (!singleton) {
     const config = useRuntimeConfig()
     singleton = new pg.Pool({
-      host: String(config.dbHost), port: Number(config.dbPort), database: String(config.dbName),
-      user: String(config.dbUser), password: String(config.dbPassword), max: 2,
-      idleTimeoutMillis: 15_000, connectionTimeoutMillis: 5_000
+      host: String(config.dbHost),
+      port: Number(config.dbPort),
+      database: String(config.dbName),
+      user: String(config.dbUser),
+      password: String(config.dbPassword),
+      max: 2,
+      idleTimeoutMillis: 15_000,
+      connectionTimeoutMillis: 5_000,
     })
   }
   return singleton

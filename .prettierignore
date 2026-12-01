@@ -1,0 +1,17 @@
+# SPDX-FileCopyrightText: 2026 CommuneOS Contributors
+# SPDX-License-Identifier: Apache-2.0
+#
+# make format chỉ định dạng mã Vue, TypeScript, JavaScript; tài liệu, cấu hình, SQL, CSS giữ nguyên.
+node_modules
+.nuxt
+.output
+.data
+dist
+test-results
+playwright-report
+*.json
+*.md
+*.yaml
+*.yml
+*.sql
+*.css

@@ -4,8 +4,8 @@ SPDX-License-Identifier: Apache-2.0
 -->
 <script setup lang="ts">
 // Công tắc Bật/Tắt có thể dùng bằng bàn phím và trình đọc màn hình (role="switch").
-defineProps<{ modelValue: boolean; label: string; disabled?: boolean }>();
-defineEmits<{ "update:modelValue": [value: boolean] }>();
+defineProps<{ modelValue: boolean; label: string; disabled?: boolean }>()
+defineEmits<{ 'update:modelValue': [value: boolean] }>()
 </script>
 
 <template>

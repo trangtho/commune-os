@@ -3,47 +3,47 @@ SPDX-FileCopyrightText: 2026 CommuneOS Contributors
 SPDX-License-Identifier: Apache-2.0
 -->
 <script setup lang="ts">
-definePageMeta({ layout: false });
+definePageMeta({ layout: false })
 
-const { login } = useAuth();
-const { data: demoHint } = await useFetch<{ username: string; password: string } | null>(
-  "/api/demo-login", { server: false, cache: "no-store" },
-);
-const username = ref("");
-const password = ref("");
+const { login } = useAuth()
+const { data: demoHint } = await useFetch<{ username: string; password: string } | null>('/api/demo-login', {
+  server: false,
+  cache: 'no-store',
+})
+const username = ref('')
+const password = ref('')
 // Mã xác thực 6 số từ ứng dụng (FreeOTP, Google Authenticator) khi tài khoản đã bật xác thực hai lớp.
-const otp = ref("");
-const error = ref<string | null>(null);
-const loading = ref(false);
+const otp = ref('')
+const error = ref<string | null>(null)
+const loading = ref(false)
 
 async function submit() {
-  error.value = null;
-  loading.value = true;
-  error.value = await login(username.value.trim(), password.value, otp.value.trim());
-  loading.value = false;
-  if (!error.value) await navigateTo("/");
+  error.value = null
+  loading.value = true
+  error.value = await login(username.value.trim(), password.value, otp.value.trim())
+  loading.value = false
+  if (!error.value) await navigateTo('/')
 }
 </script>
 
 <template>
   <main class="flex min-h-screen items-center justify-center p-4">
-    <form
-      class="w-full max-w-sm rounded-lg border border-slate-200 bg-white p-6"
-      @submit.prevent="submit"
-    >
+    <form class="w-full max-w-sm rounded-lg border border-slate-200 bg-white p-6" @submit.prevent="submit">
       <p class="text-lg font-bold">CommuneOS</p>
       <h1 class="mt-1 text-slate-600">Đăng nhập quản trị hệ thống</h1>
 
       <div v-if="demoHint" class="mt-4 rounded-lg border border-blue-200 bg-blue-50 p-3 text-sm text-brand-800">
         <b>Thông tin đăng nhập demo</b>
-        <p>Tên đăng nhập: <code class="break-all">{{ demoHint.username }}</code></p>
-        <p>Mật khẩu: <code class="break-all">{{ demoHint.password }}</code></p>
+        <p>
+          Tên đăng nhập: <code class="break-all">{{ demoHint.username }}</code>
+        </p>
+        <p>
+          Mật khẩu: <code class="break-all">{{ demoHint.password }}</code>
+        </p>
         <p class="mt-1 text-xs">Chỉ dùng tài khoản thử nghiệm trên máy phát triển. Không sử dụng dữ liệu thật.</p>
       </div>
 
-      <label for="username" class="mt-5 block text-sm font-medium"
-        >Tên đăng nhập</label
-      >
+      <label for="username" class="mt-5 block text-sm font-medium">Tên đăng nhập</label>
       <input
         id="username"
         v-model="username"
@@ -52,9 +52,7 @@ async function submit() {
         required
       />
 
-      <label for="password" class="mt-4 block text-sm font-medium"
-        >Mật khẩu</label
-      >
+      <label for="password" class="mt-4 block text-sm font-medium">Mật khẩu</label>
       <input
         id="password"
         v-model="password"
@@ -79,11 +77,7 @@ async function submit() {
         6 số trong ứng dụng xác thực. Bỏ trống nếu tài khoản chưa bật xác thực hai lớp.
       </p>
 
-      <p
-        v-if="error"
-        role="alert"
-        class="mt-4 rounded-md bg-red-50 px-3 py-2 text-sm font-medium text-red-700"
-      >
+      <p v-if="error" role="alert" class="mt-4 rounded-md bg-red-50 px-3 py-2 text-sm font-medium text-red-700">
         {{ error }}
       </p>
 
@@ -92,7 +86,7 @@ async function submit() {
         :disabled="loading"
         class="mt-5 h-11 w-full rounded-md bg-brand-700 font-semibold text-white hover:bg-brand-800 disabled:opacity-60"
       >
-        {{ loading ? "Đang đăng nhập..." : "Đăng nhập" }}
+        {{ loading ? 'Đang đăng nhập...' : 'Đăng nhập' }}
       </button>
     </form>
   </main>

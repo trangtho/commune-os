@@ -3,30 +3,33 @@ SPDX-FileCopyrightText: 2026 CommuneOS Contributors
 SPDX-License-Identifier: Apache-2.0
 -->
 <script setup lang="ts">
-import { ArrowRight, Package, Search } from "lucide-vue-next";
+import { ArrowRight, Package, Search } from 'lucide-vue-next'
 
 // Các gói nghiệp vụ đã cài (COMMUNEOS_MODULES) và danh mục cấu hình riêng của từng gói (mục "catalogs" của module.json;
 // core/db/init/16-danh-muc.sql). Một trang cho mọi gói, nên thanh bên không dài thêm khi cài thêm gói.
-const { modules, tenantModules, load: loadModules, kindTitle } = useModules();
-const { catalogs, linkOf, load: loadCatalogs } = useCatalogs();
-const q = ref("");
+const { modules, tenantModules, load: loadModules, kindTitle } = useModules()
+const { catalogs, linkOf, load: loadCatalogs } = useCatalogs()
+const q = ref('')
 
 const cards = computed(() => {
-  const term = q.value.trim().toLowerCase();
+  const term = q.value.trim().toLowerCase()
   return modules.value
     .map((m) => ({
       ...m,
       tenants: tenantModules.value.filter((t) => t.module === m.name).length,
-      kinds: m.tenant_kinds?.length ? m.tenant_kinds.map(kindTitle).join(", ") : "Mọi loại đơn vị",
+      kinds: m.tenant_kinds?.length ? m.tenant_kinds.map(kindTitle).join(', ') : 'Mọi loại đơn vị',
       catalogs: catalogs.value.filter((c) => c.module === m.name),
     }))
-    .filter((m) => !term || m.title.toLowerCase().includes(term) || m.catalogs.some((c) => c.title.toLowerCase().includes(term)));
-});
+    .filter(
+      (m) =>
+        !term || m.title.toLowerCase().includes(term) || m.catalogs.some((c) => c.title.toLowerCase().includes(term)),
+    )
+})
 
 onMounted(() => {
-  loadModules();
-  loadCatalogs();
-});
+  loadModules()
+  loadCatalogs()
+})
 </script>
 
 <template>
@@ -38,7 +41,10 @@ onMounted(() => {
     </p>
 
     <div v-if="modules.length > 4" class="relative mt-6 max-w-md">
-      <Search class="pointer-events-none absolute left-3 top-1/2 h-5 w-5 -translate-y-1/2 text-slate-400" aria-hidden="true" />
+      <Search
+        class="pointer-events-none absolute left-3 top-1/2 h-5 w-5 -translate-y-1/2 text-slate-400"
+        aria-hidden="true"
+      />
       <label for="module-search" class="sr-only">Tìm gói hoặc danh mục</label>
       <input
         id="module-search"
@@ -60,8 +66,14 @@ onMounted(() => {
           <h2 class="min-w-0 text-lg font-semibold">{{ m.title }}</h2>
         </div>
         <dl class="mt-4 grid grid-cols-2 gap-x-4 gap-y-1 text-sm">
-          <div><dt class="text-slate-500">Dùng cho</dt><dd>{{ m.kinds }}</dd></div>
-          <div><dt class="text-slate-500">Đang dùng ở</dt><dd>{{ m.tenants }} đơn vị</dd></div>
+          <div>
+            <dt class="text-slate-500">Dùng cho</dt>
+            <dd>{{ m.kinds }}</dd>
+          </div>
+          <div>
+            <dt class="text-slate-500">Đang dùng ở</dt>
+            <dd>{{ m.tenants }} đơn vị</dd>
+          </div>
         </dl>
         <div class="mt-4 flex flex-1 flex-wrap content-end gap-2">
           <NuxtLink

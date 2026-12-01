@@ -28,16 +28,18 @@ export default defineEventHandler(async (event) => {
     coreRpc<Record<string, unknown>>(event, 'ops_summary', { p_days: days }),
     coreRpc<Widget[]>(event, 'ops_widgets', {}),
   ])
-  const results = await Promise.allSettled(
-    (widgets || []).map((w) => coreRpc<unknown>(event, w.rpc, { p_days: days })),
-  )
+  const results = await Promise.allSettled((widgets || []).map((w) => coreRpc<unknown>(event, w.rpc, { p_days: days })))
   return {
     days,
     summary,
     widgets: (widgets || []).map((w, i) => {
       const r = results[i]
       return {
-        module: w.module, rpc: w.rpc, title: w.title, chart: w.chart, unit: w.unit || '',
+        module: w.module,
+        rpc: w.rpc,
+        title: w.title,
+        chart: w.chart,
+        unit: w.unit || '',
         items: r.status === 'fulfilled' ? items(r.value) : [],
         error: r.status === 'rejected' ? 'Không tải được biểu đồ này' : null,
       }

@@ -14,7 +14,10 @@ export default defineEventHandler(async (event) => {
   const [events, documents, requirements] = await Promise.all([
     coreGet<any[]>(event, `/dossier_events?dossier_id=eq.${id}&order=created_at`),
     coreGet<any[]>(event, `/dossier_documents?dossier_id=eq.${id}&order=uploaded_at.desc`),
-    coreGet<any[]>(event, `/procedure_documents?procedure_id=eq.${encodeURIComponent(row.procedure_id)}&order=document_code`),
+    coreGet<any[]>(
+      event,
+      `/procedure_documents?procedure_id=eq.${encodeURIComponent(row.procedure_id)}&order=document_code`,
+    ),
   ])
   return { ...row, events: events.map((e, i) => ({ id: i + 1, ...e })), documents, requirements }
 })

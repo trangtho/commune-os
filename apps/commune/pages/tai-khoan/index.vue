@@ -43,7 +43,10 @@ async function createStaff() {
   message.value = ''
   secret.value = null
   try {
-    const r = await $fetch<{ id: string; username: string; temporaryPassword: string }>('/api/staff', { method: 'POST', body: { ...form } })
+    const r = await $fetch<{ id: string; username: string; temporaryPassword: string }>('/api/staff', {
+      method: 'POST',
+      body: { ...form },
+    })
     secret.value = { username: r.username, password: r.temporaryPassword }
     let note = ''
     if (Object.values(work).some((v) => v.trim())) {
@@ -96,7 +99,10 @@ async function saveEdit() {
   if (busy.value) return
   busy.value = 'create'
   try {
-    await $fetch(`/api/staff/${editId.value}`, { method: 'PATCH', body: { lastName: form.lastName, firstName: form.firstName, email: form.email } })
+    await $fetch(`/api/staff/${editId.value}`, {
+      method: 'PATCH',
+      body: { lastName: form.lastName, firstName: form.firstName, email: form.email },
+    })
     const name = form.username
     stopEdit()
     await done(`Đã sửa thông tin tài khoản ${name}.`)
@@ -109,7 +115,11 @@ async function saveEdit() {
 
 // Xóa hẳn tài khoản: lõi chỉ cho xóa khi đã khóa. Hồ sơ cá nhân, việc đã giao và nhật ký vẫn còn.
 async function removeStaff(s: Staff) {
-  if (busy.value || !confirm(`Xóa hẳn tài khoản ${s.username}? Không khôi phục được. Hồ sơ cá nhân và nhật ký vẫn được giữ.`)) return
+  if (
+    busy.value ||
+    !confirm(`Xóa hẳn tài khoản ${s.username}? Không khôi phục được. Hồ sơ cá nhân và nhật ký vẫn được giữ.`)
+  )
+    return
   busy.value = s.id
   message.value = ''
   try {
@@ -128,7 +138,9 @@ async function resetPassword(s: Staff) {
   message.value = ''
   secret.value = null
   try {
-    const r = await $fetch<{ username: string; temporaryPassword: string }>(`/api/staff/${s.id}/reset-password`, { method: 'POST' })
+    const r = await $fetch<{ username: string; temporaryPassword: string }>(`/api/staff/${s.id}/reset-password`, {
+      method: 'POST',
+    })
     secret.value = { username: r.username, password: r.temporaryPassword }
     await done(`Đã cấp mật khẩu tạm mới cho ${r.username}.`)
   } catch (e) {
@@ -144,7 +156,8 @@ async function resetPassword(s: Staff) {
     <div>
       <h2 class="text-xl font-black">Quản lý cán bộ của xã</h2>
       <p class="text-sm text-muted">
-        Lãnh đạo xã tạo, sửa, khóa, mở, cấp lại mật khẩu và xóa tài khoản cán bộ xử lý (muốn xóa phải khóa trước). Tài khoản lãnh đạo do quản trị hệ thống cấp.
+        Lãnh đạo xã tạo, sửa, khóa, mở, cấp lại mật khẩu và xóa tài khoản cán bộ xử lý (muốn xóa phải khóa trước). Tài
+        khoản lãnh đạo do quản trị hệ thống cấp.
       </p>
     </div>
 
@@ -155,7 +168,9 @@ async function resetPassword(s: Staff) {
     <template v-else>
       <p v-if="message" role="status" class="rounded-lg bg-brand-50 p-3 text-sm text-brand-800">{{ message }}</p>
       <div v-if="secret" role="alert" class="rounded-lg border border-amber-300 bg-amber-50 p-4 text-sm text-amber-900">
-        <p class="font-bold">Mật khẩu tạm của {{ secret.username }}: <code class="text-base">{{ secret.password }}</code></p>
+        <p class="font-bold">
+          Mật khẩu tạm của {{ secret.username }}: <code class="text-base">{{ secret.password }}</code>
+        </p>
         <p class="mt-1">
           Mật khẩu chỉ hiện một lần. Chuyển trực tiếp cho cán bộ; lần đăng nhập đầu, cán bộ phải đặt mật khẩu mới.
         </p>
@@ -177,11 +192,17 @@ async function resetPassword(s: Staff) {
               </thead>
               <tbody>
                 <tr v-for="s in staff" :key="s.id" class="border-t">
-                  <td class="py-2 font-semibold">{{ s.lastName }} {{ s.firstName }} <small v-if="s.isMe" class="text-muted">(bạn)</small></td>
-                  <td class="py-2"><code>{{ s.username }}</code></td>
+                  <td class="py-2 font-semibold">
+                    {{ s.lastName }} {{ s.firstName }} <small v-if="s.isMe" class="text-muted">(bạn)</small>
+                  </td>
+                  <td class="py-2">
+                    <code>{{ s.username }}</code>
+                  </td>
                   <td class="py-2">{{ s.role === 'leader' ? 'Lãnh đạo' : 'Cán bộ xử lý' }}</td>
                   <td class="py-2">
-                    <span :class="s.enabled ? 'text-green-700' : 'text-rose-700'">{{ s.enabled ? 'Đang hoạt động' : 'Đã khóa' }}</span>
+                    <span :class="s.enabled ? 'text-green-700' : 'text-rose-700'">{{
+                      s.enabled ? 'Đang hoạt động' : 'Đã khóa'
+                    }}</span>
                   </td>
                   <td class="py-2 text-right">
                     <div v-if="s.manageable" class="inline-flex gap-1">
@@ -235,11 +256,22 @@ async function resetPassword(s: Staff) {
         </section>
 
         <section class="panel p-5">
-          <h3 class="section-label"><UserPlus :size="20" class="text-brand-600" />{{ editId ? 'Sửa thông tin tài khoản' : 'Thêm cán bộ xử lý' }}</h3>
+          <h3 class="section-label">
+            <UserPlus :size="20" class="text-brand-600" />{{ editId ? 'Sửa thông tin tài khoản' : 'Thêm cán bộ xử lý' }}
+          </h3>
           <form class="space-y-3" @submit.prevent="editId ? saveEdit() : createStaff()">
             <div>
               <label class="field-label" for="st-username">Tên đăng nhập</label>
-              <input id="st-username" v-model="form.username" class="field" :disabled="!!editId" required minlength="3" maxlength="50" placeholder="vd: canbo3.xa-a" />
+              <input
+                id="st-username"
+                v-model="form.username"
+                class="field"
+                :disabled="!!editId"
+                required
+                minlength="3"
+                maxlength="50"
+                placeholder="vd: canbo3.xa-a"
+              />
             </div>
             <div class="grid grid-cols-2 gap-2">
               <div>
@@ -257,8 +289,16 @@ async function resetPassword(s: Staff) {
             </div>
             <template v-if="!editId">
               <p class="text-xs font-semibold uppercase text-muted">Thông tin công vụ (không bắt buộc)</p>
-              <ProfileFieldInput v-for="f in workFields" :key="f.key" v-model="work[f.key as keyof typeof work]" :field="f" id-prefix="st" />
-              <p class="text-xs text-muted">Các thông tin khác (giới tính, ngày sinh, trình độ, lĩnh vực phụ trách...) nhập ở mục Hồ sơ nhân viên.</p>
+              <ProfileFieldInput
+                v-for="f in workFields"
+                :key="f.key"
+                v-model="work[f.key as keyof typeof work]"
+                :field="f"
+                id-prefix="st"
+              />
+              <p class="text-xs text-muted">
+                Các thông tin khác (giới tính, ngày sinh, trình độ, lĩnh vực phụ trách...) nhập ở mục Hồ sơ nhân viên.
+              </p>
             </template>
             <button type="submit" class="btn-primary w-full" :disabled="busy === 'create'">
               {{ busy === 'create' ? 'Đang lưu...' : editId ? 'Lưu thay đổi' : 'Tạo tài khoản' }}
@@ -274,8 +314,8 @@ async function resetPassword(s: Staff) {
         <p v-if="!audit?.length" class="text-sm text-muted">Chưa có thao tác nào.</p>
         <ul v-else class="space-y-1 text-sm">
           <li v-for="(a, i) in audit" :key="i">
-            <span class="text-muted">{{ dateTime(a.created_at) }}</span> ·
-            <b>{{ a.actor }}</b> {{ ACTIONS[a.action] }} <code>{{ a.target_username }}</code>
+            <span class="text-muted">{{ dateTime(a.created_at) }}</span> · <b>{{ a.actor }}</b> {{ ACTIONS[a.action] }}
+            <code>{{ a.target_username }}</code>
           </li>
         </ul>
       </section>

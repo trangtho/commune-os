@@ -57,7 +57,7 @@ test: demo ## Kiểm thử cách ly xã qua gateway (cần docker compose up; t�
 .PHONY: test-architecture test-commune portal-smoke workflow-expected-status-test example-enterprise test-platform
 
 test-architecture: ## Kiểm thử hợp đồng kiến trúc, mã hóa cookie, đọc kết quả OCR (Node 22)
-	docker run --rm -v "$(CURDIR)":/w -w /w node:22-alpine node --experimental-strip-types --test core/tests/architecture.test.mjs core/tests/demo-login.test.mjs core/tests/ocr.test.mjs
+	docker run --rm -v "$(CURDIR)":/w -w /w node:22-alpine node --experimental-strip-types --import ./core/tests/source-match.mjs --test core/tests/architecture.test.mjs core/tests/demo-login.test.mjs core/tests/ocr.test.mjs
 
 workflow-expected-status-test: demo ## Kiểm thử điều kiện trạng thái trong RPC workflow (ROLLBACK)
 	$(COMPOSE) exec -T db sh -c 'psql -v ON_ERROR_STOP=1 -U "$$POSTGRES_USER" -d "$$POSTGRES_DB"' < modules/xa/db/tests/workflow-expected-status.sql
@@ -70,6 +70,17 @@ SDK = docker run --rm --user "$$(id -u):$$(id -g)" -v "$(CURDIR)":/w -w /w node:
 # Chỉ nhận NAME, TITLE ghi trên dòng lệnh (máy có thể sẵn biến môi trường NAME).
 SDK_NAME = $(if $(filter command line,$(origin NAME)),$(NAME))
 SDK_TITLE = $(if $(filter command line,$(origin TITLE)),$(TITLE))
+
+# Định dạng mã bằng Prettier (MIT), chạy qua npx trong Node 22 của Docker, không thêm vào dependency của ứng dụng.
+PRETTIER = docker run --rm --user "$$(id -u):$$(id -g)" -e npm_config_cache=/tmp/npm -v "$(CURDIR)":/w -w /w node:22-alpine npx -y prettier@3.3.3
+FORMAT_GLOBS = "apps/*/{app,pages,components,layouts,composables,plugins,middleware,server,shared,utils,types,e2e,tests}/**/*.{vue,ts,mjs}" "apps/*/*.{vue,ts}" "core/**/*.mjs" "packages/**/*.{vue,ts,mjs}"
+
+.PHONY: format format-check
+format: ## Định dạng mã Vue, TypeScript, JavaScript theo .prettierrc.json
+	$(PRETTIER) --write --log-level warn $(FORMAT_GLOBS)
+
+format-check: ## Kiểm tra mã đã định dạng chưa (không sửa tệp)
+	$(PRETTIER) --check --log-level warn $(FORMAT_GLOBS)
 
 .PHONY: module-create module-validate test-sdk
 module-create: ## Sinh khung gói nghiệp vụ mới chạy được ngay: make module-create NAME=ten-goi [TITLE="Tên hiển thị"]

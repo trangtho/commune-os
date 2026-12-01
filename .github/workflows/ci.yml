@@ -116,6 +116,14 @@ jobs:
           docker compose logs --no-color --tail=80 db-setup identity-setup rest-keys rest gateway accounts orchestrator citizen commune admin || true
           docker compose --profile monitoring --profile iot logs --no-color --tail=80 iot-db-setup iot-worker iot-simulator mqtt iot-cold-storage prometheus grafana postgres-exporter monitor-db-setup || true
 
+  format:
+    name: Định dạng mã (Prettier)
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Mã đã định dạng theo .prettierrc.json (sửa bằng make format)
+        run: make format-check
+
   giay-phep:
     name: Giấy phép (REUSE)
     runs-on: ubuntu-latest
@@ -263,7 +271,7 @@ jobs:
 
       - name: Kiểm thử kiến trúc và phiên đăng nhập ba kênh
         run: |
-          node --experimental-strip-types --test core/tests/architecture.test.mjs
+          node --experimental-strip-types --import ./core/tests/source-match.mjs --test core/tests/architecture.test.mjs
           node --test core/tests/module-sdk.test.mjs
           node core/sdk/module-sdk.mjs validate
           node modules/xa/tests/portal-smoke.mjs

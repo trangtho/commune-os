@@ -28,6 +28,9 @@ export async function coreAccounts<T>(
     if ([400, 403, 404, 409].includes(status)) {
       throw createError({ statusCode: status, statusMessage: e?.data?.message || 'Yêu cầu không hợp lệ' })
     }
-    throw createError({ statusCode: 502, statusMessage: 'Không gọi được dịch vụ tài khoản của lõi. Kiểm tra docker compose đã chạy chưa.' })
+    throw createError({
+      statusCode: 502,
+      statusMessage: 'Không gọi được dịch vụ tài khoản của lõi. Kiểm tra docker compose đã chạy chưa.',
+    })
   }
 }

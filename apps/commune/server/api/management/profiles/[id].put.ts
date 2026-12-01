@@ -4,8 +4,20 @@
 // Lãnh đạo sửa thẳng hồ sơ nghiệp vụ của một cán bộ (chức vụ, bộ phận, liên hệ...), không cần duyệt.
 import { coreRpc } from '../../../utils/core-api'
 
-const FIELDS = ['full_name', 'gender', 'birth_date', 'staff_code', 'position', 'department', 'start_date',
-  'education', 'phone', 'work_email', 'duties', 'address'] as const
+const FIELDS = [
+  'full_name',
+  'gender',
+  'birth_date',
+  'staff_code',
+  'position',
+  'department',
+  'start_date',
+  'education',
+  'phone',
+  'work_email',
+  'duties',
+  'address',
+] as const
 
 export default defineEventHandler(async (event) => {
   const b = await readBody<Record<string, unknown>>(event)

@@ -206,6 +206,7 @@ chỉ dùng trên máy phát triển:
 | `make test-architecture` | Hợp đồng kiến trúc: ứng dụng chỉ gọi lõi qua cổng, mã dùng chung đồng bộ |
 | `make test-sdk`, `make module-validate` | Bộ công cụ viết gói, khai báo `module.json` của mọi gói |
 | `make monitoring-test`, `make iot-test`, `make iot-sql-test` | Cấu hình giám sát; gói IT/OT |
+| `make format-check` | Mã đã định dạng theo `.prettierrc.json` (`make format` để định dạng) |
 | `reuse lint` | Tiêu đề giấy phép của mọi tệp |
 
 CI dựng lại toàn bộ từ mã nguồn (trừ mô hình AI) và chạy các lệnh trên ở mỗi pull request. `make help` liệt kê mọi lệnh.

@@ -10,7 +10,7 @@ export function isInternalEndpoint(url: URL): boolean {
   if (host === 'localhost' || host === '::1') return true
   if (/^[a-z0-9-]+$/.test(host)) return true // tên dịch vụ trong mạng Docker, ví dụ "ocr"
   const ip = host.split('.').map(Number)
-  if (ip.length !== 4 || ip.some(n => !Number.isInteger(n) || n < 0 || n > 255)) return false
+  if (ip.length !== 4 || ip.some((n) => !Number.isInteger(n) || n < 0 || n > 255)) return false
   const [a, b] = ip as [number, number, number, number]
   return a === 10 || a === 127 || (a === 172 && b >= 16 && b <= 31) || (a === 192 && b === 168)
 }

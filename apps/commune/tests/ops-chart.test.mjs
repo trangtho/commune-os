@@ -34,7 +34,9 @@ test('Độ dài thanh theo giá trị lớn nhất; phần trăm so với 100',
 
 test('Biểu đồ xu hướng: đủ điểm, nằm trong khung, nhãn ngày đầu và cuối', () => {
   const daily = Array.from({ length: 30 }, (_, i) => ({
-    day: `2026-11-${String(i + 1).padStart(2, '0')}`, new: i % 5, finished: i % 3,
+    day: `2026-11-${String(i + 1).padStart(2, '0')}`,
+    new: i % 5,
+    finished: i % 3,
   }))
   const t = buildTrend(daily, 720, 240)
   assert.equal(t.points.length, 30)

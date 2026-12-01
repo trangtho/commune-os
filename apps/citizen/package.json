@@ -8,7 +8,7 @@
     "build": "nuxt build",
     "preview": "nuxt preview --host 0.0.0.0",
     "typecheck": "nuxt typecheck",
-    "test": "node --test tests/*.test.mjs",
+    "test": "node --import ./tests/source-match.mjs --test tests/*.test.mjs",
     "postinstall": "nuxt prepare",
     "test:e2e": "playwright test"
   },

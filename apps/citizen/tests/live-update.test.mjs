@@ -12,7 +12,15 @@ test('PostgreSQL uses transactional NOTIFY triggers on the 7 relevant tables', (
   const sql = get('modules/xa/db/01-schema.sql')
   assert.match(sql, /CREATE OR REPLACE FUNCTION public\.communeos_notify_citizen_change/)
   assert.match(sql, /pg_notify\('communeos_citizen_changes'/)
-  for (const table of ['procedures', 'procedure_documents', 'applications', 'application_events', 'application_documents', 'citizen_notifications', 'citizens'])
+  for (const table of [
+    'procedures',
+    'procedure_documents',
+    'applications',
+    'application_events',
+    'application_documents',
+    'citizen_notifications',
+    'citizens',
+  ])
     assert.ok(sql.includes(`'${table}'`), `missing realtime trigger on ${table}`)
   assert.match(sql, /DROP TRIGGER IF EXISTS communeos_realtime_changed/)
   assert.match(sql, /AFTER INSERT OR UPDATE OR DELETE/)
@@ -46,7 +54,8 @@ test('Home, procedure, case, inbox and profile pages register matching refresh k
     ['pages/ho-so/[id]/index.vue', 'citizen-application:'],
     ['pages/thong-bao.vue', 'citizen-notifications'],
     ['pages/ho-so-ca-nhan.vue', 'citizen-profile'],
-  ]) assert.ok(get('apps/citizen/' + path).includes(key), path)
+  ])
+    assert.ok(get('apps/citizen/' + path).includes(key), path)
   const profile = get('apps/citizen/pages/ho-so-ca-nhan.vue')
   assert.match(profile, /!editing\.value/)
 })

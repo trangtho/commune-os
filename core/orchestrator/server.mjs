@@ -28,15 +28,20 @@ import { join } from 'node:path'
 
 const PORT = Number(process.env.PORT || 3000)
 const FLOWABLE = (process.env.FLOWABLE_URL || 'http://workflow-engine:8080/flowable-rest/service').replace(/\/$/, '')
-const FLOWABLE_AUTH = 'Basic ' + Buffer.from(`${process.env.FLOWABLE_USER || 'rest-admin'}:${process.env.FLOWABLE_PASSWORD || ''}`).toString('base64')
+const FLOWABLE_AUTH =
+  'Basic ' +
+  Buffer.from(`${process.env.FLOWABLE_USER || 'rest-admin'}:${process.env.FLOWABLE_PASSWORD || ''}`).toString('base64')
 const REST = (process.env.REST_URL || 'http://rest:3000').replace(/\/$/, '')
 const WORKFLOW_TOKEN = process.env.WORKFLOW_TOKEN || ''
 const MODULES_DIR = process.env.MODULES_DIR || '/modules'
 const MODULES = (process.env.COMMUNEOS_MODULES || '').split(/[\s,]+/).filter(Boolean)
-const TENANT = 'communeos'           // không gian tên trong Flowable, không phải mã đơn vị
+const TENANT = 'communeos' // không gian tên trong Flowable, không phải mã đơn vị
 
 class HttpError extends Error {
-  constructor(status, message) { super(message); this.status = status }
+  constructor(status, message) {
+    super(message)
+    this.status = status
+  }
 }
 
 // ---------- Các loại đối tượng có quy trình ----------
@@ -79,27 +84,40 @@ for (const m of MODULES) {
   }
   if (existsSync(join(MODULES_DIR, m, 'bpmn'))) BPMN_DIRS.push(join(MODULES_DIR, m, 'bpmn'))
   const names = (manifest.workflows || []).map((r) => `/workflow/${r.name}`)
-  console.log(`Gói ${m}: ${names.join(', ') || 'không có quy trình'}${(manifest.jobs || []).length ? `, ${manifest.jobs.length} việc định kỳ` : ''}`)
+  console.log(
+    `Gói ${m}: ${names.join(', ') || 'không có quy trình'}${(manifest.jobs || []).length ? `, ${manifest.jobs.length} việc định kỳ` : ''}`,
+  )
 }
 
 // ---------- Gọi Flowable ----------
 async function flowable(path, options = {}) {
   const res = await fetch(FLOWABLE + path, {
     ...options,
-    headers: { Authorization: FLOWABLE_AUTH, ...(options.body && !(options.body instanceof FormData) ? { 'Content-Type': 'application/json' } : {}), ...options.headers },
+    headers: {
+      Authorization: FLOWABLE_AUTH,
+      ...(options.body && !(options.body instanceof FormData) ? { 'Content-Type': 'application/json' } : {}),
+      ...options.headers,
+    },
   })
   if (!res.ok) throw new HttpError(502, `Động cơ quy trình trả lỗi ${res.status}`)
-  const text = await res.text()          // một số lời gọi (hoàn thành bước) trả về thân rỗng
+  const text = await res.text() // một số lời gọi (hoàn thành bước) trả về thân rỗng
   return text ? JSON.parse(text) : null
 }
 
 // Nạp các sơ đồ BPMN trong thư mục vào Flowable; mỗi nội dung chỉ nạp một lần (so theo mã băm).
 async function deployBpmn() {
-  for (const [dir, file] of BPMN_DIRS.flatMap((d) => readdirSync(d).filter((f) => f.endsWith('.bpmn20.xml')).map((f) => [d, f]))) {
+  for (const [dir, file] of BPMN_DIRS.flatMap((d) =>
+    readdirSync(d)
+      .filter((f) => f.endsWith('.bpmn20.xml'))
+      .map((f) => [d, f]),
+  )) {
     const content = readFileSync(join(dir, file))
     const name = `${file}@${createHash('sha256').update(content).digest('hex').slice(0, 12)}`
     const found = await flowable(`/repository/deployments?name=${encodeURIComponent(name)}&tenantId=${TENANT}`)
-    if (found.total > 0) { console.log(`Sơ đồ ${name} đã có`); continue }
+    if (found.total > 0) {
+      console.log(`Sơ đồ ${name} đã có`)
+      continue
+    }
     const form = new FormData()
     form.append('file', new Blob([content], { type: 'text/xml' }), file)
     form.append('tenantId', TENANT)
@@ -128,15 +146,23 @@ async function allowedByTask(processDefinitionId) {
 }
 
 async function currentTask(resource, id) {
-  const tasks = await flowable(`/runtime/tasks?processInstanceBusinessKey=${encodeURIComponent(id)}` +
-    `&processDefinitionKey=${encodeURIComponent(resource.processKey)}&tenantId=${TENANT}`)
+  const tasks = await flowable(
+    `/runtime/tasks?processInstanceBusinessKey=${encodeURIComponent(id)}` +
+      `&processDefinitionKey=${encodeURIComponent(resource.processKey)}&tenantId=${TENANT}`,
+  )
   return tasks.data[0] || null
 }
 
 async function completeTask(taskId, action, actor) {
   await flowable(`/runtime/tasks/${taskId}`, {
     method: 'POST',
-    body: JSON.stringify({ action: 'complete', variables: [{ name: 'action', value: action }, { name: 'actor', value: actor }] }),
+    body: JSON.stringify({
+      action: 'complete',
+      variables: [
+        { name: 'action', value: action },
+        { name: 'actor', value: actor },
+      ],
+    }),
   })
 }
 
@@ -149,7 +175,9 @@ async function syncInstance(resource, item, actor) {
     await flowable('/runtime/process-instances', {
       method: 'POST',
       body: JSON.stringify({
-        processDefinitionKey: resource.processKey, tenantId: TENANT, businessKey: item.id,
+        processDefinitionKey: resource.processKey,
+        tenantId: TENANT,
+        businessKey: item.id,
         variables: Object.entries(resource.variables).map(([name, col]) => ({ name, value: item[col] ?? null })),
       }),
     })
@@ -172,7 +200,11 @@ async function syncInstance(resource, item, actor) {
 async function rest(path, auth, options = {}) {
   const res = await fetch(REST + path, {
     ...options,
-    headers: { Authorization: auth, ...(options.body ? { 'Content-Type': 'application/json' } : {}), ...options.headers },
+    headers: {
+      Authorization: auth,
+      ...(options.body ? { 'Content-Type': 'application/json' } : {}),
+      ...options.headers,
+    },
   })
   const body = await res.json().catch(() => null)
   if (!res.ok) throw new HttpError(res.status, body?.message || 'Yêu cầu không hợp lệ')
@@ -182,12 +214,16 @@ async function rest(path, auth, options = {}) {
 async function loadItem(resource, id, auth) {
   const cols = [...new Set(['id', 'status', 'tenant_code', ...Object.values(resource.variables)])].join(',')
   const rows = await rest(`/${resource.view}?id=eq.${encodeURIComponent(id)}&select=${cols}`, auth)
-  if (!rows[0]) throw new HttpError(404, `${resource.label} không tồn tại`)   // đơn vị khác cũng ra đây nhờ RLS
+  if (!rows[0]) throw new HttpError(404, `${resource.label} không tồn tại`) // đơn vị khác cũng ra đây nhờ RLS
   return rows[0]
 }
 
 function claimsOf(auth) {
-  try { return JSON.parse(Buffer.from(String(auth || '').split('.')[1], 'base64url').toString()) } catch { return {} }
+  try {
+    return JSON.parse(Buffer.from(String(auth || '').split('.')[1], 'base64url').toString())
+  } catch {
+    return {}
+  }
 }
 function actorName(auth) {
   const claims = claimsOf(auth)
@@ -240,14 +276,21 @@ async function handle(req) {
   let body = ''
   for await (const chunk of req) body += chunk
   let input
-  try { input = JSON.parse(body || '{}') } catch { throw new HttpError(400, 'Nội dung gửi lên không phải JSON hợp lệ') }
+  try {
+    input = JSON.parse(body || '{}')
+  } catch {
+    throw new HttpError(400, 'Nội dung gửi lên không phải JSON hợp lệ')
+  }
   const { action, note, expectedStatus } = input
   if (expectedStatus !== undefined && expectedStatus !== item.status) {
     throw new HttpError(409, `Trạng thái ${resource.label.toLowerCase()} đã thay đổi; vui lòng tải lại`)
   }
   if (!task) throw new HttpError(409, `${resource.label} đã kết thúc, không xử lý tiếp được`)
   if (!allowed.includes(action)) {
-    throw new HttpError(409, `Ở bước "${task.name}" không được chuyển sang "${action}". Được phép: ${allowed.join(', ')}`)
+    throw new HttpError(
+      409,
+      `Ở bước "${task.name}" không được chuyển sang "${action}". Được phép: ${allowed.join(', ')}`,
+    )
   }
   // Ghi cơ sở dữ liệu trước (nó còn kiểm tra đơn vị, vai trò, lý do); thành công mới cho quy trình đi tiếp.
   const result = await rest(`/rpc/${resource.statusRpc}`, auth, {
@@ -260,7 +303,10 @@ async function handle(req) {
 }
 
 // Mã truy vết do cổng APISIX gắn (plugin request-id): ghi kèm lỗi để đối chiếu với nhật ký của cổng.
-const requestId = (req) => String(req.headers['x-request-id'] || '').replace(/[^\w-]/g, '').slice(0, 64)
+const requestId = (req) =>
+  String(req.headers['x-request-id'] || '')
+    .replace(/[^\w-]/g, '')
+    .slice(0, 64)
 const server = createServer(async (req, res) => {
   try {
     const data = await handle(req)
@@ -270,14 +316,24 @@ const server = createServer(async (req, res) => {
     const status = e instanceof HttpError ? e.status : 500
     if (status === 500) console.error(`[${requestId(req)}]`, e)
     res.writeHead(status, { 'Content-Type': 'application/json; charset=utf-8' })
-    res.end(JSON.stringify(status === 500 ? { message: 'Lỗi dịch vụ điều phối', requestId: requestId(req) } : { message: e.message }))
+    res.end(
+      JSON.stringify(
+        status === 500 ? { message: 'Lỗi dịch vụ điều phối', requestId: requestId(req) } : { message: e.message },
+      ),
+    )
   }
 })
 
 // Chờ Flowable sẵn sàng (khởi động mất khoảng 30-60 giây), nạp sơ đồ, rồi mới nhận yêu cầu.
 for (let i = 1; ; i++) {
-  try { await deployBpmn(); break } catch (e) {
-    if (i >= 60) { console.error('Không kết nối được Flowable'); process.exit(1) }
+  try {
+    await deployBpmn()
+    break
+  } catch (e) {
+    if (i >= 60) {
+      console.error('Không kết nối được Flowable')
+      process.exit(1)
+    }
     console.log(`Chờ Flowable (${i}/60)...`)
     await new Promise((r) => setTimeout(r, 5000))
   }
@@ -289,8 +345,10 @@ server.listen(PORT, () => console.log(`Dịch vụ điều phối chạy ở c�
 // Nhiều bản chạy cùng lúc vẫn an toàn nếu hàm của gói tự chống trùng (gói xã: ON CONFLICT DO NOTHING, kiểm tra trùng).
 async function systemRpc(fn, args = {}) {
   const res = await fetch(`${REST}/rpc/${fn}`, {
-    method: 'POST', headers: { 'Content-Type': 'application/json', 'X-Workflow-Token': WORKFLOW_TOKEN },
-    body: JSON.stringify(args), signal: AbortSignal.timeout(120000),
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json', 'X-Workflow-Token': WORKFLOW_TOKEN },
+    body: JSON.stringify(args),
+    signal: AbortSignal.timeout(120000),
   })
   const body = await res.json().catch(() => null)
   if (!res.ok) throw new Error(body?.message || `HTTP ${res.status}`)
@@ -326,8 +384,10 @@ async function agentTick() {
     if (run?.created) console.log('[tác tử]', JSON.stringify(run))
     for (const p of await systemRpc('system_agent_notes_pending')) {
       const res = await fetch(`${AI_GATEWAY}/internal/agent-note`, {
-        method: 'POST', headers: { 'Content-Type': 'application/json', 'X-Workflow-Token': WORKFLOW_TOKEN },
-        body: JSON.stringify(p), signal: AbortSignal.timeout(90000),
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json', 'X-Workflow-Token': WORKFLOW_TOKEN },
+        body: JSON.stringify(p),
+        signal: AbortSignal.timeout(90000),
       }).catch(() => null)
       if (!res?.ok) break
       const { note } = await res.json().catch(() => ({}))
@@ -360,8 +420,12 @@ function loadSigningKey() {
     const privateKey = createPrivateKey(readFileSync(KEY_FILE))
     const publicKey = createPublicKey(privateKey)
     const der = publicKey.export({ type: 'spki', format: 'der' })
-    return { privateKey, publicKey, keyId: createHash('sha256').update(der).digest('hex').slice(0, 16),
-             publicPem: publicKey.export({ type: 'spki', format: 'pem' }) }
+    return {
+      privateKey,
+      publicKey,
+      keyId: createHash('sha256').update(der).digest('hex').slice(0, 16),
+      publicPem: publicKey.export({ type: 'spki', format: 'pem' }),
+    }
   } catch (e) {
     console.error(`Ký số sổ ghi nhận: không đọc được khóa (${e.message}); tắt chức năng ký`)
     return null
@@ -380,7 +444,12 @@ async function signLedgerHeads() {
       const message = checkpointMessage(h.tenant_code, h.seq, h.hash)
       const signature = sign(null, Buffer.from(message), SIGNING.privateKey).toString('base64')
       await systemRpc('system_ledger_checkpoint_store', {
-        p_tenant: h.tenant_code, p_seq: h.seq, p_hash: h.hash, p_message: message, p_key_id: SIGNING.keyId, p_signature: signature,
+        p_tenant: h.tenant_code,
+        p_seq: h.seq,
+        p_hash: h.hash,
+        p_message: message,
+        p_key_id: SIGNING.keyId,
+        p_signature: signature,
       })
       n += 1
     }
@@ -396,21 +465,43 @@ async function signLedgerHeads() {
 // thông điệp khớp các cột, mã băm tại seq đó trong sổ hiện tại khớp mã băm đã ký.
 async function ledgerSignatures(auth) {
   if (!SIGNING) throw new HttpError(503, 'Chưa có khóa ký số')
-  const rows = await rest('/ledger_checkpoints?select=tenant_code,seq,hash,message,key_id,signature,signed_at,current_hash&order=id.desc&limit=500', auth)
+  const rows = await rest(
+    '/ledger_checkpoints?select=tenant_code,seq,hash,message,key_id,signature,signed_at,current_hash&order=id.desc&limit=500',
+    auth,
+  )
   const latest = new Map()
   for (const r of rows) if (!latest.has(r.tenant_code)) latest.set(r.tenant_code, r)
-  const tenants = [...latest.values()].map((r) => {
-    const ownKey = r.key_id === SIGNING.keyId
-    let signatureOk = false
-    try { signatureOk = ownKey && verify(null, Buffer.from(r.message), SIGNING.publicKey, Buffer.from(r.signature, 'base64')) } catch { /* chữ ký hỏng */ }
-    const parts = String(r.message).split('|')
-    const messageOk = parts.length === 5 && parts[0] === 'communeos-ledger-v1' && parts[1] === r.tenant_code
-      && parts[2] === String(r.seq) && parts[3] === r.hash
-    const chainOk = r.current_hash === r.hash
-    return { tenant_code: r.tenant_code, seq: r.seq, signed_at: parts[4] || r.signed_at, key_id: r.key_id,
-             own_key: ownKey, signature_ok: signatureOk, message_ok: messageOk, chain_ok: chainOk,
-             ok: signatureOk && messageOk && chainOk }
-  }).sort((a, b) => a.tenant_code.localeCompare(b.tenant_code))
+  const tenants = [...latest.values()]
+    .map((r) => {
+      const ownKey = r.key_id === SIGNING.keyId
+      let signatureOk = false
+      try {
+        signatureOk =
+          ownKey && verify(null, Buffer.from(r.message), SIGNING.publicKey, Buffer.from(r.signature, 'base64'))
+      } catch {
+        /* chữ ký hỏng */
+      }
+      const parts = String(r.message).split('|')
+      const messageOk =
+        parts.length === 5 &&
+        parts[0] === 'communeos-ledger-v1' &&
+        parts[1] === r.tenant_code &&
+        parts[2] === String(r.seq) &&
+        parts[3] === r.hash
+      const chainOk = r.current_hash === r.hash
+      return {
+        tenant_code: r.tenant_code,
+        seq: r.seq,
+        signed_at: parts[4] || r.signed_at,
+        key_id: r.key_id,
+        own_key: ownKey,
+        signature_ok: signatureOk,
+        message_ok: messageOk,
+        chain_ok: chainOk,
+        ok: signatureOk && messageOk && chainOk,
+      }
+    })
+    .sort((a, b) => a.tenant_code.localeCompare(b.tenant_code))
   return { key_id: SIGNING.keyId, algorithm: 'Ed25519', public_key: SIGNING.publicPem, tenants }
 }
 

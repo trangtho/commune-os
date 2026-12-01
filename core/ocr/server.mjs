@@ -25,7 +25,10 @@ const MAX_PARALLEL = Number(process.env.OCR_MAX_PARALLEL || 2)
 let running = 0
 
 class HttpError extends Error {
-  constructor(status, message) { super(message); this.status = status }
+  constructor(status, message) {
+    super(message)
+    this.status = status
+  }
 }
 
 const SIGNATURES = {
@@ -47,11 +50,19 @@ async function readBody(req) {
 // Chạy tesseract, đầu ra TSV: mỗi từ một dòng kèm độ tin cậy và vị trí (khối, đoạn, dòng).
 function tesseract(file) {
   return new Promise((resolve, reject) => {
-    const p = spawn('tesseract', [file, 'stdout', '-l', LANGS, '--psm', '3', 'tsv'], { stdio: ['ignore', 'pipe', 'pipe'] })
+    const p = spawn('tesseract', [file, 'stdout', '-l', LANGS, '--psm', '3', 'tsv'], {
+      stdio: ['ignore', 'pipe', 'pipe'],
+    })
     const out = []
-    const timer = setTimeout(() => { p.kill('SIGKILL'); reject(new HttpError(504, 'Nhận dạng quá lâu')) }, TIMEOUT_MS)
+    const timer = setTimeout(() => {
+      p.kill('SIGKILL')
+      reject(new HttpError(504, 'Nhận dạng quá lâu'))
+    }, TIMEOUT_MS)
     p.stdout.on('data', (c) => out.push(c))
-    p.on('error', (e) => { clearTimeout(timer); reject(e) })
+    p.on('error', (e) => {
+      clearTimeout(timer)
+      reject(e)
+    })
     p.on('close', (code) => {
       clearTimeout(timer)
       if (code !== 0) reject(new HttpError(422, 'Không đọc được ảnh'))
@@ -88,7 +99,9 @@ export function parseTsv(tsv) {
 }
 
 async function ocr(req) {
-  const type = String(req.headers['content-type'] || '').split(';')[0].trim()
+  const type = String(req.headers['content-type'] || '')
+    .split(';')[0]
+    .trim()
   if (!SIGNATURES[type]) throw new HttpError(415, 'Chỉ nhận ảnh PNG hoặc JPEG')
   const body = await readBody(req)
   if (!body.length || !SIGNATURES[type](body)) throw new HttpError(415, 'Nội dung không khớp định dạng ảnh')
@@ -112,14 +125,21 @@ const json = (res, code, body) => {
 }
 
 // Chạy làm dịch vụ khi gọi trực tiếp (node server.mjs); kiểm thử chỉ nạp hàm parseTsv.
-if (import.meta.url === pathToFileURL(process.argv[1] || '').href) createServer((req, res) => {
-  const path = new URL(req.url, 'http://ocr').pathname
-  const work = req.method === 'GET' && path === '/health' ? Promise.resolve({ ok: true, langs: LANGS })
-    : req.method === 'POST' && path === '/ocr' ? ocr(req)
-      : Promise.reject(new HttpError(404, 'Không có đường dẫn này'))
-  work.then((body) => json(res, 200, body)).catch((e) => {
-    const code = e instanceof HttpError ? e.status : 500
-    if (code >= 500) console.error(`[ocr] ${e.message}`)
-    if (!res.headersSent) json(res, code, { message: code >= 500 && code !== 504 ? 'Dịch vụ nhận dạng gặp lỗi' : e.message })
-  })
-}).listen(PORT, () => console.log(`Dịch vụ OCR chạy ở cổng ${PORT} (ngôn ngữ: ${LANGS})`))
+if (import.meta.url === pathToFileURL(process.argv[1] || '').href)
+  createServer((req, res) => {
+    const path = new URL(req.url, 'http://ocr').pathname
+    const work =
+      req.method === 'GET' && path === '/health'
+        ? Promise.resolve({ ok: true, langs: LANGS })
+        : req.method === 'POST' && path === '/ocr'
+          ? ocr(req)
+          : Promise.reject(new HttpError(404, 'Không có đường dẫn này'))
+    work
+      .then((body) => json(res, 200, body))
+      .catch((e) => {
+        const code = e instanceof HttpError ? e.status : 500
+        if (code >= 500) console.error(`[ocr] ${e.message}`)
+        if (!res.headersSent)
+          json(res, code, { message: code >= 500 && code !== 504 ? 'Dịch vụ nhận dạng gặp lỗi' : e.message })
+      })
+  }).listen(PORT, () => console.log(`Dịch vụ OCR chạy ở cổng ${PORT} (ngôn ngữ: ${LANGS})`))

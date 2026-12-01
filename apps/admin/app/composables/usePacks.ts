@@ -11,7 +11,10 @@
 import type { Channel, Pack, Procedure, ProcedureDocument, RequiredDocument, Tenant } from '~/types'
 
 function clean(value: string): string {
-  return value.replace(/\s+#.*$/, '').trim().replace(/^["']|["']$/g, '')
+  return value
+    .replace(/\s+#.*$/, '')
+    .trim()
+    .replace(/^["']|["']$/g, '')
 }
 
 function field(text: string, key: string): string | null {
@@ -39,7 +42,7 @@ export function parsePackYaml(text: string): Pack | string {
 
   const channelMatch = text.match(/^channels:\s*\[(.*)\]/m)
   const channels = (channelMatch ? channelMatch[1]!.split(',') : ['counter'])
-    .map(c => clean(c))
+    .map((c) => clean(c))
     .filter((c): c is Channel => c === 'counter' || c === 'online')
 
   return {
@@ -71,7 +74,9 @@ export function useProcedures() {
     loadError.value = null
     try {
       const [p, t, xa] = await Promise.all([
-        api<Procedure[]>('/procedures?select=id,title,category,summary,version,sla_days,updated_at,enabled_tenants&order=category,title'),
+        api<Procedure[]>(
+          '/procedures?select=id,title,category,summary,version,sla_days,updated_at,enabled_tenants&order=category,title',
+        ),
         api<Tenant[]>('/tenants'),
         api<{ tenant_code: string }[]>('/tenant_modules?module=eq.xa&select=tenant_code'),
       ])
@@ -95,8 +100,12 @@ export function useProcedures() {
         method: 'POST',
         body: {
           pack: {
-            code: pack.code, name: pack.name, version: pack.version, sla_hours: pack.sla_hours,
-            category: pack.category, summary: pack.summary,
+            code: pack.code,
+            name: pack.name,
+            version: pack.version,
+            sla_hours: pack.sla_hours,
+            category: pack.category,
+            summary: pack.summary,
             required_documents: pack.required_documents,
           },
         },
@@ -139,12 +148,25 @@ export function useProcedures() {
   }
 
   async function documents(procedureId: string): Promise<ProcedureDocument[]> {
-    return api<ProcedureDocument[]>(`/procedure_documents?procedure_id=eq.${encodeURIComponent(procedureId)}&order=document_code`)
+    return api<ProcedureDocument[]>(
+      `/procedure_documents?procedure_id=eq.${encodeURIComponent(procedureId)}&order=document_code`,
+    )
   }
 
   /** Số thủ tục đang mở ở một xã. */
   const openCount = (tenantCode: string) =>
     procedures.value.filter((p) => p.enabled_tenants.includes(tenantCode)).length
 
-  return { procedures, tenants, loading, loadError, load, importPack, setForTenant, setForProcedure, documents, openCount }
+  return {
+    procedures,
+    tenants,
+    loading,
+    loadError,
+    load,
+    importPack,
+    setForTenant,
+    setForProcedure,
+    documents,
+    openCount,
+  }
 }

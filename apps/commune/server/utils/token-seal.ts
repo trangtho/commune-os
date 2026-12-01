@@ -20,5 +20,7 @@ export function openToken(secret: string, scope: string, sealed: string | undefi
     decipher.setAuthTag(raw.subarray(12, 28))
     const value = JSON.parse(Buffer.concat([decipher.update(raw.subarray(28)), decipher.final()]).toString('utf8'))
     return typeof value.t === 'string' && Number.isFinite(value.e) ? value : null
-  } catch { return null }
+  } catch {
+    return null
+  }
 }

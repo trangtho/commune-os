@@ -8,16 +8,28 @@ import { validateProcedureForm } from '../../../../shared/procedure-forms'
 import { phoneIssue } from '../../../../shared/identity-validation'
 import { citizenRpc } from '../../../utils/identity'
 import { requireCitizen } from '../../../utils/session'
-type Draft = { procedure_id: string; status: string; form_data: Record<string, unknown> | null; applicant_phone: string | null; updated_at: string }
+type Draft = {
+  procedure_id: string
+  status: string
+  form_data: Record<string, unknown> | null
+  applicant_phone: string | null
+  updated_at: string
+}
 export default defineEventHandler(async (event) => {
   requireCitizen(event)
   const id = String(getRouterParam(event, 'id') || '')
   const body = await readBody(event)
-  if (body?.confirmed !== true) throw createError({ statusCode: 400, statusMessage: 'Bạn phải xác nhận thông tin trước khi nộp' })
+  if (body?.confirmed !== true)
+    throw createError({ statusCode: 400, statusMessage: 'Bạn phải xác nhận thông tin trước khi nộp' })
   const draft = await citizenRpc<Draft>(event, 'citizen_application_draft', { p_application_id: id })
-  if (draft.status !== 'draft') throw createError({ statusCode: 409, statusMessage: 'Hồ sơ không ở trạng thái bản nháp' })
+  if (draft.status !== 'draft')
+    throw createError({ statusCode: 409, statusMessage: 'Hồ sơ không ở trạng thái bản nháp' })
   const issues = validateProcedureForm(draft.procedure_id, draft.form_data || {})
   if (issues.length) throw createError({ statusCode: 422, statusMessage: issues[0].message })
-  if (phoneIssue(draft.applicant_phone || '')) throw createError({ statusCode: 422, statusMessage: 'Số điện thoại liên hệ chưa hợp lệ.' })
-  return citizenRpc(event, 'citizen_application_submit', { p_application_id: id, p_expected_updated_at: draft.updated_at })
+  if (phoneIssue(draft.applicant_phone || ''))
+    throw createError({ statusCode: 422, statusMessage: 'Số điện thoại liên hệ chưa hợp lệ.' })
+  return citizenRpc(event, 'citizen_application_submit', {
+    p_application_id: id,
+    p_expected_updated_at: draft.updated_at,
+  })
 })

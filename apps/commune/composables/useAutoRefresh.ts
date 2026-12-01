@@ -11,9 +11,17 @@ export function useAutoRefresh(enabled: () => boolean, intervalMs = 15000) {
   async function tick() {
     if (!enabled() || document.visibilityState !== 'visible' || running) return
     running = true
-    try { await refreshNuxtData() } catch { /* lỗi mạng tạm thời: lần sau thử lại */ } finally { running = false }
+    try {
+      await refreshNuxtData()
+    } catch {
+      /* lỗi mạng tạm thời: lần sau thử lại */
+    } finally {
+      running = false
+    }
   }
-  const onVisible = () => { if (document.visibilityState === 'visible') void tick() }
+  const onVisible = () => {
+    if (document.visibilityState === 'visible') void tick()
+  }
   onMounted(() => {
     timer = setInterval(tick, intervalMs)
     document.addEventListener('visibilitychange', onVisible)

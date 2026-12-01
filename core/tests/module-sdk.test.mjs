@@ -40,7 +40,14 @@ test('Khung gói vừa sinh qua kiểm tra, đủ tệp, không trùng với gó
   const dir = tmp()
   cpSync(MODULES, dir, { recursive: true })
   const { files } = createModule(dir, 'mua-sam', 'Đề nghị mua sắm')
-  for (const f of ['module.json', 'db/01-mua-sam.sql', 'bpmn/mua-sam.bpmn20.xml', 'kb/huong-dan.md', 'test.sh', 'README.md']) {
+  for (const f of [
+    'module.json',
+    'db/01-mua-sam.sql',
+    'bpmn/mua-sam.bpmn20.xml',
+    'kb/huong-dan.md',
+    'test.sh',
+    'README.md',
+  ]) {
     assert.ok(files.includes(f) && existsSync(join(dir, 'mua-sam', f)), f)
   }
   assert.ok(statSync(join(dir, 'mua-sam', 'test.sh')).mode & 0o100, 'test.sh chạy được')
@@ -61,52 +68,184 @@ test('Không sinh gói trùng thư mục, tên sai, tên dành cho lõi', () => 
   const dir = tmp()
   createModule(dir, 'thiet-bi', 'Thiết bị')
   assert.throws(() => createModule(dir, 'thiet-bi'), /không ghi đè/)
-  for (const bad of ['Thiet-Bi', 'thiet_bi', '1abc', 'a', '../x', 'core']) assert.throws(() => createModule(dir, bad), bad)
+  for (const bad of ['Thiet-Bi', 'thiet_bi', '1abc', 'a', '../x', 'core'])
+    assert.throws(() => createModule(dir, bad), bad)
   rmSync(dir, { recursive: true, force: true })
 })
 
 test('module.json sai bị bắt đúng chỗ', () => {
-  assert.match(broken((m) => { m.workflow = [] }), /mục "workflow" không có trong hợp đồng/)
-  assert.match(broken((m) => { m.name = 'khac' }), /"name" phải trùng tên thư mục/)
-  assert.match(broken((m) => { m.version = 'v1' }), /"version"/)
-  assert.match(broken((m) => { m.db.push('db/khong-co.sql') }), /không có tệp db\/khong-co\.sql/)
-  assert.match(broken((m) => { m.db.push('../xa/db/01-schema.sql') }), /không hợp lệ/)
-  assert.match(broken((m) => { m.workflows[0].statusRpc = 'ham_khong_co' }), /không tạo hàm api\.ham_khong_co/)
-  assert.match(broken((m) => { m.workflows[0].view = 'bang_khong_co' }), /không tạo bảng ảo api\.bang_khong_co/)
-  assert.match(broken((m) => { m.workflows[0].processKey = 'quy-trinh-khac' }), /<process id="quy-trinh-khac">/)
-  assert.match(broken((m) => { m.workflows[0].final = ['approved', 'huy'] }), /thiếu <endEvent id="huy">/)
-  assert.match(broken((m) => { m.workflows[0].final = [] }), /"final"/)
-  assert.match(broken((m) => { m.roles.push({ name: 'Truong Phong' }) }), /tên vai trò "Truong Phong" không hợp lệ/)
-  assert.match(broken((m) => { m.roles.push({ ...m.roles[0] }) }), /khai báo hai lần/)
-  assert.match(broken((m) => { m.knowledge[0].audience = 'citizen' }), /audience/)
-  assert.match(broken((m) => { m.attachments[0].view = 'khong_co' }), /api\.khong_co/)
-  assert.match(broken((m) => { m.publicRpc = ['drop table'] }), /"publicRpc": tên hàm/)
-  assert.match(broken((m) => { m.publicRpc = ['leave_request_create', 'ham_khong_co'] }), /api\.ham_khong_co/)
-  assert.match(broken((m) => { m.jobs = [{ name: 'x', rpc: 'leave_request_create', everyMinutes: 0, enabledBy: 'X' }] }), /"jobs"/)
-  assert.match(broken((m) => { m.files = [{ method: 'DELETE', path: 'x', rpc: 'leave_request_create' }] }), /"files": khai báo sai/)
-  assert.match(broken((m) => { m.knowledgeProvider = { search: 'a' } }), /đủ 4 hàm/)
-  assert.match(broken((m) => { m.stats = [{ rpc: 'ham_khong_co', title: 'X' }] }), /"stats" ham_khong_co: SQL của gói không tạo hàm/)
-  assert.match(broken((m) => { m.stats = [{ rpc: 'leave_stats_days_by_month' }] }), /"title" bắt buộc/)
-  assert.match(broken((m) => { m.stats = [{ rpc: 'leave_stats_days_by_month', title: 'X', chart: 'pie' }] }), /"chart"/)
-  assert.match(broken((m) => { m.stats = [m.stats[0], m.stats[0]] }), /khai báo hai lần/)
-  assert.match(broken((m, root) => {
-    m.identity = 'identity/realm.json'
-    cpSync(join(MODULES, 'xa/identity/realm.json'), join(root, 'identity/realm.json'))
-    const f = readJson(join(root, 'identity/realm.json')); f.roles.realm.push({ name: 'leader' }); f.users = []
-    writeJson(join(root, 'identity/realm.json'), f)
-  }), /vai trò của lõi "leader"[\s\S]*mục "users"|mục "users"[\s\S]*vai trò của lõi "leader"/)
-  assert.match(broken((m, root) => { writeFileSync(join(root, 'db/nghi-phep.sql'), 'CREATE VIEW api.leave_requests AS SELECT 1;') }),
-    /thiếu dòng SPDX/)
+  assert.match(
+    broken((m) => {
+      m.workflow = []
+    }),
+    /mục "workflow" không có trong hợp đồng/,
+  )
+  assert.match(
+    broken((m) => {
+      m.name = 'khac'
+    }),
+    /"name" phải trùng tên thư mục/,
+  )
+  assert.match(
+    broken((m) => {
+      m.version = 'v1'
+    }),
+    /"version"/,
+  )
+  assert.match(
+    broken((m) => {
+      m.db.push('db/khong-co.sql')
+    }),
+    /không có tệp db\/khong-co\.sql/,
+  )
+  assert.match(
+    broken((m) => {
+      m.db.push('../xa/db/01-schema.sql')
+    }),
+    /không hợp lệ/,
+  )
+  assert.match(
+    broken((m) => {
+      m.workflows[0].statusRpc = 'ham_khong_co'
+    }),
+    /không tạo hàm api\.ham_khong_co/,
+  )
+  assert.match(
+    broken((m) => {
+      m.workflows[0].view = 'bang_khong_co'
+    }),
+    /không tạo bảng ảo api\.bang_khong_co/,
+  )
+  assert.match(
+    broken((m) => {
+      m.workflows[0].processKey = 'quy-trinh-khac'
+    }),
+    /<process id="quy-trinh-khac">/,
+  )
+  assert.match(
+    broken((m) => {
+      m.workflows[0].final = ['approved', 'huy']
+    }),
+    /thiếu <endEvent id="huy">/,
+  )
+  assert.match(
+    broken((m) => {
+      m.workflows[0].final = []
+    }),
+    /"final"/,
+  )
+  assert.match(
+    broken((m) => {
+      m.roles.push({ name: 'Truong Phong' })
+    }),
+    /tên vai trò "Truong Phong" không hợp lệ/,
+  )
+  assert.match(
+    broken((m) => {
+      m.roles.push({ ...m.roles[0] })
+    }),
+    /khai báo hai lần/,
+  )
+  assert.match(
+    broken((m) => {
+      m.knowledge[0].audience = 'citizen'
+    }),
+    /audience/,
+  )
+  assert.match(
+    broken((m) => {
+      m.attachments[0].view = 'khong_co'
+    }),
+    /api\.khong_co/,
+  )
+  assert.match(
+    broken((m) => {
+      m.publicRpc = ['drop table']
+    }),
+    /"publicRpc": tên hàm/,
+  )
+  assert.match(
+    broken((m) => {
+      m.publicRpc = ['leave_request_create', 'ham_khong_co']
+    }),
+    /api\.ham_khong_co/,
+  )
+  assert.match(
+    broken((m) => {
+      m.jobs = [{ name: 'x', rpc: 'leave_request_create', everyMinutes: 0, enabledBy: 'X' }]
+    }),
+    /"jobs"/,
+  )
+  assert.match(
+    broken((m) => {
+      m.files = [{ method: 'DELETE', path: 'x', rpc: 'leave_request_create' }]
+    }),
+    /"files": khai báo sai/,
+  )
+  assert.match(
+    broken((m) => {
+      m.knowledgeProvider = { search: 'a' }
+    }),
+    /đủ 4 hàm/,
+  )
+  assert.match(
+    broken((m) => {
+      m.stats = [{ rpc: 'ham_khong_co', title: 'X' }]
+    }),
+    /"stats" ham_khong_co: SQL của gói không tạo hàm/,
+  )
+  assert.match(
+    broken((m) => {
+      m.stats = [{ rpc: 'leave_stats_days_by_month' }]
+    }),
+    /"title" bắt buộc/,
+  )
+  assert.match(
+    broken((m) => {
+      m.stats = [{ rpc: 'leave_stats_days_by_month', title: 'X', chart: 'pie' }]
+    }),
+    /"chart"/,
+  )
+  assert.match(
+    broken((m) => {
+      m.stats = [m.stats[0], m.stats[0]]
+    }),
+    /khai báo hai lần/,
+  )
+  assert.match(
+    broken((m, root) => {
+      m.identity = 'identity/realm.json'
+      cpSync(join(MODULES, 'xa/identity/realm.json'), join(root, 'identity/realm.json'))
+      const f = readJson(join(root, 'identity/realm.json'))
+      f.roles.realm.push({ name: 'leader' })
+      f.users = []
+      writeJson(join(root, 'identity/realm.json'), f)
+    }),
+    /vai trò của lõi "leader"[\s\S]*mục "users"|mục "users"[\s\S]*vai trò của lõi "leader"/,
+  )
+  assert.match(
+    broken((m, root) => {
+      writeFileSync(join(root, 'db/nghi-phep.sql'), 'CREATE VIEW api.leave_requests AS SELECT 1;')
+    }),
+    /thiếu dòng SPDX/,
+  )
 })
 
 test('Hai gói khai báo trùng loại đối tượng, hàm công khai bị bắt', () => {
   const dir = tmp()
   cpSync(join(MODULES, 'doanh-nghiep'), join(dir, 'doanh-nghiep'), { recursive: true })
   cpSync(join(MODULES, 'doanh-nghiep'), join(dir, 'ban-sao'), { recursive: true })
-  const m = readJson(join(dir, 'ban-sao/module.json')); m.name = 'ban-sao'
+  const m = readJson(join(dir, 'ban-sao/module.json'))
+  m.name = 'ban-sao'
   writeJson(join(dir, 'ban-sao/module.json'), m)
   const { cross } = validateAll(dir)
-  assert.ok(cross.some((e) => /Loại đối tượng \/workflow "leave-requests"/.test(e)), cross.join('\n'))
-  assert.ok(cross.some((e) => /Loại đính kèm \/files "leave-requests"/.test(e)), cross.join('\n'))
+  assert.ok(
+    cross.some((e) => /Loại đối tượng \/workflow "leave-requests"/.test(e)),
+    cross.join('\n'),
+  )
+  assert.ok(
+    cross.some((e) => /Loại đính kèm \/files "leave-requests"/.test(e)),
+    cross.join('\n'),
+  )
   rmSync(dir, { recursive: true, force: true })
 })

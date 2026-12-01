@@ -4,7 +4,13 @@
 import { z } from 'zod'
 import { citizenRpc } from '../../utils/identity'
 import { validate } from '../../utils/validation'
-export default defineEventHandler(async(event)=>{
-  const b=validate(z.object({applicationId:z.string().max(50).optional(),message:z.string().trim().min(5).max(2000)}),await readBody(event))
-  return citizenRpc(event,'citizen_support_message_create',{p_application_id:b.applicationId||null,p_message:b.message})
+export default defineEventHandler(async (event) => {
+  const b = validate(
+    z.object({ applicationId: z.string().max(50).optional(), message: z.string().trim().min(5).max(2000) }),
+    await readBody(event),
+  )
+  return citizenRpc(event, 'citizen_support_message_create', {
+    p_application_id: b.applicationId || null,
+    p_message: b.message,
+  })
 })

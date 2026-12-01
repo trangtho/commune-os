@@ -16,7 +16,11 @@ let idleTimer: ReturnType<typeof setTimeout> | null = null
 
 function publish(change: LiveChange | { resource: 'offline' | 'online' }) {
   for (const observer of observers) {
-    try { observer(change) } catch (error) { console.warn('[live] Observer error', error) }
+    try {
+      observer(change)
+    } catch (error) {
+      console.warn('[live] Observer error', error)
+    }
   }
 }
 function onNotification(message: Notification) {
@@ -26,7 +30,9 @@ function onNotification(message: Notification) {
     if (!['procedures', 'applications', 'notifications', 'profile'].includes(change.resource)) return
     if (change.resource !== 'procedures' && (!change.citizenId || !change.tenantId)) return
     publish(change)
-  } catch { /* untrusted payload: do not forward */ }
+  } catch {
+    /* untrusted payload: do not forward */
+  }
 }
 function onConnectionLost(client: PoolClient) {
   if (listening !== client) return
@@ -34,12 +40,20 @@ function onConnectionLost(client: PoolClient) {
   client.removeListener('notification', onNotification)
   client.removeListener('error', onClientError)
   client.removeListener('end', onClientEnd)
-  try { client.release(true) } catch { /* disconnected already */ }
+  try {
+    client.release(true)
+  } catch {
+    /* disconnected already */
+  }
   publish({ resource: 'offline' })
   scheduleReconnect()
 }
-function onClientError(this: PoolClient) { onConnectionLost(this) }
-function onClientEnd(this: PoolClient) { onConnectionLost(this) }
+function onClientError(this: PoolClient) {
+  onConnectionLost(this)
+}
+function onClientEnd(this: PoolClient) {
+  onConnectionLost(this)
+}
 function scheduleReconnect() {
   if (!observers.size || reconnectTimer) return
   reconnectTimer = setTimeout(() => {
@@ -68,7 +82,9 @@ async function ensureListener(): Promise<void> {
       client.release(true)
       throw error
     }
-  })().finally(() => { connecting = null })
+  })().finally(() => {
+    connecting = null
+  })
   return connecting
 }
 function scheduleIdleRelease() {
@@ -81,18 +97,31 @@ function scheduleIdleRelease() {
     client.removeListener('notification', onNotification)
     client.removeListener('error', onClientError)
     client.removeListener('end', onClientEnd)
-    void client.query(`UNLISTEN ${CHANNEL}`)
-      .catch(() => undefined).finally(() => client.release())
+    void client
+      .query(`UNLISTEN ${CHANNEL}`)
+      .catch(() => undefined)
+      .finally(() => client.release())
   }, 5_000)
 }
 export async function observeLiveChanges(observer: Observer): Promise<() => void> {
-  if (idleTimer) { clearTimeout(idleTimer); idleTimer = null }
+  if (idleTimer) {
+    clearTimeout(idleTimer)
+    idleTimer = null
+  }
   observers.add(observer)
-  try { await ensureListener() } catch (error) { observers.delete(observer); throw error }
+  try {
+    await ensureListener()
+  } catch (error) {
+    observers.delete(observer)
+    throw error
+  }
   return () => {
     observers.delete(observer)
     if (!observers.size) {
-      if (reconnectTimer) { clearTimeout(reconnectTimer); reconnectTimer = null }
+      if (reconnectTimer) {
+        clearTimeout(reconnectTimer)
+        reconnectTimer = null
+      }
       scheduleIdleRelease()
     }
   }

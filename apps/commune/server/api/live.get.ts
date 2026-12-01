@@ -36,7 +36,9 @@ export default defineEventHandler(async (event) => {
   }
   async function marker(path: string): Promise<string> {
     const res = await fetch(`${gatewayUrl}/rest${path}`, {
-      headers: { Authorization: `Bearer ${staff!.token}` }, redirect: 'error', signal: AbortSignal.timeout(4_000),
+      headers: { Authorization: `Bearer ${staff!.token}` },
+      redirect: 'error',
+      signal: AbortSignal.timeout(4_000),
     })
     if (res.status === 401) throw new Expired()
     if (!res.ok) throw new Error(`HTTP ${res.status}`)
@@ -69,14 +71,20 @@ export default defineEventHandler(async (event) => {
 
   const timers: ReturnType<typeof setInterval>[] = []
   let deadline: ReturnType<typeof setTimeout> | undefined
-  const clear = () => { timers.forEach((t) => clearInterval(t)); if (deadline) clearTimeout(deadline) }
+  const clear = () => {
+    timers.forEach((t) => clearInterval(t))
+    if (deadline) clearTimeout(deadline)
+  }
   function stop() {
     if (closed) return
     closed = true
     clear()
     void stream.close().catch(() => undefined)
   }
-  stream.onClosed(() => { closed = true; clear() })
+  stream.onClosed(() => {
+    closed = true
+    clear()
+  })
 
   await poll(true)
   push('status', { status: online ? 'online' : 'offline' })

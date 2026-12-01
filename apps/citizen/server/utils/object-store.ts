@@ -33,7 +33,10 @@ export async function putObject(data: Buffer, type: string): Promise<{ key: stri
     const body: any = res ? await res.json().catch(() => ({})) : {}
     if (!res?.ok) {
       const status = res && [413, 415, 422].includes(res.status) ? res.status : 503
-      throw createError({ statusCode: status, statusMessage: body.message || 'Kho lưu trữ tệp chưa sẵn sàng, vui lòng thử lại' })
+      throw createError({
+        statusCode: status,
+        statusMessage: body.message || 'Kho lưu trữ tệp chưa sẵn sàng, vui lòng thử lại',
+      })
     }
     return { key: body.key, sha256: body.sha256 }
   }
@@ -48,9 +51,12 @@ export async function getObject(key: string): Promise<Buffer | null> {
   if (!KEY_RE.test(key)) return null
   const { url, token, dir } = settings()
   if (url) {
-    const res = await fetch(`${url}/internal/objects/${key}`, { headers: { 'x-service-token': token } }).catch(() => null)
+    const res = await fetch(`${url}/internal/objects/${key}`, { headers: { 'x-service-token': token } }).catch(
+      () => null,
+    )
     if (res?.ok) return Buffer.from(await res.arrayBuffer())
-    if (!res || res.status !== 404) throw createError({ statusCode: 503, statusMessage: 'Kho lưu trữ tệp chưa sẵn sàng, vui lòng thử lại' })
+    if (!res || res.status !== 404)
+      throw createError({ statusCode: 503, statusMessage: 'Kho lưu trữ tệp chưa sẵn sàng, vui lòng thử lại' })
   }
   return readFile(join(dir, key)).catch(() => null)
 }
@@ -60,8 +66,9 @@ export async function deleteObject(key: string): Promise<void> {
   if (!KEY_RE.test(key)) return
   const { url, token, dir } = settings()
   if (url) {
-    await fetch(`${url}/internal/objects/${key}`, { method: 'DELETE', headers: { 'x-service-token': token } })
-      .catch(error => console.error('[object-store] không xóa được tệp, cần dọn tay', key, String(error)))
+    await fetch(`${url}/internal/objects/${key}`, { method: 'DELETE', headers: { 'x-service-token': token } }).catch(
+      (error) => console.error('[object-store] không xóa được tệp, cần dọn tay', key, String(error)),
+    )
   }
   await rm(join(dir, key), { force: true }).catch(() => {})
 }

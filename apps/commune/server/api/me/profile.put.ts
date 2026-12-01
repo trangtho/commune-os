@@ -6,12 +6,25 @@
 import { coreRpc } from '../../utils/core-api'
 import { requireStaff } from '../../utils/session'
 
-const FIELDS = ['full_name', 'gender', 'birth_date', 'staff_code', 'position', 'department', 'start_date',
-  'education', 'phone', 'work_email', 'duties', 'address'] as const
+const FIELDS = [
+  'full_name',
+  'gender',
+  'birth_date',
+  'staff_code',
+  'position',
+  'department',
+  'start_date',
+  'education',
+  'phone',
+  'work_email',
+  'duties',
+  'address',
+] as const
 
 export default defineEventHandler(async (event) => {
   const actor = await requireStaff(event)
-  if (actor.role !== 'admin') throw createError({ statusCode: 403, statusMessage: 'Cán bộ xử lý gửi đề nghị sửa hồ sơ để lãnh đạo duyệt' })
+  if (actor.role !== 'admin')
+    throw createError({ statusCode: 403, statusMessage: 'Cán bộ xử lý gửi đề nghị sửa hồ sơ để lãnh đạo duyệt' })
   const b = await readBody<Record<string, unknown>>(event)
   const data: Record<string, unknown> = { active: true }
   for (const f of FIELDS) data[f] = typeof b?.[f] === 'string' ? String(b[f]).trim().slice(0, 500) : ''

@@ -5,8 +5,8 @@ import { z } from 'zod'
 import { citizenRpc } from '../../../../utils/identity'
 import { expirySchema } from '../../../../utils/vault'
 import { validate } from '../../../../utils/validation'
-export default defineEventHandler(async event=>{
- const id=validate(z.string().uuid(),getRouterParam(event,'id'))
- const body=validate(z.object({expiresOn:expirySchema}).strict(),await readBody(event))
- return citizenRpc(event,'citizen_vault_version_update',{p_version_id:id,p_expires_on:body.expiresOn})
+export default defineEventHandler(async (event) => {
+  const id = validate(z.string().uuid(), getRouterParam(event, 'id'))
+  const body = validate(z.object({ expiresOn: expirySchema }).strict(), await readBody(event))
+  return citizenRpc(event, 'citizen_vault_version_update', { p_version_id: id, p_expires_on: body.expiresOn })
 })

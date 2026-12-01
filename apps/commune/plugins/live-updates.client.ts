@@ -56,14 +56,20 @@ export default defineNuxtPlugin(() => {
       lastHeartbeat = Date.now()
       if (online) reconcile()
     })
-    events.addEventListener('heartbeat', () => { lastHeartbeat = Date.now() })
+    events.addEventListener('heartbeat', () => {
+      lastHeartbeat = Date.now()
+    })
     events.addEventListener('change', (e) => {
       try {
         const data = JSON.parse((e as MessageEvent).data) as { resource?: string }
         if (data.resource) scheduleRefresh(data.resource)
-      } catch { /* invalid signal */ }
+      } catch {
+        /* invalid signal */
+      }
     })
-    events.onerror = () => { online = false }
+    events.onerror = () => {
+      online = false
+    }
   }
   onNuxtReady(() => {
     connect()
@@ -73,15 +79,27 @@ export default defineNuxtPlugin(() => {
     }, 15_000)
     document.addEventListener('visibilitychange', () => {
       if (document.hidden) disconnect()
-      else { reconcile(); connect() }
+      else {
+        reconcile()
+        connect()
+      }
     })
-    window.addEventListener('online', () => { reconcile(); connect() })
+    window.addEventListener('online', () => {
+      reconcile()
+      connect()
+    })
     window.addEventListener('offline', disconnect)
     window.addEventListener('beforeunload', () => {
       disconnect()
       if (fallbackTimer) clearInterval(fallbackTimer)
       if (refreshTimer) clearTimeout(refreshTimer)
     })
-    watch(() => router.currentRoute.value.path, () => { reconcile(); connect() })
+    watch(
+      () => router.currentRoute.value.path,
+      () => {
+        reconcile()
+        connect()
+      },
+    )
   })
 })

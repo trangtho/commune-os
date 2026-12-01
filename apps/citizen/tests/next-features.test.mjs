@@ -7,7 +7,7 @@ import { dirname, resolve } from 'node:path'
 import { fileURLToPath, pathToFileURL } from 'node:url'
 import { spawnSync } from 'node:child_process'
 const root = resolve(dirname(fileURLToPath(import.meta.url)), '..')
-const read = path => readFileSync(resolve(root, path), 'utf8')
+const read = (path) => readFileSync(resolve(root, path), 'utf8')
 const core = read('../../modules/xa/db/21-citizen-api-core-flow.sql')
 
 test('Forms support all six published demonstration procedures, with validation in both draft and submit APIs', () => {
@@ -20,8 +20,9 @@ test('Forms support all six published demonstration procedures, with validation 
   assert.match(read('pages/nop-ho-so/[slug].vue'), /allowReview/)
 })
 
-test('Form logic rejects missing, future or out-of-range values and drops unrelated input', t => {
-  if (Number(process.versions.node.split('.')[0]) < 22) return t.skip('Runtime TS test requires Node 22; static assertions run on older Node')
+test('Form logic rejects missing, future or out-of-range values and drops unrelated input', (t) => {
+  if (Number(process.versions.node.split('.')[0]) < 22)
+    return t.skip('Runtime TS test requires Node 22; static assertions run on older Node')
   const url = pathToFileURL(resolve(root, 'shared/procedure-forms.ts')).href
   const script = `
     import assert from 'node:assert/strict'
@@ -34,7 +35,9 @@ test('Form logic rejects missing, future or out-of-range values and drops unrela
     assert.ok(validateProcedureForm('xac-nhan-cu-tru',{residenceType:'Không có',residenceAddress:'A',confirmationPurpose:'B'}).length)
     assert.deepEqual(sanitizeProcedureForm('dat-dai',{parcelLocation:'  Lô A  ',requestContent:' Đề nghị ',injected:'xyz'}),{parcelLocation:'Lô A',requestContent:'Đề nghị'})
   `
-  const result = spawnSync(process.execPath, ['--experimental-strip-types', '--input-type=module', '-e', script], { encoding: 'utf8' })
+  const result = spawnSync(process.execPath, ['--experimental-strip-types', '--input-type=module', '-e', script], {
+    encoding: 'utf8',
+  })
   assert.equal(result.status, 0, result.stderr)
 })
 
@@ -59,11 +62,20 @@ test('Receipt refuses drafts, is explicitly a demo, and provides print', () => {
 })
 
 test('Feedback and case support histories use existing RLS-backed tables', () => {
-  for (const [endpoint, table] of [['feedback/index.get.ts', 'citizen_feedback'], ['support/index.get.ts', 'citizen_support_messages']]) {
+  for (const [endpoint, table] of [
+    ['feedback/index.get.ts', 'citizen_feedback'],
+    ['support/index.get.ts', 'citizen_support_messages'],
+  ]) {
     const handler = read('server/api/' + endpoint)
     assert.match(handler, /citizenRpc\(event,'citizen_(feedback|support_messages)'/)
     const sql = read('../../modules/xa/db/31-citizen-api-support.sql')
-    const fn = sql.slice(sql.indexOf(`FUNCTION api.${endpoint.startsWith('feedback') ? 'citizen_feedback()' : 'citizen_support_messages('}`)).split('END $$;')[0]
+    const fn = sql
+      .slice(
+        sql.indexOf(
+          `FUNCTION api.${endpoint.startsWith('feedback') ? 'citizen_feedback()' : 'citizen_support_messages('}`,
+        ),
+      )
+      .split('END $$;')[0]
     assert.ok(fn.includes(table))
     assert.match(fn, /LIMIT 50/)
   }

@@ -4,7 +4,7 @@
 // Missed signals are reconciled by a slower background check (never window.reload).
 export default defineNuxtPlugin(() => {
   const router = useRouter()
-  const liveStatus = useState<'connecting'|'online'|'offline'>('citizen-live-status', () => 'connecting')
+  const liveStatus = useState<'connecting' | 'online' | 'offline'>('citizen-live-status', () => 'connecting')
   const knowledgeRevision = useState<number>('citizen-knowledge-revision', () => 0)
   let source: EventSource | null = null
   let online = false
@@ -23,7 +23,14 @@ export default defineNuxtPlugin(() => {
       return keys
     }
     if (resource === 'applications') {
-      const keys = ['citizen-applications', 'citizen-applications-home', 'citizen-applications-page', 'citizen-applications-lookup', 'citizen-procedure-recommendations', 'citizen-batches-list']
+      const keys = [
+        'citizen-applications',
+        'citizen-applications-home',
+        'citizen-applications-page',
+        'citizen-applications-lookup',
+        'citizen-procedure-recommendations',
+        'citizen-batches-list',
+      ]
       if (route.path.startsWith('/lien-thong/') && typeof route.params.id === 'string')
         keys.push(`citizen-batch:${route.params.id}`)
       if (route.path.startsWith('/ho-so/') && typeof route.params.id === 'string')
@@ -31,11 +38,24 @@ export default defineNuxtPlugin(() => {
       return keys
     }
     if (resource === 'notifications') {
-      const keys = ['citizen-notifications', 'citizen-notifications-badge', 'citizen-notifications-page', 'citizen-tickets-list']
-      if (route.path.startsWith('/yeu-cau-ho-tro/') && typeof route.params.id === 'string') keys.push(`citizen-ticket:${route.params.id}`)
+      const keys = [
+        'citizen-notifications',
+        'citizen-notifications-badge',
+        'citizen-notifications-page',
+        'citizen-tickets-list',
+      ]
+      if (route.path.startsWith('/yeu-cau-ho-tro/') && typeof route.params.id === 'string')
+        keys.push(`citizen-ticket:${route.params.id}`)
       return keys
     }
-    if (resource === 'profile') return ['citizen-profile', 'citizen-auth', 'citizen-auth-home', 'citizen-procedure-recommendations', 'citizen-service-preferences']
+    if (resource === 'profile')
+      return [
+        'citizen-profile',
+        'citizen-auth',
+        'citizen-auth-home',
+        'citizen-procedure-recommendations',
+        'citizen-service-preferences',
+      ]
     return []
   }
   function scheduleRefresh(resource: string) {
@@ -71,7 +91,9 @@ export default defineNuxtPlugin(() => {
       lastHeartbeat = Date.now()
       if (online) reconcile()
     })
-    events.addEventListener('heartbeat', () => { lastHeartbeat = Date.now() })
+    events.addEventListener('heartbeat', () => {
+      lastHeartbeat = Date.now()
+    })
     events.addEventListener('change', (e) => {
       try {
         const data = JSON.parse((e as MessageEvent).data) as { resource?: string }
@@ -79,9 +101,14 @@ export default defineNuxtPlugin(() => {
           if (data.resource === 'procedures') knowledgeRevision.value += 1
           scheduleRefresh(data.resource)
         }
-      } catch { /* invalid signal */ }
+      } catch {
+        /* invalid signal */
+      }
     })
-    events.onerror = () => { online = false; liveStatus.value = 'offline' }
+    events.onerror = () => {
+      online = false
+      liveStatus.value = 'offline'
+    }
   }
   onNuxtReady(() => {
     connect()
@@ -94,9 +121,15 @@ export default defineNuxtPlugin(() => {
     }, 15_000)
     document.addEventListener('visibilitychange', () => {
       if (document.hidden) disconnect()
-      else { reconcile(); connect() }
+      else {
+        reconcile()
+        connect()
+      }
     })
-    window.addEventListener('online', () => { reconcile(); connect() })
+    window.addEventListener('online', () => {
+      reconcile()
+      connect()
+    })
     window.addEventListener('offline', disconnect)
     window.addEventListener('beforeunload', () => {
       disconnect()
@@ -104,6 +137,12 @@ export default defineNuxtPlugin(() => {
       if (refreshTimer) clearTimeout(refreshTimer)
     })
     // Reconnect after login/logout, since privileges are fixed at SSE handshake.
-    watch(() => router.currentRoute.value.path, () => { reconcile(); connect() })
+    watch(
+      () => router.currentRoute.value.path,
+      () => {
+        reconcile()
+        connect()
+      },
+    )
   })
 })
