@@ -438,7 +438,7 @@ export function validateAll(dir, only = []) {
 const xml = (s) => s.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;')
 const sqlStr = (s) => s.replace(/'/g, "''")
 
-export function scaffold(name, title) {
+export function scaffold(name, title, kind = '') {
   const schema = name.replace(/-/g, '_')
   const parts = name.split('-').filter(Boolean)
   const prefix = (parts.length > 1 ? parts.map((p) => p[0]).join('') : name.slice(0, 2)).toUpperCase().slice(0, 4)
@@ -446,6 +446,10 @@ export function scaffold(name, title) {
   const create = `${schema}_item_create`
   const status = `${schema}_item_status`
   const process = `${name}-duyet`
+  // Danh mục mẫu "Loại đề nghị" (mục "catalogs"): bảng quản trị tự dựng trang danh mục, tab bật/tắt theo đơn vị.
+  const typesView = `${schema}_types`
+  const typeSave = `${schema}_type_save`
+  const typeToggle = `${schema}_type_set_tenant`
   const t = title
   const shellTitle = title.replace(/["$`\\']/g, '') // đặt trong chuỗi JSON của lệnh sh
   const files = {}
@@ -456,6 +460,8 @@ export function scaffold(name, title) {
         name,
         title: t,
         version: '0.1.0',
+        // Gói định nghĩa loại đơn vị riêng (make module-create KIND="Trường học"); không có: dùng cho mọi loại đơn vị.
+        ...(kind ? { tenantKind: { code: name, title: kind } } : {}),
         db: [`db/01-${name}.sql`],
         knowledge: [{ file: 'kb/huong-dan.md', audience: 'staff' }],
         attachments: [{ resource: name, view, label: t, uploadStatuses: ['submitted'] }],
@@ -469,6 +475,23 @@ export function scaffold(name, title) {
             idParam: 'item_id',
             final: ['approved', 'rejected'],
             variables: { tenant: 'tenant_code' },
+          },
+        ],
+        catalogs: [
+          {
+            name: 'loai-de-nghi',
+            title: 'Loại đề nghị',
+            description:
+              'Danh mục mẫu do khung sinh: loại đề nghị nhân viên chọn khi gửi; bật cho từng đơn vị ở trang chi tiết đơn vị.',
+            view: typesView,
+            key: 'code',
+            fields: [
+              { name: 'code', label: 'Mã', type: 'text', required: true },
+              { name: 'title', label: 'Tên loại', type: 'text', required: true },
+              { name: 'active', label: 'Đang dùng', type: 'boolean' },
+            ],
+            save: typeSave,
+            tenantToggle: typeToggle,
           },
         ],
       },
@@ -591,6 +614,68 @@ BEGIN
   RETURN json_build_object('id', v_row.id, 'status', v_row.status, 'decided_by', v_row.decided_by);
 END $$;
 
+-- ===== Danh mục mẫu "Loại đề nghị" (mục "catalogs" của module.json; core/db/init/16-danh-muc.sql) =====
+-- Quản trị hệ thống thêm, sửa loại ở trang danh mục và bật cho từng đơn vị; đổi thành danh mục của nghiệp vụ của bạn.
+CREATE TABLE IF NOT EXISTS ${schema}.types (
+  code   text PRIMARY KEY CHECK (code ~ '^[a-z][a-z0-9-]{1,40}$'),
+  title  text NOT NULL CHECK (length(btrim(title)) BETWEEN 2 AND 120),
+  active boolean NOT NULL DEFAULT true
+);
+CREATE TABLE IF NOT EXISTS ${schema}.type_tenants (
+  tenant_id uuid NOT NULL REFERENCES public.tenants(id) ON DELETE CASCADE,
+  type_code text NOT NULL REFERENCES ${schema}.types(code),
+  PRIMARY KEY (tenant_id, type_code)
+);
+INSERT INTO ${schema}.types (code, title) VALUES ('thuong', 'Đề nghị thông thường') ON CONFLICT DO NOTHING;
+
+CREATE OR REPLACE VIEW api.${typesView} AS
+SELECT y.code, y.title, y.active,
+       ARRAY(SELECT t.code FROM ${schema}.type_tenants u JOIN public.tenants t ON t.id = u.tenant_id
+              WHERE u.type_code = y.code AND (public.is_sys_admin() OR t.code = public.current_tenant_code())
+              ORDER BY t.code) AS enabled_tenants
+FROM ${schema}.types y
+WHERE public.is_sys_admin()
+   OR (y.active AND EXISTS (SELECT 1 FROM ${schema}.type_tenants u JOIN public.tenants t ON t.id = u.tenant_id
+                             WHERE u.type_code = y.code AND t.code = public.current_tenant_code()))
+ORDER BY y.title;
+
+CREATE OR REPLACE FUNCTION api.${typeSave}(p_data jsonb) RETURNS json
+LANGUAGE plpgsql SECURITY DEFINER SET search_path = public AS $$
+DECLARE r ${schema}.types;
+BEGIN
+  IF NOT public.is_sys_admin() THEN
+    RAISE EXCEPTION 'Chỉ quản trị hệ thống sửa danh mục' USING ERRCODE = '42501';
+  END IF;
+  INSERT INTO ${schema}.types (code, title, active)
+  VALUES (p_data ->> 'code', btrim(p_data ->> 'title'), coalesce((p_data ->> 'active')::boolean, true))
+  ON CONFLICT (code) DO UPDATE SET title = EXCLUDED.title, active = EXCLUDED.active
+  RETURNING * INTO r;
+  RETURN row_to_json(r);
+EXCEPTION WHEN check_violation OR not_null_violation THEN
+  RAISE EXCEPTION 'Mã chữ thường không dấu (2–41 ký tự), tên 2–120 ký tự' USING ERRCODE = '22023';
+END $$;
+
+CREATE OR REPLACE FUNCTION api.${typeToggle}(p_tenant text, p_key text, p_enabled boolean) RETURNS json
+LANGUAGE plpgsql SECURITY DEFINER SET search_path = public AS $$
+DECLARE v_tenant uuid;
+BEGIN
+  IF NOT public.is_sys_admin() THEN
+    RAISE EXCEPTION 'Chỉ quản trị hệ thống bật danh mục cho đơn vị' USING ERRCODE = '42501';
+  END IF;
+  SELECT id INTO v_tenant FROM public.tenants WHERE code = p_tenant;
+  IF v_tenant IS NULL OR NOT public.tenant_has_module(v_tenant, '${name}') THEN
+    RAISE EXCEPTION 'Đơn vị % chưa dùng gói ${name}', p_tenant USING ERRCODE = '22023';
+  END IF;
+  IF coalesce(p_enabled, false) THEN
+    INSERT INTO ${schema}.type_tenants (tenant_id, type_code) VALUES (v_tenant, p_key) ON CONFLICT DO NOTHING;
+  ELSE
+    DELETE FROM ${schema}.type_tenants WHERE tenant_id = v_tenant AND type_code = p_key;
+  END IF;
+  RETURN json_build_object('tenant', p_tenant, 'key', p_key, 'enabled', coalesce(p_enabled, false));
+EXCEPTION WHEN foreign_key_violation THEN
+  RAISE EXCEPTION 'Không có loại %', p_key USING ERRCODE = '22023';
+END $$;
+
 COMMENT ON VIEW api.${view} IS
   '${sqlStr(t)}: đề nghị của đơn vị. Nhân viên thấy đề nghị của mình, lãnh đạo thấy mọi đề nghị (RLS).';
 COMMENT ON FUNCTION api.${create}(text, text) IS
@@ -598,13 +683,16 @@ COMMENT ON FUNCTION api.${create}(text, text) IS
 COMMENT ON FUNCTION api.${status}(text, text, text) IS
   '${sqlStr(t)}: đổi trạng thái đề nghị; chỉ dịch vụ điều phối gọi được.';
 
-REVOKE ALL ON FUNCTION api.${create}(text, text), api.${status}(text, text, text) FROM PUBLIC;
+REVOKE ALL ON FUNCTION api.${create}(text, text), api.${status}(text, text, text), api.${typeSave}(jsonb),
+  api.${typeToggle}(text, text, boolean) FROM PUBLIC;
 DO $$ BEGIN
   IF EXISTS (SELECT FROM pg_roles WHERE rolname = 'commune-app') THEN
     GRANT USAGE ON SCHEMA ${schema} TO "commune-app";
     GRANT SELECT ON ${schema}.items TO "commune-app";
     GRANT SELECT ON api.${view} TO "commune-app";
     GRANT EXECUTE ON FUNCTION api.${create}(text, text), api.${status}(text, text, text) TO "commune-app";
+    GRANT SELECT ON api.${typesView} TO "commune-app";
+    GRANT EXECUTE ON FUNCTION api.${typeSave}(jsonb), api.${typeToggle}(text, text, boolean) TO "commune-app";
   END IF;
 END $$;
 
@@ -799,7 +887,7 @@ quản trị (Đơn vị → chi tiết đơn vị).
   return files
 }
 
-export function createModule(dir, name, title) {
+export function createModule(dir, name, title, kind = '') {
   if (!MODULE_RE.test(name))
     throw new Error(`Tên gói "${name}" không hợp lệ: chữ thường không dấu, số, gạch nối; 2–41 ký tự, bắt đầu bằng chữ`)
   if (RESERVED.has(name)) throw new Error(`Tên gói "${name}" dành riêng cho lõi`)
@@ -810,7 +898,11 @@ export function createModule(dir, name, title) {
       .replace(/[\r\n\t]+/g, ' ')
       .trim()
       .slice(0, 80) || name
-  const files = scaffold(name, clean)
+  const kindTitle = String(kind || '')
+    .replace(/[\r\n\t]+/g, ' ')
+    .trim()
+    .slice(0, 80)
+  const files = scaffold(name, clean, kindTitle)
   for (const [rel, content] of Object.entries(files)) {
     const p = join(root, rel)
     mkdirSync(join(p, '..'), { recursive: true })
@@ -822,10 +914,11 @@ export function createModule(dir, name, title) {
 
 // ---------- Dòng lệnh ----------
 function parseArgs(argv) {
-  const out = { _: [], dir: 'modules', title: '' }
+  const out = { _: [], dir: 'modules', title: '', kind: '' }
   for (let i = 0; i < argv.length; i++) {
     if (argv[i] === '--dir') out.dir = argv[++i]
     else if (argv[i] === '--title') out.title = argv[++i] || ''
+    else if (argv[i] === '--kind') out.kind = argv[++i] || ''
     else out._.push(argv[i])
   }
   return out
@@ -837,7 +930,7 @@ function main(argv) {
   if (cmd === 'create') {
     const name = a._[0] || ''
     try {
-      const { files } = createModule(a.dir, name, a.title)
+      const { files } = createModule(a.dir, name, a.title, a.kind)
       console.log(`Đã tạo gói ${name} trong ${join(a.dir, name)}:`)
       for (const f of files) console.log(`  ${f}`)
       const { results } = validateAll(a.dir, [name])
@@ -875,7 +968,7 @@ function main(argv) {
     return bad || cross.length ? 1 : 0
   }
   console.log(
-    'Dùng: node core/sdk/module-sdk.mjs create <tên-gói> [--title "Tên hiển thị"] | validate [<tên-gói>...]  [--dir modules]',
+    'Dùng: node core/sdk/module-sdk.mjs create <tên-gói> [--title "Tên hiển thị"] [--kind "Loại đơn vị"] | validate [<tên-gói>...]  [--dir modules]',
   )
   return cmd ? 1 : 0
 }

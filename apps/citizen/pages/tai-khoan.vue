@@ -3,6 +3,7 @@
 <script setup lang="ts">
 // Trang "Tài khoản của tôi": gom các chức năng phụ thành 4 nhóm thay cho menu trái dài.
 // Giữ nguyên đường dẫn cũ của từng trang để liên kết trong thông báo, tài liệu không bị hỏng.
+// Mỗi nhóm chỉ hiện 3 mục dùng nhiều nhất (xếp đầu danh sách), các mục còn lại mở bằng "Xem thêm".
 import {
   FolderLock,
   UsersRound,
@@ -31,16 +32,16 @@ const groups = [
     title: 'Hồ sơ và giấy tờ',
     items: [
       {
-        to: '/khong-gian-ca-nhan',
-        name: 'Không gian hành chính',
-        desc: 'Tổng hợp hồ sơ, việc cần làm, nhắc hạn',
-        icon: LayoutDashboard,
-      },
-      {
         to: '/kho-giay-to',
         name: 'Kho giấy tờ số',
         desc: 'Giấy tờ đã lưu để dùng lại khi nộp hồ sơ',
         icon: FolderLock,
+      },
+      {
+        to: '/khong-gian-ca-nhan',
+        name: 'Không gian hành chính',
+        desc: 'Tổng hợp hồ sơ, việc cần làm, nhắc hạn',
+        icon: LayoutDashboard,
       },
       {
         to: '/ho-so-gia-dinh',
@@ -61,11 +62,18 @@ const groups = [
   {
     title: 'Tìm thủ tục và lịch hẹn',
     items: [
+      { to: '/lich-hen-mot-cua', name: 'Lịch tại quầy', desc: 'Đặt lịch và lấy số thứ tự', icon: CalendarClock },
       {
         to: '/tim-theo-tinh-huong',
         name: 'Tìm theo tình huống',
         desc: 'Mô tả việc cần làm, hệ thống gợi ý thủ tục',
         icon: Search,
+      },
+      {
+        to: '/lich-hanh-chinh',
+        name: 'Lịch và nhắc việc',
+        desc: 'Hạn nộp, lịch hẹn, việc cần làm',
+        icon: CalendarDays,
       },
       {
         to: '/goi-y-thu-tuc',
@@ -80,13 +88,6 @@ const groups = [
         desc: 'Các thủ tục cần làm cho một sự kiện',
         icon: Route,
       },
-      {
-        to: '/lich-hanh-chinh',
-        name: 'Lịch và nhắc việc',
-        desc: 'Hạn nộp, lịch hẹn, việc cần làm',
-        icon: CalendarDays,
-      },
-      { to: '/lich-hen-mot-cua', name: 'Lịch tại quầy', desc: 'Đặt lịch và lấy số thứ tự', icon: CalendarClock },
       { to: '/lich-tu-van', name: 'Đặt lịch tư vấn', desc: 'Hẹn gặp cán bộ hướng dẫn', icon: CalendarClock },
       { to: '/tai-quay', name: 'Hỗ trợ tại quầy', desc: 'Mã phiên để cán bộ hỗ trợ trực tiếp', icon: ClipboardList },
       {
@@ -126,6 +127,8 @@ const groups = [
     ],
   },
 ]
+const SHOWN = 3
+const open = ref<Record<string, boolean>>({})
 </script>
 
 <template>
@@ -134,7 +137,7 @@ const groups = [
       <h2 :id="`nhom-${g.title}`" class="citizen-section-heading mb-3 text-lg font-bold text-ink">{{ g.title }}</h2>
       <div class="grid gap-3 sm:grid-cols-2 xl:grid-cols-3">
         <NuxtLink
-          v-for="item in g.items"
+          v-for="item in open[g.title] ? g.items : g.items.slice(0, SHOWN)"
           :key="item.to"
           :to="item.to"
           class="panel citizen-account-card flex items-start gap-3 p-4 transition hover:border-brand-300 hover:bg-brand-50/40 focus:outline-none focus-visible:ring-2 focus-visible:ring-brand-300"
@@ -148,6 +151,15 @@ const groups = [
           >
         </NuxtLink>
       </div>
+      <button
+        v-if="g.items.length > SHOWN"
+        type="button"
+        class="mt-3 text-sm font-semibold text-brand-700 hover:underline"
+        :aria-expanded="!!open[g.title]"
+        @click="open[g.title] = !open[g.title]"
+      >
+        {{ open[g.title] ? 'Thu gọn' : `Xem thêm (${g.items.length - SHOWN})` }}
+      </button>
     </section>
     <p class="text-sm text-slate-600">
       Dữ liệu trong bản trình diễn là dữ liệu giả lập, không phải hồ sơ hành chính có giá trị pháp lý.

@@ -313,7 +313,7 @@ async function logout() {
       </aside>
       <main
         ref="mainScroll"
-        class="commune-inner-scroll scrollbar-hide min-h-0 min-w-0 max-w-full overflow-x-hidden overflow-y-auto overscroll-contain"
+        class="commune-inner-scroll min-h-0 min-w-0 max-w-full overflow-x-hidden overflow-y-auto overscroll-contain"
         tabindex="0"
         aria-label="Nội dung chính, cuộn để xem thêm"
       >

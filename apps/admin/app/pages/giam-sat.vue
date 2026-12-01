@@ -23,6 +23,21 @@ const fmt = (key: string) => {
   const v = data.value?.values?.[key]
   return v == null ? '—' : v.toLocaleString('vi-VN', { maximumFractionDigits: 2 })
 }
+// Ô của gói thiết bị (telemetry) và đo máy Linux (node exporter) chỉ hiện khi có số liệu, để trang không đầy dấu —.
+const tiles = computed(() => [
+  { label: 'Dịch vụ lõi phản hồi', value: fmt('up') + ' / ' + fmt('total') },
+  { label: 'Request / giây', value: fmt('requests') },
+  { label: 'API p95 (ms)', value: fmt('latency') },
+  { label: 'Cảnh báo đang hoạt động', value: fmt('alerts') },
+  ...[
+    { key: 'hot', label: 'Telemetry nóng' },
+    { key: 'cold', label: 'Telemetry lạnh' },
+    { key: 'cpu', label: 'CPU Linux host/VM (%)' },
+    { key: 'ram', label: 'RAM Linux host/VM (%)' },
+  ]
+    .filter((t) => data.value?.values?.[t.key] != null)
+    .map((t) => ({ label: t.label, value: fmt(t.key) })),
+])
 let timer: ReturnType<typeof setInterval> | undefined
 onMounted(() => {
   timer = setInterval(() => {
@@ -69,20 +84,7 @@ make monitoring-up</pre
       Dữ liệu giám sát thiếu hoặc chưa sẵn sàng ({{ data.state }}). Không thể kết luận dịch vụ đang khỏe.
     </p>
     <div v-if="data?.enabled" class="grid gap-3 sm:grid-cols-2 xl:grid-cols-3">
-      <div
-        v-for="item in [
-          { label: 'Dịch vụ lõi phản hồi', value: fmt('up') + ' / ' + fmt('total') },
-          { label: 'Request / giây', value: fmt('requests') },
-          { label: 'API p95 (ms)', value: fmt('latency') },
-          { label: 'Telemetry nóng', value: fmt('hot') },
-          { label: 'Telemetry lạnh', value: fmt('cold') },
-          { label: 'CPU Linux host/VM (%)', value: fmt('cpu') },
-          { label: 'RAM Linux host/VM (%)', value: fmt('ram') },
-          { label: 'Cảnh báo đang hoạt động', value: fmt('alerts') },
-        ]"
-        :key="item.label"
-        class="rounded-xl border bg-white p-4"
-      >
+      <div v-for="item in tiles" :key="item.label" class="rounded-xl border bg-white p-4">
         <p class="text-sm text-slate-600">{{ item.label }}</p>
         <p class="mt-2 text-2xl font-bold text-brand-800">{{ item.value }}</p>
       </div>

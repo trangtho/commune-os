@@ -233,8 +233,9 @@ dữ liệu giả lập) không được đưa ra Internet; triển khai thật 
 
 - **Thêm thủ tục:** sao `modules/xa/packs/_template/`, sửa `pack.yaml`, nạp ở bảng quản trị → Danh mục thủ tục, rồi
   mở cho từng xã.
-- **Thêm gói nghiệp vụ:** `make module-create NAME=ten-goi` sinh khung chạy được ngay (SQL có RLS, BPMN,
-  `module.json`, kiểm thử); thêm tên gói vào `COMMUNEOS_MODULES`, kiểm tra bằng `make module-validate NAME=ten-goi`.
+- **Thêm gói nghiệp vụ:** `make module-create NAME=ten-goi [KIND="Trường học"]` sinh khung chạy được ngay (SQL có RLS,
+  BPMN, danh mục mẫu, `module.json`, kiểm thử; `KIND` nếu gói định nghĩa loại đơn vị riêng); thêm tên gói vào
+  `COMMUNEOS_MODULES`, kiểm tra bằng `make module-validate NAME=ten-goi`.
   Mẫu: [modules/doanh-nghiep](modules/doanh-nghiep/README.md); hướng dẫn: [docs/LOI_DUNG_CHUNG.md](docs/LOI_DUNG_CHUNG.md#thêm-nghiệp-vụ-mới).
 - **Xây ứng dụng mới:** thêm thư mục trong `apps/`, gọi API qua cổng; danh sách API ở http://localhost:9080/docs/.
 

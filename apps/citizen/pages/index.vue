@@ -7,9 +7,7 @@ import {
   ChevronRight,
   FolderOpen,
   FilePlus2,
-  Bot,
   AlertTriangle,
-  Layers3,
   Baby,
   Store,
   House,
@@ -53,6 +51,8 @@ const suggestions = computed(() =>
     .filter((p) => normalizeSearch(`${p.title} ${p.summary} ${p.category}`).includes(normalizeSearch(search.value)))
     .slice(0, 4),
 )
+// Trang chủ chỉ giữ việc chính: tìm thủ tục, nộp hồ sơ, theo dõi hồ sơ. Trợ lý AI có ở thanh điều hướng và nút nổi;
+// các chức năng khác (nhóm nhiều thủ tục, lịch hẹn...) ở trang Tài khoản của tôi.
 // Hồ sơ cần bổ sung được đưa lên trước; phần trang chủ hiển thị tối đa ba hồ sơ.
 const ongoing = computed(() =>
   (cases.value || [])
@@ -142,14 +142,6 @@ const suggestionReasons = (id: string) =>
         </span>
         <ChevronRight class="citizen-home-action-arrow" :size="20" />
       </NuxtLink>
-      <NuxtLink to="/tro-ly" class="panel citizen-home-action">
-        <span class="citizen-home-action-icon home-action-violet"><Bot :size="22" /></span>
-        <span class="min-w-0 flex-1">
-          <b class="citizen-home-action-title">Hỏi trợ lý AI</b>
-          <span class="citizen-home-action-description">Giấy tờ, lệ phí, thời hạn; có trích nguồn</span>
-        </span>
-        <ChevronRight class="citizen-home-action-arrow" :size="20" />
-      </NuxtLink>
     </section>
 
     <NuxtLink v-if="supplement" to="/ho-so?status=supplement" class="citizen-home-alert" role="status">
@@ -186,7 +178,8 @@ const suggestionReasons = (id: string) =>
       </ul>
     </section>
 
-    <section class="citizen-home-section" aria-labelledby="home-procedures-title">
+    <!-- Đã có hồ sơ đang giải quyết thì trang chủ tập trung vào hồ sơ; thủ tục gợi ý cho khách và người mới. -->
+    <section v-if="!ongoing.length" class="citizen-home-section" aria-labelledby="home-procedures-title">
       <div class="citizen-home-section-heading">
         <h2 id="home-procedures-title">
           {{ recommendations?.personalized ? 'Thủ tục gợi ý cho bạn' : 'Thủ tục thường dùng' }}
@@ -224,11 +217,5 @@ const suggestionReasons = (id: string) =>
         </NuxtLink>
       </div>
     </section>
-
-    <NuxtLink to="/lien-thong" class="citizen-home-batch-link">
-      <Layers3 :size="17" />
-      <span>Cần làm nhiều thủ tục cùng lúc (ví dụ khi sinh con, chuyển nhà)?</span>
-      <b>Chuẩn bị theo nhóm</b><ArrowRight :size="15" />
-    </NuxtLink>
   </div>
 </template>

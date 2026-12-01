@@ -11,6 +11,17 @@ Mọi thay đổi đáng chú ý của dự án được ghi tại đây.
 
 ## [Chưa phát hành]
 
+### Thay đổi (giao diện gọn để trình diễn, bộ công cụ viết gói, 2026-12-01)
+
+- Trang chủ Kênh người dân chỉ giữ việc chính (tìm thủ tục, nộp, theo dõi hồ sơ): bỏ thẻ trợ lý AI trùng với thanh
+  điều hướng và nút nổi, bỏ link nhóm thủ tục (đã có ở Tài khoản của tôi); thủ tục gợi ý chỉ hiện khi chưa có hồ sơ.
+- Trang "Tài khoản của tôi" (Kênh người dân) mỗi nhóm hiện 3 chức năng dùng nhiều nhất, các mục khác mở bằng "Xem
+  thêm"; trang Tác tử AI (màn hình cán bộ) lọc theo tác tử kèm số lượng, mỗi lần 20 đề xuất; trang Giám sát hệ thống
+  chỉ hiện ô IT/OT, máy Linux khi có số liệu; màn hình cán bộ hiện thanh cuộn.
+- Bộ công cụ viết gói: khung gói có sẵn danh mục mẫu "Loại đề nghị" (`catalogs`); `make module-create ... KIND="Trường
+  học"` cho gói định nghĩa loại đơn vị riêng.
+- Gói quản lý thiết bị: broker MQTT chạy bằng người dùng `mosquitto` (uid 1883), không cần root.
+
 ### Thay đổi (định dạng mã, 2026-12-01)
 
 - Định dạng mã thống nhất bằng Prettier (`.prettierrc.json`, `make format`, `make format-check`, CI kiểm tra); kiểm thử

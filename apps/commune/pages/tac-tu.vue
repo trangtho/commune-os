@@ -54,9 +54,17 @@ const { dateTime } = useFormat()
 const { data: staffAuth } = useNuxtData<{ role?: string }>('staff-auth')
 const isLeader = computed(() => staffAuth.value?.role === 'admin')
 const agentFilter = ref('')
-const shown = computed(() =>
+// Lọc theo tác tử (kèm số đề xuất đang chờ), mỗi lần hiện 20 đề xuất để danh sách không quá dài.
+const PAGE = 20
+const limit = ref(PAGE)
+const filtered = computed(() =>
   (data.value?.pending || []).filter((p) => !agentFilter.value || p.agent === agentFilter.value),
 )
+const shown = computed(() => filtered.value.slice(0, limit.value))
+const pendingOf = (agent: string) => (data.value?.pending || []).filter((p) => p.agent === agent).length
+watch(agentFilter, () => {
+  limit.value = PAGE
+})
 const busy = ref<string | null>(null)
 const rejecting = ref<string | null>(null)
 const note = ref('')
@@ -139,21 +147,32 @@ async function decide(p: Proposal, approve: boolean) {
 
     <section class="panel overflow-hidden">
       <div class="flex flex-wrap items-center gap-2 border-b border-slate-100 px-4 py-3">
-        <h3 class="font-bold text-ink">Chờ duyệt ({{ shown.length }})</h3>
-        <select
-          v-if="data?.agents?.length"
-          v-model="agentFilter"
-          class="field ml-auto !w-auto"
-          aria-label="Lọc theo tác tử"
-        >
-          <option value="">Mọi tác tử</option>
-          <option v-for="a in data.agents" :key="a.name" :value="a.name">{{ a.title }}</option>
-        </select>
+        <h3 class="mr-2 font-bold text-ink">Chờ duyệt</h3>
+        <div class="flex flex-wrap gap-1.5" role="group" aria-label="Lọc theo tác tử">
+          <button
+            v-for="f in [
+              { name: '', title: 'Tất cả', count: data?.pending?.length || 0 },
+              ...(data?.agents || []).map((a) => ({ name: a.name, title: a.title, count: pendingOf(a.name) })),
+            ]"
+            :key="f.name"
+            type="button"
+            :aria-pressed="agentFilter === f.name"
+            :class="[
+              'rounded-full border px-3 py-1 text-sm font-semibold transition',
+              agentFilter === f.name
+                ? 'border-brand-600 bg-brand-600 text-white'
+                : 'border-slate-200 bg-white text-slate-700 hover:bg-brand-50',
+            ]"
+            @click="agentFilter = f.name"
+          >
+            {{ f.title }} ({{ f.count }})
+          </button>
+        </div>
       </div>
       <div v-if="error" class="p-5 text-sm text-rose-700">
         Không tải được đề xuất. <button class="font-bold underline" @click="refresh()">Thử lại</button>
       </div>
-      <p v-else-if="!shown.length" class="p-8 text-center text-slate-600">Không có đề xuất nào đang chờ.</p>
+      <p v-else-if="!filtered.length" class="p-8 text-center text-slate-600">Không có đề xuất nào đang chờ.</p>
       <ul v-else class="divide-y divide-slate-100">
         <li v-for="p in shown" :key="p.id" class="space-y-2 px-4 py-3">
           <div class="flex flex-wrap items-baseline justify-between gap-x-3">
@@ -197,6 +216,11 @@ async function decide(p: Proposal, approve: boolean) {
           <p v-else class="text-xs text-slate-500">Chờ lãnh đạo xã duyệt.</p>
         </li>
       </ul>
+      <div v-if="filtered.length > shown.length" class="border-t border-slate-100 p-3 text-center">
+        <button type="button" class="btn-outline !py-1.5" @click="limit += PAGE">
+          Xem thêm ({{ filtered.length - shown.length }} đề xuất)
+        </button>
+      </div>
     </section>
 
     <section v-if="data?.recent?.length" class="panel overflow-hidden">

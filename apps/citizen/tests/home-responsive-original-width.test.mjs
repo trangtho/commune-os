@@ -25,10 +25,11 @@ test('Homepage retains original centered 1280px layout with a lighter background
 test('Homepage actions reflow on tablets/phones and maintain working destinations', () => {
   const page = read('pages/index.vue')
   const css = read('assets/css/main.css')
-  assert.match(css, /\.citizen-home-actions\s*\{[^}]*repeat\(3,minmax\(0,1fr\)\)/s)
+  assert.match(css, /\.citizen-home-actions\s*\{[^}]*repeat\(2,minmax\(0,1fr\)\)/s)
   assert.match(css, /@media \(max-width: 767px\)\s*\{[\s\S]*?\.citizen-home-actions \{ grid-template-columns: 1fr;/)
   assert.match(css, /@media \(max-width: 480px\)\s*\{[\s\S]*?\.citizen-home-procedures \{ grid-template-columns: 1fr;/)
-  for (const destination of ['/thu-tuc', '/ho-so', '/tro-ly', '/lien-thong']) {
+  // Trang chủ chỉ giữ việc chính; trợ lý AI ở thanh điều hướng và nút nổi, nhóm thủ tục ở Tài khoản của tôi.
+  for (const destination of ['/thu-tuc', '/ho-so']) {
     assert.match(page, new RegExp(`to="${destination}"`))
   }
   assert.match(page, /citizen-procedure-recommendations/)

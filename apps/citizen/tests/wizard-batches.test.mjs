@@ -101,6 +101,6 @@ test('Both pages retain main navigation and public catalog access', () => {
   assert.match(layout, /goi-y-thu-tuc/)
   assert.match(layout, /lien-thong/)
   assert.match(read('../pages/thu-tuc/index.vue'), /goi-y-thu-tuc/)
-  assert.match(read('../pages/index.vue'), /lien-thong/)
+  assert.match(read('../pages/tai-khoan.vue'), /lien-thong/)
   assert.match(read('../pages/goi-y-thu-tuc.vue'), /sr-only/)
 })
