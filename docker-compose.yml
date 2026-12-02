@@ -515,7 +515,11 @@ services:
       retries: 10
       start_period: 10s
 
+  # Kênh người dân và màn hình cán bộ xã là ứng dụng của gói xã: profile "xa", chỉ dựng khi gói xa có trong
+  # COMMUNEOS_MODULES (Makefile tự thêm --profile <gói> cho mỗi gói đang cài). Gọi docker compose trực tiếp thì thêm
+  # --profile xa, hoặc nêu tên dịch vụ.
   citizen:
+    profiles: [xa]
     build:
       context: ./apps/citizen
       dockerfile: Dockerfile
@@ -608,6 +612,7 @@ services:
 
   # Màn hình cán bộ xã (Tầng 2). Đăng nhập qua Keycloak, đọc/ghi qua cổng APISIX.
   commune:
+    profiles: [xa]
     build:
       context: ./apps/commune
       dockerfile: Dockerfile

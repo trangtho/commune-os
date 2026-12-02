@@ -1,6 +1,17 @@
 # SPDX-FileCopyrightText: 2026 CommuneOS Contributors
 # SPDX-License-Identifier: Apache-2.0
-COMPOSE ?= docker compose
+# Gói đang cài: biến môi trường COMMUNEOS_MODULES, không có thì đọc .env, không có dòng đó thì mặc định như
+# docker-compose.yml (xa,doanh-nghiep). Mọi lệnh make dùng COMPOSE dưới đây, không lệnh nào ghi cứng tên gói:
+#   - mỗi gói đang cài thành một --profile cùng tên: dịch vụ trong docker-compose.yml chỉ của một gói khai báo
+#     profiles: [<gói>] (Kênh người dân, màn hình cán bộ: profile "xa");
+#   - gói có modules/<gói>/compose.yml (dịch vụ riêng của gói: ứng dụng, worker) thì tệp đó được nạp thêm;
+#   - make demo chạy modules/<gói>/demo.sh của từng gói đang cài (nếu có).
+comma := ,
+COMMUNEOS_MODULES ?= $(shell if grep -q '^COMMUNEOS_MODULES=' .env 2>/dev/null; then sed -n 's/^COMMUNEOS_MODULES=//p' .env | tail -1 | tr -d '"'"'"; else echo xa,doanh-nghiep; fi)
+MODULE_LIST := $(subst $(comma), ,$(COMMUNEOS_MODULES))
+MODULE_COMPOSE := $(strip $(foreach m,$(MODULE_LIST),$(wildcard modules/$(m)/compose.yml)))
+# Có tệp -f thì Compose không tự đọc docker-compose.override.yml (cấu hình riêng của máy): nạp lại tường minh.
+COMPOSE ?= docker compose $(if $(MODULE_COMPOSE),-f docker-compose.yml $(foreach f,$(wildcard docker-compose.override.yml) $(MODULE_COMPOSE),-f $(f))) $(foreach m,$(MODULE_LIST),--profile $(m))
 .DEFAULT_GOAL := help
 .PHONY: check-env secrets https-ca demo ready e2e-citizen test-sql backup restore citizen-api-test procedure-privacy-test help up down logs ps seed test test-citizen citizen-dev reset-demo rls-test rag-test chat-history-test personalization-test representation-test citizen-experience-test handoff-support-test guidance-batches-test preflight-counter-test repair-db doctor
 help: ## Liệt kê lệnh
@@ -10,7 +21,7 @@ help: ## Liệt kê lệnh
 check-env: .env ## Kiểm tra .env có đủ biến bắt buộc (biến docker-compose.yml dùng mà không có giá trị mặc định)
 	@# .env tạo từ bản cũ có thể thiếu biến mới thêm; để trống thì dịch vụ vẫn chạy nhưng đăng nhập, gọi API lỗi khó hiểu.
 	@# Bỏ cặp dấu đô la escape trước khi tìm biến nội suy; shell trong container xử lý các biến đã escape.
-	@missing=""; for k in $$(sed 's/[$$][$$]/ /g' docker-compose.yml | grep -oE '[$$][{][A-Z_]+[}]' | tr -d '$$' | tr -d '{}' | sort -u); do \
+	@missing=""; for k in $$(cat docker-compose.yml $(MODULE_COMPOSE) | sed 's/[$$][$$]/ /g' | grep -oE '[$$][{][A-Z_]+[}]' | tr -d '$$' | tr -d '{}' | sort -u); do \
 	  grep -qE "^$$k=.+" .env || missing="$$missing $$k"; done; \
 	if [ -n "$$missing" ]; then \
 	  echo "Tệp .env thiếu hoặc để trống các biến bắt buộc:$$missing"; \
@@ -34,10 +45,12 @@ https-ca: ## Chép chứng chỉ gốc của proxy HTTPS (CA nội bộ, khi dù
 ready: ## Chờ mọi dịch vụ sẵn sàng (healthcheck đạt, các bước khởi tạo đã xong); báo dịch vụ lỗi nếu có
 	@COMPOSE="$(COMPOSE)" sh core/tests/wait-ready.sh 900
 
-demo: check-env ## Tạo 2 xã mẫu, lãnh đạo, cán bộ, công dân và hồ sơ mẫu qua API của lõi (chạy lại được; mật khẩu DEMO_PASSWORD, mặc định Demo@2026!)
-	$(COMPOSE) exec -T db sh -c 'psql -1 -q -v ON_ERROR_STOP=1 -U "$$POSTGRES_USER" -d "$$POSTGRES_DB" -f -' < modules/xa/demo/expanded-catalog.sql
-	$(COMPOSE) run --rm --no-deps -e DEMO_PASSWORD -v "$(CURDIR)/modules/xa/demo:/demo:ro" identity-setup node /demo/demo.mjs
-	$(COMPOSE) exec -T db sh -c 'psql -q -v ON_ERROR_STOP=1 -U "$$POSTGRES_USER" -d "$$POSTGRES_DB"' < modules/xa/demo/demo-data.sql
+demo: check-env ## Dữ liệu mẫu của các gói đang cài: chạy modules/<gói>/demo.sh theo thứ tự COMMUNEOS_MODULES (mật khẩu DEMO_PASSWORD, mặc định Demo@2026!)
+	@ran=""; for m in $(MODULE_LIST); do \
+	  [ -f "modules/$$m/demo.sh" ] || continue; \
+	  echo "== Dữ liệu mẫu của gói $$m"; COMPOSE="$(COMPOSE)" sh "modules/$$m/demo.sh" || exit 1; ran="$$ran $$m"; \
+	done; \
+	[ -n "$$ran" ] || echo "Các gói đang cài ($(COMMUNEOS_MODULES)) không có demo.sh: tạo đơn vị trong bảng quản trị (http://localhost:3001)."
 
 down: ## Dừng dịch vụ nhưng không xóa dữ liệu
 	$(COMPOSE) down
