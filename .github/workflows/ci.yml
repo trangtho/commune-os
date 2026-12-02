@@ -198,6 +198,7 @@ jobs:
             db db-setup identity identity-setup rest-keys rest gateway api-docs workflow-engine orchestrator \
             storage files lake accounts admin https
           sh core/tests/wait-ready.sh 600
+          make demo
           sh modules/thu-nghiem/test.sh
           make test-platform
 
