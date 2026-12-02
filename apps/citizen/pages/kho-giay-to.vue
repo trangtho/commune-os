@@ -21,6 +21,7 @@ import {
   X,
 } from 'lucide-vue-next'
 import { vaultCategories, vaultIsUsable, todayVietnam } from '~/shared/citizen-vault'
+import { DOCUMENT_ACCEPT, prepareDocumentFile } from '~/utils/document-file'
 type VaultVersion = {
   id: string
   version_no: number
@@ -119,7 +120,7 @@ async function uploadFile() {
   busy.value = true
   try {
     const form = new FormData()
-    form.set('file', selectedFile.value)
+    form.set('file', await prepareDocumentFile(selectedFile.value))
     if (upload.documentId) form.set('documentId', upload.documentId)
     else {
       form.set('title', upload.title.trim())
@@ -261,7 +262,7 @@ async function changeExpiry(v: VaultVersion) {
             ><input
               id="vault-file"
               type="file"
-              accept=".pdf,.png,.jpg,.jpeg,application/pdf,image/png,image/jpeg"
+              :accept="DOCUMENT_ACCEPT"
               class="field !py-2"
               required
               @change="fileChanged"

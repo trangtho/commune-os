@@ -10,6 +10,10 @@ make backup                                    # tạo backups/<ngày-giờ>/
 make restore BACKUP=backups/20261122-215327    # GHI ĐÈ dữ liệu hiện tại, phải gõ "co" để xác nhận
 ```
 
+Python 3 được sử dụng để tạo/kiểm tra SHA256SUMS, không cần GNU `sha256sum` trên macOS.
+`make test-backup` chạy kiểm thử độc lập không cần Docker. Định dạng SHA256SUMS cũ được hỗ trợ; bản sao lưu thiếu
+file hoặc có file dữ liệu ngoài danh sách mã băm bị từ chối. Không coi mã băm là chữ ký chống sửa đổi có chủ đích.
+
 ## Bản sao lưu gồm
 
 | Tệp | Nội dung |

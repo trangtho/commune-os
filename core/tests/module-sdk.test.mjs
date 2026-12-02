@@ -50,7 +50,8 @@ test('Khung gói vừa sinh qua kiểm tra, đủ tệp, không trùng với gó
   ]) {
     assert.ok(files.includes(f) && existsSync(join(dir, 'mua-sam', f)), f)
   }
-  assert.ok(statSync(join(dir, 'mua-sam', 'test.sh')).mode & 0o100, 'test.sh chạy được')
+  if (process.platform !== 'win32')
+    assert.ok(statSync(join(dir, 'mua-sam', 'test.sh')).mode & 0o100, 'test.sh chạy được')
   const { results, cross } = validateAll(dir)
   assert.deepEqual(results.get('mua-sam').errors, [])
   assert.deepEqual(cross, [])

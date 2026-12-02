@@ -4,3 +4,11 @@ node_modules
 .env
 *.log
 data/uploads
+
+# Local artifacts and secrets must not enter the build context.
+.env.*
+!.env.example
+.git
+.DS_Store
+test-results
+playwright-report

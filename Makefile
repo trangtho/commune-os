@@ -57,23 +57,23 @@ test: demo ## Kiểm thử cách ly xã qua gateway (cần docker compose up; t�
 .PHONY: test-architecture test-commune portal-smoke workflow-expected-status-test example-enterprise test-platform
 
 test-architecture: ## Kiểm thử hợp đồng kiến trúc, mã hóa cookie, đọc kết quả OCR (Node 22)
-	docker run --rm -v "$(CURDIR)":/w -w /w node:22-alpine node --experimental-strip-types --import ./core/tests/source-match.mjs --test core/tests/architecture.test.mjs core/tests/demo-login.test.mjs core/tests/ocr.test.mjs
+	docker run --rm -v "$(CURDIR)":/w -w /w node:22.22.3-alpine3.22 node --experimental-strip-types --import ./core/tests/source-match.mjs --test core/tests/architecture.test.mjs core/tests/demo-login.test.mjs core/tests/ocr.test.mjs core/tests/source-match.test.mjs
 
 workflow-expected-status-test: demo ## Kiểm thử điều kiện trạng thái trong RPC workflow (ROLLBACK)
 	$(COMPOSE) exec -T db sh -c 'psql -v ON_ERROR_STOP=1 -U "$$POSTGRES_USER" -d "$$POSTGRES_DB"' < modules/xa/db/tests/workflow-expected-status.sql
 
 test-commune: ## Kiểm thử đơn vị Kênh cán bộ
-	docker run --rm -v "$(CURDIR)":/w -w /w/apps/commune node:22-alpine npm test
+	docker run --rm -v "$(CURDIR)":/w -w /w/apps/commune node:22.22.3-alpine3.22 npm test
 
 # Bộ công cụ viết gói (core/sdk/module-sdk.mjs) chạy trong Node 22 của Docker; tệp sinh ra thuộc người dùng hiện tại.
-SDK = docker run --rm --user "$$(id -u):$$(id -g)" -v "$(CURDIR)":/w -w /w node:22-alpine node core/sdk/module-sdk.mjs
+SDK = docker run --rm --user "$$(id -u):$$(id -g)" -v "$(CURDIR)":/w -w /w node:22.22.3-alpine3.22 node core/sdk/module-sdk.mjs
 # Chỉ nhận NAME, TITLE ghi trên dòng lệnh (máy có thể sẵn biến môi trường NAME).
 SDK_NAME = $(if $(filter command line,$(origin NAME)),$(NAME))
 SDK_TITLE = $(if $(filter command line,$(origin TITLE)),$(TITLE))
 SDK_KIND = $(if $(filter command line,$(origin KIND)),$(KIND))
 
 # Định dạng mã bằng Prettier (MIT), chạy qua npx trong Node 22 của Docker, không thêm vào dependency của ứng dụng.
-PRETTIER = docker run --rm --user "$$(id -u):$$(id -g)" -e npm_config_cache=/tmp/npm -v "$(CURDIR)":/w -w /w node:22-alpine npx -y prettier@3.3.3
+PRETTIER = docker run --rm --user "$$(id -u):$$(id -g)" -e npm_config_cache=/tmp/npm -v "$(CURDIR)":/w -w /w node:22.22.3-alpine3.22 npx -y prettier@3.3.3
 FORMAT_GLOBS = "apps/*/{app,pages,components,layouts,composables,plugins,middleware,server,shared,utils,types,e2e,tests}/**/*.{vue,ts,mjs}" "apps/*/*.{vue,ts}" "core/**/*.mjs" "packages/**/*.{vue,ts,mjs}"
 
 .PHONY: format format-check
@@ -92,7 +92,7 @@ module-validate: ## Kiểm tra module.json của mọi gói (hoặc NAME=ten-goi
 	$(SDK) validate $(SDK_NAME)
 
 test-sdk: ## Kiểm thử bộ công cụ viết gói (Node 22, không cần dựng hệ thống)
-	docker run --rm -v "$(CURDIR)":/w -w /w node:22-alpine node --test core/tests/module-sdk.test.mjs
+	docker run --rm -v "$(CURDIR)":/w -w /w node:22.22.3-alpine3.22 node --test core/tests/module-sdk.test.mjs
 
 portal-smoke: ## Kiểm thử đăng nhập demo ba kênh (Node 22 trên máy chủ, make demo trước)
 	node modules/xa/tests/portal-smoke.mjs
@@ -104,9 +104,9 @@ test-platform: ## Kiểm thử phần lõi dùng chung, chạy được cả khi
 	sh core/tests/platform.sh
 
 test-citizen: ## Kiểm thử đơn vị Kênh người dân (chạy trong Node 22 chính thức)
-	docker run --rm -v "$(CURDIR)":/w -w /w/apps/citizen node:22-alpine npm test
+	docker run --rm -v "$(CURDIR)":/w -w /w/apps/citizen node:22.22.3-alpine3.22 npm test
 
-e2e-citizen: demo ## Kiểm thử giao diện Kênh người dân bằng Playwright trong Docker (cần make up; tạo dữ liệu trên tài khoản mẫu)
+e2e-citizen: demo ## Kiểm thử Playwright (Linux: Docker, macOS/WSL: local; chỉ dữ liệu mẫu)
 	sh apps/citizen/e2e/run.sh
 
 test-sql: workflow-expected-status-test rls-test rag-test chat-history-test personalization-test representation-test citizen-experience-test handoff-support-test guidance-batches-test preflight-counter-test case-actions-test vault-autofill-test procedure-privacy-test life-journey-test intelligent-services-test citizen-api-test ## Chạy mọi bài kiểm thử SQL (RLS, phân quyền; ROLLBACK)
@@ -276,3 +276,13 @@ iot-scenario: ## Kịch bản có seed: bình thường, bất thường, phục
 	$(IOT) run --rm --no-deps iot-simulator python simulator.py scenario --count $(or $(COUNT),36) --seed $(or $(SEED),42) --interval $(or $(INTERVAL),0.2)
 iot-stress: ## Phát sự kiện có giới hạn, xuất số sự kiện broker ACK; không phải benchmark ingestion
 	$(IOT) run --rm --no-deps iot-simulator python simulator.py stress --count $(or $(COUNT),100) --seed $(or $(SEED),42) --interval $(or $(INTERVAL),0.05)
+
+.PHONY: check-images build-all test-backup
+check-images: .env ## Kiểm tra manifest AMD64/ARM64 của các ảnh Compose và Dockerfile (không tải layer)
+	python3 core/ops/check-images.py
+
+build-all: check-env ## Build sạch mọi dịch vụ từ Dockerfile, không khởi động hay xóa volume
+	$(COMPOSE) --profile '*' build --pull --no-cache
+
+test-backup: ## Kiểm thử SHA256SUMS đa hệ điều hành, không cần Docker
+	python3 -m unittest discover -s core/backup -p 'test_*.py' -v

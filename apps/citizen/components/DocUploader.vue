@@ -16,6 +16,7 @@ import {
 } from 'lucide-vue-next'
 import type { CaseDocument, ProcedureDocument } from '~/types/models'
 import { vaultIsUsable, todayVietnam } from '~/shared/citizen-vault'
+import { DOCUMENT_ACCEPT, prepareDocumentFile } from '~/utils/document-file'
 const props = defineProps<{ applicationId: string; requirements: ProcedureDocument[]; uploaded: CaseDocument[] }>()
 const emit = defineEmits<{ (e: 'uploaded', value: CaseDocument): void; (e: 'deleted', id: string): void }>()
 const busy = ref('')
@@ -91,22 +92,22 @@ function cancelSelection() {
   reviewedFields.value = {}
 }
 onBeforeUnmount(cancelSelection)
-function onFile(event: Event, code: string) {
+async function onFile(event: Event, code: string) {
   const input = event.target as HTMLInputElement
   const file = input.files?.[0]
   input.value = ''
   if (!file || busy.value) return
   errorText.value = ''
-  if (
-    !['application/pdf', 'image/png', 'image/jpeg'].includes(file.type) ||
-    file.size < 1 ||
-    file.size > 5 * 1024 * 1024
-  ) {
-    errorText.value = 'Chỉ nhận PDF/JPG/PNG, dung lượng từ 1 byte đến 5 MB.'
-    return
-  }
   cancelSelection()
-  pending.value = { code, file, url: URL.createObjectURL(file) }
+  busy.value = code
+  try {
+    const prepared = await prepareDocumentFile(file)
+    pending.value = { code, file: prepared, url: URL.createObjectURL(prepared) }
+  } catch (error) {
+    errorText.value = readableError(error)
+  } finally {
+    busy.value = ''
+  }
 }
 async function uploadSelected() {
   if (!pending.value || busy.value) return
@@ -209,7 +210,7 @@ async function deleteDoc(doc: CaseDocument) {
           <UploadCloud :size="15" /> {{ done(req.document_code) ? 'Tải phiên bản mới' : 'Chọn tệp' }}
           <input
             type="file"
-            accept=".pdf,.png,.jpg,.jpeg,application/pdf,image/png,image/jpeg"
+            :accept="DOCUMENT_ACCEPT"
             class="sr-only"
             :aria-label="`Chọn tệp ${req.document_name}`"
             :disabled="!!busy"

@@ -33,15 +33,23 @@ const compactPattern = (re) => {
   }
 }
 
-for (const target of [assert, assert.strict]) {
-  const match = target.match.bind(target)
-  target.match = (input, re, message) => {
-    try {
-      return match(input, re, message)
-    } catch (e) {
-      const compact = typeof input === 'string' && re instanceof RegExp ? compactPattern(re) : null
-      if (compact && compact.test(compactText(input))) return undefined
-      throw e
+// Kiểm tra trực tiếp, không gọi assert.match sau khi đã ghi đè (Node có thể dựa vào chính hàm này khi tạo lỗi).
+// Giữ nguyên regex đầu vào, kể cả lastIndex của regex global/sticky.
+function sourceMatch(input, re, message) {
+  if (typeof input === 'string' && re instanceof RegExp) {
+    if (new RegExp(re.source, re.flags).test(input)) return undefined
+    // Các phép kiểm tra theo dòng/biên chuỗi phải giữ nguyên khoảng trắng và ranh giới.
+    if (!re.source.startsWith('^') && !re.source.endsWith('$')) {
+      const compact = compactPattern(re)
+      if (compact && compact.source !== '(?:)' && compact.test(compactText(input))) return undefined
     }
   }
+  throw new assert.AssertionError({
+    actual: input,
+    expected: re,
+    message,
+    operator: 'match',
+    stackStartFn: sourceMatch,
+  })
 }
+for (const target of [assert, assert.strict]) target.match = sourceMatch

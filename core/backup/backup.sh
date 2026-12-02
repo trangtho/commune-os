@@ -10,7 +10,9 @@
 # Không sao lưu mô hình AI (tải lại được) và tệp .env (giữ riêng, chứa mật khẩu).
 # Bản sao lưu chứa dữ liệu cá nhân: cất ở nơi an toàn, không đưa lên kho mã (backups/ đã có trong .gitignore).
 set -eu
+umask 077
 COMPOSE="${COMPOSE:-docker compose}"
+SCRIPT_DIR=$(cd "$(dirname "$0")" && pwd)
 ROOT="${BACKUP_DIR:-backups}"
 DEST="$ROOT/$(date +%Y%m%d-%H%M%S)"
 # Optional overlays declare additional volumes and services to quiesce. A labelled extra
@@ -41,7 +43,8 @@ if [ -n "$BACKUP_QUIESCE_SERVICES" ]; then
   # Caller orders storage last on stop; start in dependency order via compose up/start target.
   $COMPOSE stop $BACKUP_QUIESCE_SERVICES >/dev/null
 fi
-mkdir -p "$DEST"
+mkdir -p "$ROOT"
+mkdir "$DEST"
 DEST_ABS=$(cd "$DEST" && pwd)
 MAIN_DB=$($COMPOSE exec -T db sh -c 'printf %s "$POSTGRES_DB"')
 
@@ -59,7 +62,7 @@ volume_of() { # volume_of <dịch vụ> <thư mục trong container>
 }
 archive() { # archive <volume> <tệp>
   # Trả quyền sở hữu tệp cho người chạy lệnh (container chạy bằng root).
-  docker run --rm -v "$1":/data:ro -v "$DEST_ABS":/out node:22-alpine \
+  docker run --rm -v "$1":/data:ro -v "$DEST_ABS":/out node:22.22.3-alpine3.22 \
     sh -c "tar czf /out/$2 -C /data . && chown $(id -u):$(id -g) /out/$2"
   echo "  Volume $1: $(du -h "$DEST/$2" | cut -f1)"
 }
@@ -91,14 +94,14 @@ done
 
 {
   echo "CommuneOS - bản sao lưu"
-  echo "Thời điểm: $(date -Iseconds)"
+  echo "Thời điểm: $(date -u +%Y-%m-%dT%H:%M:%SZ)"
   echo "Mã nguồn: $(git rev-parse --short HEAD 2>/dev/null || echo 'không rõ')"
   echo "Cơ sở dữ liệu chính: $MAIN_DB"
   echo "Ảnh db: $(docker inspect -f '{{.Config.Image}}' "$($COMPOSE ps -q db)" 2>/dev/null)"
   echo "Extra volumes: $EXTRA_BACKUP_VOLUMES"
   echo "Không gồm: mô hình AI (tải lại bằng make up), tệp .env (giữ riêng)."
 } > "$DEST/MANIFEST.txt"
-(cd "$DEST" && sha256sum ./*.dump ./*.tgz MANIFEST.txt > SHA256SUMS)
+python3 "$SCRIPT_DIR/checksums.py" write "$DEST"
 if [ -n "$BACKUP_RUNNING" ]; then
   trap - EXIT
   resume_extra || { echo "Backup saved, but extension recovery failed" >&2; exit 1; }

@@ -23,7 +23,7 @@ jobs:
           python-version: '3.12'
       - uses: actions/setup-node@v4
         with:
-          node-version: '22'
+          node-version-file: core/ops/.nvmrc
       - run: make iot-test
       - run: make test-extensions-architecture
       - run: node core/sdk/module-sdk.mjs validate
@@ -275,11 +275,11 @@ jobs:
 
       - uses: actions/setup-node@v4
         with:
-          node-version: '22'
+          node-version-file: core/ops/.nvmrc
 
       - name: Kiểm thử kiến trúc và phiên đăng nhập ba kênh
         run: |
-          node --experimental-strip-types --import ./core/tests/source-match.mjs --test core/tests/architecture.test.mjs
+          node --experimental-strip-types --import ./core/tests/source-match.mjs --test core/tests/architecture.test.mjs core/tests/source-match.test.mjs
           node --test core/tests/module-sdk.test.mjs
           node core/sdk/module-sdk.mjs validate
           node modules/xa/tests/portal-smoke.mjs
@@ -301,7 +301,7 @@ jobs:
         run: make test-citizen
 
       - name: Kiểm thử giao diện Kênh người dân (Playwright)
-        run: make e2e-citizen
+        run: E2E_ADMIN_URL=http://localhost:3001 E2E_COMMUNE_URL=http://localhost:3002 make e2e-citizen
 
       - name: Lưu ảnh chụp, trace của kiểm thử giao diện khi lỗi
         if: failure()
