@@ -81,7 +81,7 @@ Phát triển trên máy: chỉ chấp nhận địa chỉ HTTP với `localhost
 
 ```bash
 make test-citizen        # kiểm thử đơn vị, chạy trong Docker
-make e2e-citizen         # kiểm thử Playwright (Linux: Docker, macOS/WSL: local; cần stack demo)
+make e2e-citizen         # kiểm thử Playwright (Linux/WSL2: Docker, macOS: local; cần stack demo)
 make citizen-api-test    # API của lõi cho Kênh người dân (SQL, ROLLBACK)
 make test-sql            # mọi bài kiểm thử RLS, phân quyền của gói xã (ROLLBACK)
 ```
@@ -91,8 +91,10 @@ make test-sql            # mọi bài kiểm thử RLS, phân quyền của gói
 là hồ sơ của cùng người dân đã được cán bộ xử lý thật, không đặt thì các kịch bản cần bước của cán bộ được bỏ qua.
 
 Playwright chạy đầy đủ kịch bản nghiệp vụ trên Chromium desktop; các project khác chạy smoke test không tạo hồ sơ.
-Trên macOS/WSL, cài Node theo `core/ops/.nvmrc`, chạy `npm ci` và `npx playwright install` trong `apps/citizen` trước khi
-`make e2e-citizen`. Xem `docs/CROSS_PLATFORM.md` cho các URL và chế độ mạng.
+Mặc định Linux và WSL2 dùng Docker với `--network host`, macOS dùng Playwright local.
+Khi chạy local (macOS hoặc chủ động đặt `E2E_MODE=local`), cài Node theo `core/ops/.nvmrc`, chạy `npm ci` và
+`npx playwright install` trong `apps/citizen` trước khi chạy `make e2e-citizen`.
+Xem `docs/CROSS_PLATFORM.md` cho các URL và chế độ mạng.
 
 Giấy tờ HEIC/HEIF: nếu trình duyệt giải mã được, người dùng có thể xác nhận chuyển tại thiết bị sang JPEG (giữ bản gốc).
 Nếu không giải mã được, xuất ảnh JPEG thủ công; máy chủ vẫn chỉ nhận PDF/JPG/PNG tối đa 5 MB.

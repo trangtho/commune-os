@@ -2,7 +2,7 @@
 # SPDX-FileCopyrightText: 2026 CommuneOS Contributors
 # SPDX-License-Identifier: Apache-2.0
 #
-# make e2e-citizen: Linux chạy ảnh Playwright, macOS/WSL chạy Playwright local (cài npm ci và browser trước).
+# make e2e-citizen: Linux/WSL2 chạy ảnh Playwright; macOS chạy local (cài npm ci và browser trước).
 # Cần stack đang chạy (make up) và dữ liệu mẫu (make demo).
 # Kiểm thử tạo dữ liệu thật trên tài khoản congdan.demo (yêu cầu hỗ trợ, nhóm hồ sơ...): chỉ chạy trên máy thử.
 # Tham số chuyển cho playwright test, ví dụ: sh apps/citizen/e2e/run.sh rag-assistant
@@ -12,12 +12,12 @@ APP="$(cd "$(dirname "$0")/.." && pwd)"
 VERSION=$(sed -n '/"node_modules\/@playwright\/test": {/{n;s/.*"version": "\([^"]*\)".*/\1/p;q}' "$APP/package-lock.json")
 [ -n "$VERSION" ] || { echo "Không đọc được phiên bản @playwright/test trong package-lock.json"; exit 1; }
 BASE_URL="${E2E_BASE_URL:-http://localhost:${CITIZEN_PORT:-3000}}"
-# Docker host networking is native only on Linux. On Desktop/WSL use the host's browsers,
-# so localhost remains the original trusted portal origin; no change to CSRF or cookie policy.
+# Auto uses Docker host networking on Linux (including WSL2); only macOS defaults to local.
+# E2E_MODE=local or docker overrides auto without changing CSRF or cookie policy.
 MODE=${E2E_MODE:-auto}
 if [ "$MODE" = auto ]; then
   MODE=docker
-  if [ "$(uname -s)" != Linux ] || grep -qi microsoft /proc/version 2>/dev/null; then MODE=local; fi
+  if [ "$(uname -s)" = Darwin ]; then MODE=local; fi
 fi
 export E2E_BASE_URL="$BASE_URL"
 export E2E_PASSWORD="${E2E_PASSWORD:-${DEMO_PASSWORD:-Demo@2026!}}"

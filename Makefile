@@ -119,7 +119,7 @@ test-platform: ## Kiểm thử phần lõi dùng chung, chạy được cả khi
 test-citizen: ## Kiểm thử đơn vị Kênh người dân (chạy trong Node 22 chính thức)
 	docker run --rm -v "$(CURDIR)":/w -w /w/apps/citizen node:22.22.3-alpine3.22 npm test
 
-e2e-citizen: demo ## Kiểm thử Playwright (Linux: Docker, macOS/WSL: local; chỉ dữ liệu mẫu)
+e2e-citizen: demo ## Kiểm thử Playwright (Linux/WSL2: Docker, macOS: local; E2E_MODE=local để chọn local; chỉ dữ liệu mẫu)
 	sh apps/citizen/e2e/run.sh
 
 test-sql: workflow-expected-status-test rls-test rag-test chat-history-test personalization-test representation-test citizen-experience-test handoff-support-test guidance-batches-test preflight-counter-test case-actions-test vault-autofill-test procedure-privacy-test life-journey-test intelligent-services-test citizen-api-test ## Chạy mọi bài kiểm thử SQL (RLS, phân quyền; ROLLBACK)

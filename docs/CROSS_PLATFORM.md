@@ -78,8 +78,9 @@ Desktop Chromium chạy đầy đủ kịch bản nghiệp vụ. Các project Fi
 chạy `compatibility.spec.ts` (đọc trang công khai/đăng nhập, không sửa dữ liệu demo). Mô phỏng không thay
 việc kiểm thử trên điện thoại thật. Chạy tuần tự để tránh đụng dữ liệu demo giữa các kịch bản.
 
-- Linux Engine: `make e2e-citizen` dùng container Playwright với host network như trước.
-- macOS hoặc WSL2: dùng Node chuẩn và cài Playwright trên host để giữ đúng origin `localhost`:
+- Linux và WSL2: `make e2e-citizen` mặc định dùng container Playwright với host network như trước.
+- macOS: mặc định dùng Playwright local để giữ đúng origin `localhost`.
+- Trên Linux/WSL2, nếu muốn dùng Playwright local, đặt `E2E_MODE=local`. Khi dùng local, cài Node chuẩn và browser trước:
 
 ```sh
 cd apps/citizen
