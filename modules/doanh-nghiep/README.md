@@ -16,6 +16,7 @@ không dùng bảng nào của gói nghiệp vụ xã. Chưa có giao diện; m�
 | [`module.json`](module.json) | Khai báo gói: tệp SQL, loại đơn vị "Doanh nghiệp" (`tenantKind`), vai trò riêng `truong-phong`, loại đối tượng `leave-requests` cho dịch vụ điều phối và dịch vụ tệp của lõi, tài liệu tri thức, biểu đồ ngày nghỉ theo tháng (`stats`), danh mục "Loại đơn nghỉ phép" trong bảng quản trị (`catalogs`), tác tử (`agents`) |
 | [`kb/quy-che-nghi-phep.md`](kb/quy-che-nghi-phep.md) | Quy chế nghỉ phép mẫu, nạp vào kho tri thức của lõi khi cài gói; trợ lý AI trả lời nhân viên theo tài liệu này |
 | [`test.sh`](test.sh) | Kiểm thử qua cổng API |
+| [`demo.sh`](demo.sh) | Dữ liệu mẫu cho `make demo`: Công ty A, giám đốc, nhân viên, trưởng phòng |
 
 ## Chạy
 
@@ -30,8 +31,10 @@ bài kiểm thử tạo qua API của lõi đơn vị `cong-ty-a` ("Công ty A")
 `ĐẠT` và dòng cuối `KẾT QUẢ: ĐẠT`. Khi không cài gói xã, hoặc chưa `make demo`, mục cách ly với xã A báo `BỎ QUA`.
 Công ty A được tạo với `"modules": ["doanh-nghiep"]`: chỉ dùng gói này, không dùng chức năng của gói xã.
 
-Chạy gói này **không có gói xã** (chỉ lõi): đặt `COMMUNEOS_MODULES=doanh-nghiep` trong `.env` rồi dựng lõi
-(CI chạy cách này, xem job "Chỉ lõi" trong `.github/workflows/ci.yml`).
+Chạy gói này **không có gói xã** (chỉ lõi): đặt `COMMUNEOS_MODULES=doanh-nghiep` trong `.env` rồi `make up`. Lệnh
+không dựng Kênh người dân và màn hình cán bộ xã (ứng dụng của gói xã, profile `xa`). `make demo` chạy
+[`demo.sh`](demo.sh) của gói: tạo Công ty A, giám đốc, nhân viên, trưởng phòng. Tài khoản Công ty A không đăng nhập màn hình cán bộ xã
+(http://localhost:3002); dùng trang tài liệu API và bảng quản trị như mục dưới.
 
 Bài kiểm thử đi đường thật Keycloak → APISIX → dịch vụ điều phối → Flowable → PostgREST → PostgreSQL:
 

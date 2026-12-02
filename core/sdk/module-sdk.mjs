@@ -873,6 +873,17 @@ call POST "$QT" /rest/rpc/set_tenant_module "{\\"tenant_code\\":\\"$CODE\\",\\"m
 [ "$FAIL" = "0" ] && echo "KẾT QUẢ: ĐẠT" || { echo "KẾT QUẢ: CÓ LỖI"; exit 1; }
 `
 
+  files['demo.sh'] = `#!/bin/sh
+# SPDX-FileCopyrightText: 2026 CommuneOS Contributors
+# SPDX-License-Identifier: Apache-2.0
+#
+# Dữ liệu mẫu của gói "${name}" (make demo chạy khi gói có trong COMMUNEOS_MODULES): đơn vị ${name}-thu, lãnh đạo
+# lanhdao.${name}-thu, nhân viên nhanvien.${name}-thu (mật khẩu DEMO_PASSWORD), tạo qua API của lõi. Chạy lại được.
+# Thêm dữ liệu mẫu riêng của gói ở cuối tệp (gọi /rest/rpc/... bằng token của nhân viên, như test.sh).
+set -eu
+sh core/sdk/demo-tenant.sh ${name} ${name}-thu "Đơn vị thử ${shellTitle}" lanhdao.${name}-thu nhanvien.${name}-thu
+`
+
   files['README.md'] = `<!--
 SPDX-FileCopyrightText: 2026 CommuneOS Contributors
 SPDX-License-Identifier: Apache-2.0
@@ -890,6 +901,7 @@ khai báo trong [\`module.json\`](module.json), xem [docs/LOI_DUNG_CHUNG.md](../
 | [\`bpmn/${name}.bpmn20.xml\`](bpmn/${name}.bpmn20.xml) | Quy trình: nhân viên gửi → lãnh đạo duyệt |
 | [\`kb/huong-dan.md\`](kb/huong-dan.md) | Tài liệu cho trợ lý AI (nạp vào kho tri thức của lõi khi cài gói) |
 | [\`test.sh\`](test.sh) | Kiểm thử qua cổng API |
+| [\`demo.sh\`](demo.sh) | Dữ liệu mẫu cho \`make demo\`: đơn vị, lãnh đạo, nhân viên thử |
 
 ## Chạy
 
@@ -897,8 +909,13 @@ khai báo trong [\`module.json\`](module.json), xem [docs/LOI_DUNG_CHUNG.md](../
 make module-validate NAME=${name}   # kiểm tra module.json, tệp, hàm và bảng ảo khai báo
 # thêm ${name} vào COMMUNEOS_MODULES trong .env, rồi:
 make up
+make demo                          # chạy demo.sh của mọi gói đang cài
 sh modules/${name}/test.sh
 \`\`\`
+
+Gói cần dịch vụ riêng (ứng dụng, worker): thêm \`compose.yml\` vào thư mục gói (dòng SPDX ở đầu, mục \`services:\`,
+đường dẫn \`build\` tính từ gốc kho mã, ví dụ \`./modules/${name}/app\`). \`make up\` chỉ nạp tệp này khi gói có
+trong \`COMMUNEOS_MODULES\`.
 
 Bật gói cho một đơn vị: quản trị chọn gói khi tạo đơn vị (\`POST /accounts/tenants\`, \`"modules"\`) hoặc bật ở bảng
 quản trị (Đơn vị → chi tiết đơn vị).
@@ -928,6 +945,7 @@ export function createModule(dir, name, title, kind = '') {
     writeFileSync(p, content, { flag: 'wx' })
   }
   chmodSync(join(root, 'test.sh'), 0o755)
+  chmodSync(join(root, 'demo.sh'), 0o755)
   return { root, files: Object.keys(files) }
 }
 

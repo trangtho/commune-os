@@ -8,6 +8,7 @@ SPDX-License-Identifier: Apache-2.0
 [![CI](https://github.com/trangtho/commune-os/actions/workflows/ci.yml/badge.svg)](https://github.com/trangtho/commune-os/actions/workflows/ci.yml)
 [![Giấy phép: Apache-2.0](https://img.shields.io/badge/gi%E1%BA%A5y%20ph%C3%A9p-Apache--2.0-blue)](LICENSE)
 [![REUSE](https://img.shields.io/badge/REUSE-3.3-green)](REUSE.toml)
+[![Phát hành](https://img.shields.io/github/v/release/trangtho/commune-os?label=ph%C3%A1t%20h%C3%A0nh)](https://github.com/trangtho/commune-os/releases/latest)
 
 **Lõi mở DX-OS (DX-OS Open-Core) cho tổ chức nhiều đơn vị, có các gói nghiệp vụ cắm/rút. Ứng dụng minh họa chính:
 dịch vụ hành chính cấp xã.**
@@ -26,15 +27,26 @@ các gói, bật bằng biến `COMMUNEOS_MODULES`, không cần sửa mã của
 Bài dự thi Phần mềm nguồn mở, Olympic Tin học Sinh viên Việt Nam (OLP) 2026, chủ đề "Xây dựng Hệ điều hành Chuyển
 đổi số bằng Công nghệ Lõi nguồn mở (DX-OS Open-Core)".
 
+### Dành cho ban giám khảo
+
+| Muốn xem | Ở đâu |
+| --- | --- |
+| Cài và chạy thử (lần đầu khoảng 20 phút, phần lớn là tải mô hình AI) | `make secrets && make up && make demo`, chi tiết ở [Bắt đầu nhanh](#bắt-đầu-nhanh) |
+| Mỗi yêu cầu của đề nằm ở mã nguồn nào, kiểm tra bằng lệnh nào | [Đối chiếu yêu cầu đề thi](#đối-chiếu-yêu-cầu-đề-thi), gồm bốn nguyên lý kỹ thuật |
+| Tài khoản mẫu cho từng vai trò | [Tài khoản](#tài-khoản) |
+| Toàn bộ kiểm thử (CI chạy ở mỗi pull request) | `make test`, `make test-platform`, `make example-enterprise`, xem [Kiểm thử](#kiểm-thử) |
+| Bản phát hành kèm SBOM (SPDX, CycloneDX) và `SHA256SUMS` | [Releases](https://github.com/trangtho/commune-os/releases/latest) |
+| Thêm một nghiệp vụ mới trên cùng lõi | `make module-create`, xem [Mở rộng](#mở-rộng) |
+
 ## Mục lục
 
 - [Kiến trúc](#kiến-trúc)
 - [Đối chiếu yêu cầu đề thi](#đối-chiếu-yêu-cầu-đề-thi)
-- [Hướng phát triển](#hướng-phát-triển)
 - [Bắt đầu nhanh](#bắt-đầu-nhanh)
 - [Kiểm thử](#kiểm-thử)
 - [Cấu hình và triển khai](#cấu-hình-và-triển-khai)
 - [Mở rộng](#mở-rộng)
+- [Hướng phát triển](#hướng-phát-triển)
 - [Tài liệu](#tài-liệu)
 - [Đóng góp](#đóng-góp)
 - [Giấy phép](#giấy-phép)
@@ -54,6 +66,8 @@ flowchart LR
     rest["API dữ liệu<br/>PostgREST"]
     orch["Điều phối<br/>orchestrator"]
     files["Dịch vụ tệp"]
+    av["ClamAV<br/>kiểm dịch"]
+    lake["Hồ dữ liệu<br/>Parquet, DuckDB"]
     ai["AI gateway"]
     acc["Tài khoản<br/>accounts"]
     db[("PostgreSQL<br/>RLS, sổ ghi nhận")]
@@ -67,10 +81,11 @@ flowchart LR
   end
   T2 -->|JWT| gw
   gw -. kiểm token .-> idp
-  gw --> rest & orch & files & ai & acc
-  orch & files & ai --> rest --> db
+  gw --> rest & orch & files & lake & ai & acc
+  orch & files & lake & ai --> rest --> db
   orch --> flow
-  files --> s3
+  files --> av
+  files & lake --> s3
   ai --> llm & ocr
   acc --> idp
   m -. nạp khi khởi động .-> T1
@@ -120,7 +135,7 @@ AI chạy trong mạng Docker không có đường ra Internet; không gọi API
 | Dữ liệu có cấu trúc | PostgREST tự sinh API có RLS từng dòng; phiên bản thủ tục; chuỗi thời gian của thiết bị; số liệu điều hành `api.ops_summary` | `core/db`, `core/rest`, `modules/*/db` | `make test-platform` |
 | Dữ liệu phi cấu trúc | Kho S3, dịch vụ tệp có SHA-256; chỉ mục toàn văn và vector; biểu mẫu sinh từ gói thủ tục | `core/files`, `core/db/init/10-tri-thuc.sql`, `modules/xa/packs` | `make test` |
 | Quy trình và tự động hóa | Flowable BPMN cho mọi gói; việc định kỳ khai báo trong `module.json`; nạp gói thủ tục hàng loạt | `core/orchestrator`, `modules/*/bpmn` | `make example-enterprise` |
-| Vận hành và giám sát | Sổ ghi nhận hash-chain có mốc ký số; mã truy vết `X-Request-Id` gắn tại cổng, ghi kèm lỗi ở mọi dịch vụ; Prometheus, Grafana, Alertmanager; CI dựng lại từ mã nguồn; sao lưu, khôi phục | `core/db/init/05-so-ghi-nhan.sql`, `core/gateway`, `core/monitoring`, `core/backup` | `make test`, `make monitoring-test` |
+| Vận hành và giám sát | Sổ ghi nhận hash-chain có mốc ký số; mã truy vết `X-Request-Id` gắn tại cổng, ghi kèm lỗi ở mọi dịch vụ; Prometheus, Grafana, Alertmanager; CI dựng lại từ mã nguồn; sao lưu, khôi phục; GitOps kéo từ Git, tự phục hồi dịch vụ | `core/db/init/05-so-ghi-nhan.sql`, `core/gateway`, `core/monitoring`, `core/backup`, `core/ops` | `make test`, `make monitoring-test`, `make gitops-test` |
 | Truyền thông | Thông báo trong ứng dụng dùng chung của lõi (theo đơn vị, vai trò, người nhận); thời gian thực (LISTEN/NOTIFY → SSE); MQTT cho thiết bị | `core/db/init/13-thong-bao.sql`, `apps/*/server/api/live.get.ts`, `modules/quan-ly-thiet-bi` | `make test-platform`, `make iot-test` |
 
 **Tầng 2 – Không gian H-P-D-I và Tầng 3**
@@ -129,37 +144,33 @@ AI chạy trong mạng Docker không có đường ra Internet; không gọi API
 | --- | --- | --- |
 | H – Con người số | Kênh người dân, màn hình cán bộ, giao việc, lịch hẹn, tri thức nội bộ | `apps/citizen`, `apps/commune` |
 | P – Quy trình số | Thủ tục hành chính, đơn nghỉ phép, xử lý sự cố thiết bị theo BPMN; biểu mẫu kiểm tra chống sai sót | `modules/*/bpmn`, `modules/xa/packs` |
-| D – Dữ liệu số | Trung tâm điều hành (số liệu lõi + biểu đồ từng gói); dữ liệu nóng/ấm/lạnh; sổ ghi nhận kiểm chứng được | `apps/commune/pages/bao-cao`, `core/db/init/12-dieu-hanh.sql` |
+| D – Dữ liệu số | Trung tâm điều hành (số liệu lõi + biểu đồ từng gói) kèm nguồn và chất lượng số liệu; lịch sử dài hạn từ hồ dữ liệu; sổ ghi nhận kiểm chứng được | `apps/commune/pages/bao-cao`, `core/db/init/12-dieu-hanh.sql`, `core/lake` |
 | I – Trí tuệ số | Tìm kiếm toàn văn và vector, trợ lý RAG luôn trích dẫn nguồn; tác tử AI có người duyệt (lõi có sẵn tác tử theo dõi tiến độ cho mọi gói, gói thêm tác tử riêng; trang quản trị, giám sát tác tử); OCR giấy tờ; mô hình chạy cục bộ | `core/ai`, `core/ocr`, `core/db/init/14-tac-tu.sql`, `apps/admin/app/pages/tac-tu.vue` |
 | Tầng 3 | Gói nghiệp vụ cắm/rút: xã, doanh nghiệp, quản lý thiết bị; gói định nghĩa loại đơn vị và danh mục cấu hình riêng, bảng quản trị tự dựng trang; bộ công cụ viết gói | `modules/`, `core/sdk`, `core/db/init/16-danh-muc.sql` |
 
-**Bốn nguyên lý thiết kế**
+**Bốn nguyên lý thiết kế của đề**
 
-| Nguyên lý | Cách làm |
-| --- | --- |
-| Phân tách theo vòng đời dữ liệu | Giao dịch tác nghiệp chạy trên PostgreSQL; lõi tự chép dữ liệu của ngày đã khép sổ sang Parquet trong kho S3 (hồ dữ liệu, có SHA-256 và đối chiếu số dòng), phân tích lịch sử bằng DuckDB trên kho đó ([core/lake](core/lake/README.md)); gói khai báo tập dữ liệu riêng bằng mục `lake`. Gói thiết bị còn chuyển hẳn sự kiện cảm biến quá hạn khỏi PostgreSQL |
-| Hội tụ IT/OT | Cảm biến ảo → MQTT → bản sao số → bất thường mở quy trình BPMN cho cán bộ (`make iot-scenario`) |
-| Quản trị dữ liệu | Sổ ghi nhận hash-chain ghi nguồn gốc thay đổi, mốc ký số chống viết lại cả chuỗi; mỗi báo cáo tổng hợp kèm mốc căn cứ trên sổ, phả hệ số liệu (lấy từ đâu, lọc thế nào) và kiểm tra chất lượng tự động; nhật ký truy cập dữ liệu cá nhân; thời hạn lưu trữ |
-| Zero-trust, GitOps | JWT tại cổng, RLS tại cơ sở dữ liệu; mọi tệp vào hệ thống qua một cửa duy nhất của lõi, bị kiểm dịch mã độc (ClamAV, luôn bật, không quét được thì từ chối); hạ tầng khai báo trong `docker-compose.yml`, CI kiểm tra mỗi pull request; máy chủ tự kéo phiên bản từ Git (tag phát hành), sao lưu trước khi cập nhật, tự quay về khi lỗi, báo khi bị sửa tay, tự phục hồi dịch vụ dừng hoặc không đạt healthcheck mỗi 5 phút (`make gitops-install`, [core/ops](core/ops/README.md#tự-cập-nhật-theo-git-gitops)) |
-
-## Hướng phát triển
-
-| Hướng | Việc tiếp theo |
-| --- | --- |
-| Bảo mật | Khóa ký sổ ghi nhận trong HSM (PKCS#11, SoftHSM trên máy chủ không có phần cứng); tài khoản dịch vụ riêng cho worker IT/OT |
-| Vận hành | Truy vết phân tán OpenTelemetry nối tiếp mã `X-Request-Id`; trạng thái GitOps trên bảng quản trị |
-| Biên mạng | Đa ngôn ngữ (tiếng Việt, tiếng Anh) cho ứng dụng và thông báo lỗi của lõi |
-| Không gian H-P-D-I | Bảng Kanban, lịch cho cán bộ; ứng dụng di động (PWA) cho cán bộ hiện trường; bản đồ WebGIS; bản sao số theo NGSI-LD |
-| Tầng 3 | Thêm gói theo lĩnh vực (y tế, giáo dục, sản xuất) bằng `make module-create`; kho gói cộng đồng dùng chung hợp đồng `module.json` |
-| Cộng đồng | Phát hành theo phiên bản ngữ nghĩa, mỗi bản kèm SBOM; nhận đóng góp qua pull request ([CONTRIBUTING.md](CONTRIBUTING.md)) |
+| Nguyên lý | Cách làm | Kiểm tra |
+| --- | --- | --- |
+| (i) Phân tách chức năng theo vòng đời và tốc độ của dữ liệu | Giao dịch tác nghiệp chạy trên PostgreSQL; lõi tự chép dữ liệu của ngày đã khép sổ sang Parquet trong kho S3 (hồ dữ liệu, có SHA-256 và đối chiếu số dòng), phân tích lịch sử bằng DuckDB trên kho đó ([core/lake](core/lake/README.md)); gói khai báo tập dữ liệu riêng bằng mục `lake`. Gói thiết bị còn chuyển hẳn sự kiện cảm biến quá hạn khỏi PostgreSQL | `make test-platform`, `make lake-export`, trang Báo cáo của cán bộ |
+| (ii) Hội tụ dữ liệu hành chính (IT) và dữ liệu vận hành (OT) | Cảm biến ảo → MQTT → bản sao số → bất thường mở quy trình BPMN cho cán bộ (`make iot-scenario`) | `make iot-test`, `make iot-sql-test`, `make iot-smoke` |
+| (iii) Quản trị dữ liệu: phả hệ, nguồn gốc, chất lượng | Sổ ghi nhận hash-chain ghi nguồn gốc thay đổi, mốc ký số chống viết lại cả chuỗi; mỗi báo cáo tổng hợp kèm mốc căn cứ trên sổ, phả hệ số liệu (lấy từ đâu, lọc thế nào) và kiểm tra chất lượng tự động; nhật ký truy cập dữ liệu cá nhân; thời hạn lưu trữ | `make test-platform`, mục "Nguồn và chất lượng dữ liệu" trên trang Báo cáo |
+| (iv) Bảo mật không tín nhiệm (Zero-Trust) gắn với GitOps | JWT tại cổng, RLS tại cơ sở dữ liệu; mọi tệp vào hệ thống qua một cửa duy nhất của lõi, bị kiểm dịch mã độc (ClamAV, luôn bật, không quét được thì từ chối); hạ tầng khai báo trong `docker-compose.yml`, CI kiểm tra mỗi pull request; máy chủ tự kéo phiên bản từ Git (tag phát hành), sao lưu trước khi cập nhật, tự quay về khi lỗi, báo khi bị sửa tay, tự phục hồi dịch vụ dừng hoặc không đạt healthcheck mỗi 5 phút (`make gitops-install`, [core/ops](core/ops/README.md#tự-cập-nhật-theo-git-gitops)) | `make test` (tệp EICAR bị chặn), `make gitops-test`, `make heal` |
 
 ## Bắt đầu nhanh
 
 ### Yêu cầu hệ thống
 
-Docker Engine và Docker Compose, GNU Make, Git, Python 3 (khuyến nghị 3.12). Máy x86-64 hoặc ARM64, không cần GPU.
-Trên macOS dùng Docker Desktop; trên Windows dùng Docker Desktop với WSL2 và chạy Makefile trong terminal Linux.
-Khi build Nuxt trực tiếp, dùng Node.js 22.22.3 theo `core/ops/.nvmrc`. CI kiểm tra build native và ảnh container riêng biệt.
+Docker Engine và Docker Compose (hoặc Podman với Compose tương thích), GNU Make, Git, Python 3 (khuyến nghị 3.12).
+Máy x86-64 hoặc ARM64, không cần GPU.
+
+- **Linux:** Docker Engine và Docker Compose.
+- **macOS:** Docker Desktop và `make` của Xcode Command Line Tools.
+- **Windows:** Docker Desktop bật tích hợp WSL2 (Ubuntu), chạy Makefile trong terminal Linux.
+
+Khi build Nuxt trực tiếp, dùng Node.js 22.22.3 theo `core/ops/.nvmrc`.
+CI kiểm tra build native và ảnh container riêng biệt.
+
 Xem [hướng dẫn build đa nền tảng](docs/CROSS_PLATFORM.md) để kiểm tra manifest, build sạch và các giới hạn.
 
 | | Tối thiểu | Khuyến nghị |
@@ -177,9 +188,12 @@ Xem [hướng dẫn build đa nền tảng](docs/CROSS_PLATFORM.md) để kiểm
 git clone https://github.com/trangtho/commune-os.git
 cd commune-os
 make secrets   # tạo .env, sinh ngẫu nhiên mọi bí mật, in mật khẩu quản trị hệ thống
-make up        # dựng từ mã nguồn, khởi động, chạy migration, chờ mọi dịch vụ sẵn sàng
-make demo      # (tùy chọn) dữ liệu giả lập: 2 xã, lãnh đạo, cán bộ, công dân, hồ sơ mẫu
+make up        # dựng từ mã nguồn, khởi động, chạy migration, chờ mọi dịch vụ sẵn sàng (lần đầu khoảng 20 phút)
+make demo      # (tùy chọn) dữ liệu giả lập của các gói đang cài: 2 xã, Công ty A, tài khoản, hồ sơ mẫu
 ```
+
+Lần đầu `make up` tải ảnh container, dựng ba ứng dụng và tải mô hình AI (khoảng 2,6 GB); các lần sau chỉ vài phút.
+Lệnh in tên dịch vụ đang chờ; xong thì in "Các dịch vụ đã sẵn sàng.".
 
 | Giao diện | Địa chỉ |
 | --- | --- |
@@ -202,19 +216,20 @@ khẩu tạm khi đăng nhập lần đầu. Hướng dẫn: [docs/QUAN_LY_NHAN_
 `make demo` tạo các tài khoản sau theo đúng quy trình trên, mật khẩu chung `DEMO_PASSWORD` (mặc định `Demo@2026!`),
 chỉ dùng trên máy phát triển:
 
-| Tên đăng nhập | Xã | Vai trò | Dùng ở |
+| Tên đăng nhập | Đơn vị | Vai trò | Dùng ở |
 | --- | --- | --- | --- |
 | `lanhdao.xa-a`, `lanhdao.xa-b` | `xa-a`, `xa-b` | Lãnh đạo | Màn hình cán bộ, quản lý cán bộ của xã |
 | `canbo.xa-a`, `canbo.xa-b` | `xa-a`, `xa-b` | Cán bộ | Màn hình cán bộ |
 | `congdan.demo` | `xa-a` | Công dân | Kênh người dân |
 | `congdan.khac` | `xa-b` | Công dân | Kênh người dân, thử cách ly dữ liệu |
+| `giamdoc.cong-ty-a`, `truongphong.cong-ty-a`, `nhanvien.cong-ty-a` | `cong-ty-a` | Giám đốc, trưởng phòng, nhân viên | Gói doanh nghiệp qua trang tài liệu API (http://localhost:9080/docs/, nút Authorize), bảng quản trị |
 
 ## Kiểm thử
 
 | Lệnh | Phạm vi |
 | --- | --- |
-| `make test` | 61 kiểm tra qua cổng API: cách ly đơn vị, quy trình, tệp, tài khoản, Kênh người dân, Trung tâm điều hành, AI, tác tử, OCR, ký số (tự chạy `make demo`) |
-| `make test-platform` | Lõi khi không có gói xã: đơn vị, gói đã cài, sổ ghi nhận, quy trình |
+| `make test` | 62 kiểm tra qua cổng API: cách ly đơn vị, quy trình, tệp, tài khoản, Kênh người dân, Trung tâm điều hành, AI, tác tử, OCR, ký số (tự chạy `make demo`) |
+| `make test-platform` | Lõi khi không có gói xã: đơn vị, gói đã cài, sổ ghi nhận, quy trình, báo cáo có phả hệ, hồ dữ liệu |
 | `make example-enterprise` | Gói doanh nghiệp trên cùng lõi, qua cổng API |
 | `make test-sql` | Mọi bài kiểm thử RLS, phân quyền bằng SQL (ROLLBACK) |
 | `make test-citizen`, `make test-commune` | Kiểm thử đơn vị hai ứng dụng |
@@ -252,10 +267,22 @@ dữ liệu giả lập) không được đưa ra Internet; triển khai thật 
 - **Thêm thủ tục:** sao `modules/xa/packs/_template/`, sửa `pack.yaml`, nạp ở bảng quản trị → Danh mục thủ tục, rồi
   mở cho từng xã.
 - **Thêm gói nghiệp vụ:** `make module-create NAME=ten-goi [KIND="Trường học"]` sinh khung chạy được ngay (SQL có RLS,
-  BPMN, danh mục mẫu, `module.json`, kiểm thử; `KIND` nếu gói định nghĩa loại đơn vị riêng); thêm tên gói vào
-  `COMMUNEOS_MODULES`, kiểm tra bằng `make module-validate NAME=ten-goi`.
+  BPMN, danh mục mẫu, `module.json`, kiểm thử, `demo.sh` dữ liệu mẫu; `KIND` nếu gói định nghĩa loại đơn vị riêng);
+  thêm tên gói vào `COMMUNEOS_MODULES`, kiểm tra bằng `make module-validate NAME=ten-goi`, rồi `make up`, `make demo`.
+  Dịch vụ riêng của gói (nếu có) khai báo ở `modules/ten-goi/compose.yml`, chỉ dựng khi gói được cài.
   Mẫu: [modules/doanh-nghiep](modules/doanh-nghiep/README.md); hướng dẫn: [docs/LOI_DUNG_CHUNG.md](docs/LOI_DUNG_CHUNG.md#thêm-nghiệp-vụ-mới).
 - **Xây ứng dụng mới:** thêm thư mục trong `apps/`, gọi API qua cổng; danh sách API ở http://localhost:9080/docs/.
+
+## Hướng phát triển
+
+| Hướng | Việc tiếp theo |
+| --- | --- |
+| Bảo mật | Khóa ký sổ ghi nhận trong HSM (PKCS#11, SoftHSM trên máy chủ không có phần cứng); tài khoản dịch vụ riêng cho worker IT/OT |
+| Vận hành | Truy vết phân tán OpenTelemetry nối tiếp mã `X-Request-Id`; trạng thái GitOps trên bảng quản trị |
+| Biên mạng | Đa ngôn ngữ (tiếng Việt, tiếng Anh) cho ứng dụng và thông báo lỗi của lõi |
+| Không gian H-P-D-I | Bảng Kanban, lịch cho cán bộ; ứng dụng di động (PWA) cho cán bộ hiện trường; bản đồ WebGIS; bản sao số theo NGSI-LD |
+| Tầng 3 | Thêm gói theo lĩnh vực (y tế, giáo dục, sản xuất) bằng `make module-create`; kho gói cộng đồng dùng chung hợp đồng `module.json` |
+| Cộng đồng | Phát hành theo phiên bản ngữ nghĩa, mỗi bản kèm SBOM; nhận đóng góp qua pull request ([CONTRIBUTING.md](CONTRIBUTING.md)) |
 
 ## Tài liệu
 

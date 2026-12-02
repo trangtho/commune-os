@@ -87,7 +87,8 @@ không hiện trong danh sách đăng ký công dân, người của đơn vị 
 
 Nhanh nhất: `make module-create NAME=<tên-gói> TITLE="Tên hiển thị"` sinh khung gói chạy được ngay (bảng có RLS theo
 đơn vị, API tạo và xem, quy trình duyệt BPMN, tệp đính kèm, tài liệu tri thức cho trợ lý AI, sổ ghi nhận, `test.sh`
-kiểm thử qua cổng API); thêm tên gói vào `COMMUNEOS_MODULES`, `make up`, `sh modules/<tên-gói>/test.sh`. Sửa khung
+kiểm thử qua cổng API, `demo.sh` tạo đơn vị và tài khoản mẫu); thêm tên gói vào `COMMUNEOS_MODULES`, `make up`,
+`make demo`, `sh modules/<tên-gói>/test.sh`. Sửa khung
 theo nghiệp vụ, rồi `make module-validate NAME=<tên-gói>` kiểm tra `module.json` theo đúng quy tắc các dịch vụ lõi
 áp dụng khi nạp gói: mục không có trong hợp đồng (gõ nhầm), tệp khai báo không có, hàm hoặc bảng ảo khai báo mà SQL
 của gói không tạo, sơ đồ BPMN thiếu quy trình hoặc trạng thái kết thúc, tên trùng với gói khác. Công cụ:
@@ -125,10 +126,15 @@ Các bước khi tự viết, theo mẫu [modules/doanh-nghiep](../modules/doanh
    để trang tài liệu API hiện đường dẫn riêng của gói.
    Hàm đổi trạng thái phải kiểm tra `public.is_workflow_call()` để mọi bước đi qua sơ đồ.
 5. **Cài gói:** `make module-validate NAME=<tên-gói>`, thêm tên gói vào `COMMUNEOS_MODULES` trong `.env`, chạy `make up`.
+   Makefile không ghi cứng tên gói nào: mỗi gói đang cài thành một `--profile` cùng tên, và `modules/<tên-gói>/compose.yml`
+   (nếu có) được nạp thêm. Gói cần dịch vụ riêng (ứng dụng, worker) khai báo trong tệp đó, đường dẫn `build` tính từ gốc
+   kho mã; gói không có trong `COMMUNEOS_MODULES` thì dịch vụ không được dựng. `make heal` và GitOps dùng cùng cấu hình.
 6. **Đơn vị, tài khoản:** quản trị hệ thống tạo đơn vị kèm lãnh đạo và chọn gói (`POST /accounts/tenants` với
    `"modules": ["<gói>"]`, hoặc bảng quản trị → Đơn vị → Thêm đơn vị); lãnh đạo tạo nhân viên (`POST /accounts/staff`).
+   Dữ liệu mẫu: `modules/<tên-gói>/demo.sh` gọi `core/sdk/demo-tenant.sh` (tạo đơn vị, lãnh đạo, nhân viên, gán vai trò
+   của gói qua API của lõi); `make demo` chạy `demo.sh` của mọi gói đang cài.
 7. **Gọi qua cổng:** `/rest/...` cho dữ liệu, `/workflow/<loại>/<mã>/actions` cho từng bước. Giao diện (nếu cần) là ứng
-   dụng mới trong `apps/`, chỉ gọi cổng API.
+   dụng mới trong `apps/` (hoặc trong thư mục gói, khai báo ở `compose.yml` của gói), chỉ gọi cổng API.
 
 ## Giới hạn hiện tại
 

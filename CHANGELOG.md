@@ -42,6 +42,16 @@ Mọi thay đổi đáng chú ý của dự án được ghi tại đây.
   các bước của hồ sơ). Trang Báo cáo của cán bộ có mục "Lịch sử dài hạn từ hồ dữ liệu"; trang Tình trạng của bảng
   quản trị theo dõi dịch vụ. `make lake-export` chép ngay; kiểm thử trong `make test-platform`.
 
+### Sửa (cài một gói bất kỳ, không cần gói xã, 2026-12-02)
+
+- `make up` lỗi khi `COMMUNEOS_MODULES` không có gói xã (ví dụ chỉ cài gói của mình): lệnh luôn dựng Kênh người dân và
+  màn hình cán bộ xã, hai ứng dụng này cần gói xã. Nay Makefile không ghi cứng tên gói nào: dịch vụ chỉ của một gói
+  khai báo `profiles: [<gói>]` (hai ứng dụng trên: profile `xa`) hoặc nằm trong `modules/<gói>/compose.yml`, và chỉ
+  được dựng khi gói đó có trong `COMMUNEOS_MODULES`. `make heal`, GitOps dùng cùng cấu hình.
+- `make demo` chỉ tạo dữ liệu mẫu của gói xã, lỗi khi không cài gói xã. Nay mỗi gói tự mang `modules/<gói>/demo.sh`,
+  `make demo` chạy của các gói đang cài. `core/sdk/demo-tenant.sh` tạo đơn vị, lãnh đạo, nhân viên mẫu qua API của lõi
+  cho gói bất kỳ; `make module-create` sinh sẵn `demo.sh` dùng công cụ này.
+
 ### Thay đổi (kiểm dịch mã độc, tự phục hồi, quản trị dữ liệu báo cáo, 2026-12-01)
 
 - Kiểm dịch mã độc luôn bật: dịch vụ `antivirus` (ClamAV, ảnh `clamav/clamav-debian` chạy cả amd64 và arm64, có sẵn

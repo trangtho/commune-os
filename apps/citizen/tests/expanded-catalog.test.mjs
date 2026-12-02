@@ -7,6 +7,8 @@ const read = (path) => readFileSync(new URL(path, import.meta.url), 'utf8')
 const sql = read('../../../modules/xa/demo/expanded-catalog.sql')
 const compose = read('../../../modules/xa/module.json')
 const makefile = read('../../../Makefile')
+// Dữ liệu mẫu của gói xã: make demo chạy modules/xa/demo.sh (mỗi gói tự mang demo.sh của mình).
+const demoScript = read('../../../modules/xa/demo.sh')
 const demo = read('../../../modules/xa/demo/demo.mjs')
 const list = read('../pages/thu-tuc/index.vue')
 const card = read('../components/ProcedureCard.vue')
@@ -29,7 +31,8 @@ test('36 additional demo procedures use distinct IDs and preserve existing rows'
 })
 test('explicit demo loads expanded catalogue before creating demo tenants via core API', () => {
   assert.doesNotMatch(compose, /expanded-catalog\.sql/)
-  const recipe = makefile.split('\ndemo:')[1].split('\n\n')[0]
+  assert.match(makefile.split('\ndemo:')[1].split('\n\n')[0], /modules\/\$\$m\/demo\.sh/)
+  const recipe = demoScript
   assert.ok(recipe.includes('modules/xa/demo/expanded-catalog.sql'))
   assert.ok(recipe.indexOf('modules/xa/demo/expanded-catalog.sql') < recipe.indexOf('/demo/demo.mjs'))
   assert.match(demo, /set_tenant_procedures/)
