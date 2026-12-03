@@ -1,0 +1,56 @@
+# SPDX-FileCopyrightText: 2026 CommuneOS Contributors
+# SPDX-License-Identifier: Apache-2.0
+# Isolated integration fixture: no published ports, external volumes, or production secrets.
+services:
+  db:
+    image: postgres:17
+    environment:
+      POSTGRES_DB: communeos_restore_test
+      POSTGRES_USER: postgres
+      POSTGRES_PASSWORD: restore-test-only
+    volumes:
+      - db-data:/var/lib/postgresql/data
+    healthcheck:
+      test: [CMD, pg_isready, -h, 127.0.0.1, -U, postgres, -d, communeos_restore_test]
+      interval: 2s
+      timeout: 3s
+      retries: 45
+  db-setup:
+    image: postgres:17
+    environment:
+      PGHOST: db
+      PGUSER: postgres
+      PGPASSWORD: restore-test-only
+      PGDATABASE: communeos_restore_test
+    command: [psql, -v, ON_ERROR_STOP=1, -c, 'SELECT 1 FROM restore_probe']
+    depends_on:
+      db:
+        condition: service_healthy
+  storage:
+    image: node:22.22.3-alpine3.22
+    command: [sleep, infinity]
+    volumes:
+      - storage-data:/data
+  orchestrator:
+    image: node:22.22.3-alpine3.22
+    command: [sleep, infinity]
+    volumes:
+      - signing-keys:/keys
+  citizen:
+    image: node:22.22.3-alpine3.22
+    command: [sleep, infinity]
+    volumes:
+      - citizen-uploads:/app/storage
+  extra:
+    image: node:22.22.3-alpine3.22
+    command: [sleep, infinity]
+    volumes:
+      - extra-data:/data
+volumes:
+  db-data:
+  storage-data:
+  signing-keys:
+  citizen-uploads:
+  extra-data:
+    labels:
+      communeos.backup.required: 'true'

@@ -15,6 +15,7 @@ Tài liệu của dự án.
 | [QUAN_LY_NHAN_VIEN.md](QUAN_LY_NHAN_VIEN.md) | Hồ sơ cá nhân cán bộ, giao việc, hai cấp duyệt |
 | [LOCAL_BRANDING.md](LOCAL_BRANDING.md) | Logo, ảnh nền theo địa phương |
 | [PORTAL_ARCHITECTURE.md](PORTAL_ARCHITECTURE.md) | Kiến trúc ba ứng dụng: phiên đăng nhập, gọi lõi qua cổng API |
+| [CROSS_PLATFORM.md](CROSS_PLATFORM.md) | Build, kiểm thử và vận hành trên Linux, macOS, Windows/WSL2; AMD64/ARM64 |
 
 Tài liệu từng thành phần của lõi nằm cạnh mã nguồn: [core/](../core/README.md).
 Gói nghiệp vụ: [modules/xa](../modules/xa/README.md) (chính quyền cấp xã, gói thủ tục trong `packs/`), [modules/doanh-nghiep](../modules/doanh-nghiep/README.md),

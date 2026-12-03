@@ -55,6 +55,14 @@ báo nguyên vẹn. Sổ ghi nhận nối chuỗi băm nên nếu dữ liệu kh
 Đã diễn tập ngày 22/11/2026 trên một dự án Docker tách biệt: số hồ sơ, giấy tờ, dòng sổ ghi nhận, vector và tài
 khoản Keycloak khớp bản gốc; sổ ghi nhận nguyên vẹn; bản sao lưu bị sửa 1 byte bị từ chối.
 
+## Kiểm thử khôi phục tự động
+
+Chạy `sh core/backup/tests/roundtrip.sh` từ kho mã khi Docker đang hoạt động. Script dùng Compose fixture riêng,
+không mở cổng, không dùng `.env` thật và chỉ xóa volume thuộc dự án thử được tạo mới. Kiểm tra ba cơ sở dữ liệu,
+volume kho đối tượng, khóa ký, tệp ứng dụng và một volume mở rộng bằng dữ liệu giả; thử cả bản sao lưu bị sửa
+và thiếu database trước khi khôi phục bản hợp lệ. Workflow `Backup and restore round trip` thực hiện các bước này.
+Đây không thay thế diễn tập khôi phục toàn bộ stack, migration và nghiệp vụ thật trên môi trường tách biệt.
+
 ## Lịch sao lưu
 
 Lên lịch bằng cron của máy chủ, ví dụ 1 giờ sáng hằng ngày, giữ 14 bản gần nhất:

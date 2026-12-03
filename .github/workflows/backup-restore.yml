@@ -1,0 +1,31 @@
+# SPDX-FileCopyrightText: 2026 CommuneOS Contributors
+# SPDX-License-Identifier: Apache-2.0
+name: Backup and restore round trip
+on:
+  pull_request:
+    paths:
+      - 'core/backup/**'
+      - 'docker-compose.yml'
+      - '.github/workflows/backup-restore.yml'
+  push:
+    branches: [main]
+    paths:
+      - 'core/backup/**'
+      - 'docker-compose.yml'
+      - '.github/workflows/backup-restore.yml'
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  restore-roundtrip:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - name: Checksum unit tests
+        run: python3 -m unittest discover -s core/backup -p 'test_*.py'
+      - name: Restore real databases and volumes in isolated Compose project
+        run: sh core/backup/tests/roundtrip.sh

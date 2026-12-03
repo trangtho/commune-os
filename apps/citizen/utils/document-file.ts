@@ -1,13 +1,25 @@
 // SPDX-FileCopyrightText: 2026 CommuneOS Contributors
 // SPDX-License-Identifier: Apache-2.0
 // Chỉ chuyển đổi tại thiết bị; API vẫn kiểm tra MIME, chữ ký tệp và giới hạn dung lượng.
-export const DOCUMENT_ACCEPT =
-  '.pdf,.png,.jpg,.jpeg,.heic,.heif,application/pdf,image/png,image/jpeg,image/heic,image/heif'
+// Giữ bộ lọc cũ để iOS có thể cung cấp JPEG qua bộ chọn ảnh.
+// HEIC/HEIF vẫn được xử lý dự phòng nếu trình duyệt trả về định dạng gốc.
+export const DOCUMENT_ACCEPT = '.pdf,.png,.jpg,.jpeg,application/pdf,image/png,image/jpeg'
+const MAX_HEIC_PIXELS = 25_000_000
 const MAX_BYTES = 5 * 1024 * 1024
 const MIME_TYPES = ['application/pdf', 'image/png', 'image/jpeg']
 
 export function isHeic(file: Pick<File, 'name' | 'type'>): boolean {
   return /^image\/hei[cf](?:-sequence)?$/i.test(file.type) || (!file.type && /\.hei[cf]$/i.test(file.name))
+}
+
+export function isSupportedHeicSize(width: number, height: number): boolean {
+  return (
+    Number.isSafeInteger(width) &&
+    Number.isSafeInteger(height) &&
+    width > 0 &&
+    height > 0 &&
+    width * height <= MAX_HEIC_PIXELS
+  )
 }
 
 export async function prepareDocumentFile(file: File): Promise<File> {
@@ -35,7 +47,7 @@ export async function prepareDocumentFile(file: File): Promise<File> {
     })
     const width = image.naturalWidth
     const height = image.naturalHeight
-    if (!width || !height || width * height > 24_000_000)
+    if (!isSupportedHeicSize(width, height))
       throw new Error('Ảnh quá lớn để chuyển đổi an toàn. Hãy xuất JPEG trên thiết bị rồi tải lại.')
     const canvas = document.createElement('canvas')
     canvas.width = width
