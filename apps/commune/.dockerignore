@@ -5,3 +5,10 @@ dist/
 *.log
 .DS_Store
 .nuxt
+
+# Local artifacts and secrets must not enter the build context.
+.env.*
+!.env.example
+.git
+test-results
+playwright-report

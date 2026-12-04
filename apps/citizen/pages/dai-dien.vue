@@ -3,6 +3,7 @@
 <script setup lang="ts">
 import { UserRoundCheck, ShieldCheck, FileUp, History, RefreshCw, AlertTriangle } from 'lucide-vue-next'
 import type { Procedure } from '~/types/models'
+import { DOCUMENT_ACCEPT, prepareDocumentFile } from '~/utils/document-file'
 type Representation = {
   id: string
   represented_name: string
@@ -75,12 +76,13 @@ function fileChanged(event: Event) {
 function issueOf(e: unknown) {
   return (
     (e as { data?: { statusMessage?: string }; message?: string })?.data?.statusMessage ||
+    (e instanceof Error ? e.message : '') ||
     'Không thể thực hiện, vui lòng thử lại'
   )
 }
 async function sendEvidence(id: string, file: File) {
   const data = new FormData()
-  data.append('file', file)
+  data.append('file', await prepareDocumentFile(file))
   await $fetch(`/api/representations/${encodeURIComponent(id)}/evidence`, { method: 'POST', body: data })
 }
 async function register() {
@@ -232,13 +234,7 @@ async function history(id: string) {
         </div>
         <div class="sm:col-span-2">
           <label class="field-label" for="rep-proof">Minh chứng đại diện (PDF, PNG, JPG; tối đa 5 MB)</label
-          ><input
-            id="rep-proof"
-            type="file"
-            accept=".pdf,.png,.jpg,.jpeg,application/pdf,image/png,image/jpeg"
-            class="field"
-            @change="fileChanged"
-          />
+          ><input id="rep-proof" type="file" :accept="DOCUMENT_ACCEPT" class="field" @change="fileChanged" />
           <p class="mt-1 text-xs text-muted">
             Tệp chỉ được xem từ tài khoản đăng ký và quy trình xét duyệt được phân quyền. Không sử dụng liên kết tải lên
             để chuyển tiếp công khai.
@@ -308,7 +304,7 @@ async function history(id: string) {
             }}<input
               class="sr-only"
               type="file"
-              accept=".pdf,.png,.jpg,.jpeg"
+              :accept="DOCUMENT_ACCEPT"
               @change="uploadFor(item.id, $event)" /></label
           ><NuxtLink
             v-if="item.status === 'verified' && item.valid_until >= new Date().toISOString().slice(0, 10)"

@@ -10,6 +10,10 @@ make backup                                    # tạo backups/<ngày-giờ>/
 make restore BACKUP=backups/20261122-215327    # GHI ĐÈ dữ liệu hiện tại, phải gõ "co" để xác nhận
 ```
 
+Python 3 được sử dụng để tạo/kiểm tra SHA256SUMS, không cần GNU `sha256sum` trên macOS.
+`make test-backup` chạy kiểm thử độc lập không cần Docker. Định dạng SHA256SUMS cũ được hỗ trợ; bản sao lưu thiếu
+file hoặc có file dữ liệu ngoài danh sách mã băm bị từ chối. Không coi mã băm là chữ ký chống sửa đổi có chủ đích.
+
 ## Bản sao lưu gồm
 
 | Tệp | Nội dung |
@@ -50,6 +54,14 @@ báo nguyên vẹn. Sổ ghi nhận nối chuỗi băm nên nếu dữ liệu kh
 
 Đã diễn tập ngày 22/11/2026 trên một dự án Docker tách biệt: số hồ sơ, giấy tờ, dòng sổ ghi nhận, vector và tài
 khoản Keycloak khớp bản gốc; sổ ghi nhận nguyên vẹn; bản sao lưu bị sửa 1 byte bị từ chối.
+
+## Kiểm thử khôi phục tự động
+
+Chạy `sh core/backup/tests/roundtrip.sh` từ kho mã khi Docker đang hoạt động. Script dùng Compose fixture riêng,
+không mở cổng, không dùng `.env` thật và chỉ xóa volume thuộc dự án thử được tạo mới. Kiểm tra ba cơ sở dữ liệu,
+volume kho đối tượng, khóa ký, tệp ứng dụng và một volume mở rộng bằng dữ liệu giả; thử cả bản sao lưu bị sửa
+và thiếu database trước khi khôi phục bản hợp lệ. Workflow `Backup and restore round trip` thực hiện các bước này.
+Đây không thay thế diễn tập khôi phục toàn bộ stack, migration và nghiệp vụ thật trên môi trường tách biệt.
 
 ## Lịch sao lưu
 

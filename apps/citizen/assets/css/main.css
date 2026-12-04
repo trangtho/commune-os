@@ -20,7 +20,7 @@ body { margin: 0; max-width: 100%; }
 .citizen-app-shell { height: 100vh; height: 100dvh; min-height: 0; }
 /* Khung ngoài cố định: chỉ vùng #citizen-main được cuộn; clip chặn mọi kiểu cuộn tự động của khung ngoài.
    Màn hình hẹp, màn hình thấp dùng cách cuộn cả trang (các @media bên dưới ghi đè). */
-.citizen-app-shell, .citizen-workspace { overflow: clip; }
+.citizen-app-shell, .citizen-workspace { overflow: hidden; overflow: clip; }
 /* Vùng cuộn là mốc vị trí của mọi phần tử absolute bên trong (ô chọn tệp sr-only, menu...): nếu không, chúng tính
    theo cả trang, kéo dài chiều cao trang và trình duyệt cuộn cả trang khi focus, làm lộ ảnh nền. */
 #citizen-main { position: relative; }
@@ -172,7 +172,7 @@ html.citizen-access-contrast .hero-gradient { background: #05336f !important; }
 .citizen-app-shell > header nav[id="citizen-mobile-menu"] .side-link { min-height: 44px; }
 /* Natural page scrolling from 320px phones through landscape tablets and narrow laptops. */
 @media (max-width: 1279px) {
- html,body,#__nuxt { height: auto; min-height: 100%; overflow-x: clip; overflow-y: auto; overscroll-behavior-y: auto; }
+ html,body,#__nuxt { height: auto; min-height: 100%; overflow-x: hidden; overflow-x: clip; overflow-y: auto; overscroll-behavior-y: auto; }
  body { max-width: 100%; }
  .citizen-app-shell { height: auto !important; min-height: 100vh; min-height: 100dvh; overflow: visible !important; }
  .citizen-app-shell > header { position: sticky; top: 0; z-index: 60; }
@@ -182,8 +182,8 @@ html.citizen-access-contrast .hero-gradient { background: #05336f !important; }
 }
 /* Short landscape displays need the same accessible document-scrolling mode. */
 @media (min-width: 1280px) and (max-height: 660px) {
- html,body,#__nuxt { height: auto; min-height: 100%; overflow-x: clip; overflow-y: auto; overscroll-behavior-y: auto; }
- .citizen-app-shell { height: auto !important; min-height: 100dvh; overflow: visible !important; }
+ html,body,#__nuxt { height: auto; min-height: 100%; overflow-x: hidden; overflow-x: clip; overflow-y: auto; overscroll-behavior-y: auto; }
+ .citizen-app-shell { height: auto !important; min-height: 100vh; min-height: 100dvh; overflow: visible !important; }
  .citizen-app-shell > header { position: sticky; top: 0; z-index: 60; }
  .citizen-workspace { height: auto !important; min-height: 0 !important; grid-template-rows: auto !important; overflow: visible !important; }
  .citizen-workspace > main { height: auto !important; overflow: visible !important; }

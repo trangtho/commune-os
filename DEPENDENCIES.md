@@ -21,12 +21,12 @@ thuộc danh sách OSI (https://opensource.org/licenses).
 | PostgreSQL + pgvector | 17, pgvector 0.8.1 | PostgreSQL License | Ảnh `pgvector/pgvector:0.8.1-pg17-trixie` (dựng trên ảnh chính thức `postgres`) | Cơ sở dữ liệu, tìm kiếm vector |
 | Keycloak      | 26.8.2    | Apache-2.0         | Ảnh chính thức `quay.io/keycloak/keycloak` | Định danh, đăng nhập một lần (SSO), cấp JWT |
 | Apache APISIX | 3.20.0    | Apache-2.0         | Ảnh chính thức `apache/apisix`             | Cửa ngõ API: định tuyến, kiểm JWT           |
-| Node.js       | 22-alpine | MIT                | Ảnh chính thức `node`                      | Chạy các ứng dụng Nuxt và dịch vụ điều phối |
+| Node.js       | 22.22.3-alpine3.22 | MIT                | Ảnh chính thức `node`                      | Chạy các ứng dụng Nuxt và dịch vụ điều phối |
 | PostgREST     | 16.5      | MIT                | Ảnh chính thức postgrest/postgrest         | API dữ liệu sau gateway                     |
 | Flowable REST | 8.0.0     | Apache-2.0         | Ảnh chính thức flowable/flowable-rest      | Động cơ quy trình BPMN                      |
 | SeaweedFS     | 4.53      | Apache-2.0         | Ảnh chính thức chrislusf/seaweedfs         | Kho đối tượng chuẩn S3 (giấy tờ hồ sơ)      |
 | Ollama        | 0.12.6    | MIT                | Ảnh chính thức `ollama/ollama`             | Chạy mô hình AI cục bộ (CPU hoặc GPU)       |
-| Tesseract OCR | 5.5.0     | Apache-2.0         | Gói Alpine 3.22 `tesseract-ocr`, `tesseract-ocr-data-vie`, `tesseract-ocr-data-eng` (dữ liệu Apache-2.0), cài khi dựng `core/ocr` trên `node:22-alpine3.22` | Nhận dạng chữ trên ảnh giấy tờ, chạy cục bộ |
+| Tesseract OCR | 5.5.0     | Apache-2.0         | Gói Alpine 3.22 `tesseract-ocr`, `tesseract-ocr-data-vie`, `tesseract-ocr-data-eng` (dữ liệu Apache-2.0), cài khi dựng `core/ocr` trên `node:22.22.3-alpine3.22` | Nhận dạng chữ trên ảnh giấy tờ, chạy cục bộ |
 | ClamAV        | 1.5.2     | GPL-2.0-only       | Ảnh chính thức `clamav/clamav-debian` (amd64, arm64) | Kiểm dịch mã độc tệp tải lên, chạy dịch vụ riêng |
 | Swagger UI    | 5.17.14   | Apache-2.0         | Ảnh chính thức `swaggerapi/swagger-ui`     | Trang tài liệu API của lõi (`/docs/`)       |
 | Caddy         | 2.10.2    | Apache-2.0         | Ảnh chính thức `caddy` (tùy chọn)          | Proxy HTTPS, tự cấp chứng chỉ (`COMPOSE_PROFILES=https`) |

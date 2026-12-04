@@ -11,12 +11,15 @@ const props = defineProps<{ issued: IssuedPassword; title?: string }>()
 defineEmits<{ close: [] }>()
 
 const copied = ref(false)
+const copyFailed = ref(false)
 async function copy() {
+  copyFailed.value = false
   try {
     await navigator.clipboard.writeText(`${props.issued.username}\n${props.issued.temporaryPassword}`)
     copied.value = true
     setTimeout(() => (copied.value = false), 2000)
   } catch {
+    copyFailed.value = true
     copied.value = false
   }
 }
@@ -56,5 +59,8 @@ async function copy() {
       <component :is="copied ? Check : Copy" class="h-4 w-4" aria-hidden="true" />
       {{ copied ? 'Đã chép' : 'Chép tên đăng nhập và mật khẩu' }}
     </button>
+    <p v-if="copyFailed" role="status" class="mt-2 text-sm text-amber-900">
+      Không thể sao chép tự động. Hãy chọn tên đăng nhập và mật khẩu ở trên để sao chép thủ công qua kênh an toàn.
+    </p>
   </div>
 </template>

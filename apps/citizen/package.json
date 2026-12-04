@@ -8,7 +8,7 @@
     "build": "nuxt build",
     "preview": "nuxt preview --host 0.0.0.0",
     "typecheck": "nuxt typecheck",
-    "test": "node --import ./tests/source-match.mjs --test tests/*.test.mjs",
+    "test": "node tests/run.mjs",
     "postinstall": "nuxt prepare",
     "test:e2e": "playwright test"
   },
@@ -28,5 +28,8 @@
     "@types/pg": "^8.15.0",
     "tailwindcss": "^3.4.17",
     "typescript": "^5.8.0"
+  },
+  "engines": {
+    "node": ">=22.22.3 <23 || >=24.15.0 <25"
   }
 }

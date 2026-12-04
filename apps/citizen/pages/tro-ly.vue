@@ -323,7 +323,7 @@ function onKeydown(event: KeyboardEvent) {
   }
 }
 async function copyAnswer(message: ChatMessage) {
-  if (!import.meta.client || !navigator.clipboard) return
+  if (!import.meta.client) return
   const links = (message.sources || []).map((s) => `${s.title}: ${window.location.origin}${s.url}`).join('\n')
   try {
     await navigator.clipboard.writeText(`${message.content}${links ? `\n\nNguồn dữ liệu:\n${links}` : ''}`)

@@ -18,6 +18,7 @@ path = [
   "**/.dockerignore",
   "**/robots.txt",
   ".gitattributes",
+  "core/ops/.nvmrc",
   ".prettierrc.json",
   "LICENSE",
 ]

@@ -86,7 +86,7 @@ services:
   # Bổ sung vai trò, client, người dùng mới của tệp realm vào realm đã có (chạy một lần rồi dừng).
   # Keycloak chỉ nạp tệp realm khi tạo mới; dịch vụ này không ghi đè mục đã có.
   identity-setup:
-    image: node:22-alpine
+    image: node:22.22.3-alpine3.22
     restart: "no"
     command: ["node", "/app/setup.mjs"]
     environment:
@@ -181,7 +181,7 @@ services:
 
     # Lấy khóa công khai của Keycloak cho PostgREST (chạy 1 lần rồi dừng).
   rest-keys:
-    image: node:22-alpine
+    image: node:22.22.3-alpine3.22
     restart: "no"
     command: ["node", "/script/fetch-jwks.mjs"]
     volumes:
@@ -241,7 +241,7 @@ services:
 
   # Dịch vụ điều phối quy trình của lõi: nạp sơ đồ BPMN, kiểm tra bước hợp lệ, ghi trạng thái hồ sơ.
   orchestrator:
-    image: node:22-alpine
+    image: node:22.22.3-alpine3.22
     restart: unless-stopped
     command: ["node", "/app/server.mjs"]
     environment:
@@ -279,7 +279,7 @@ services:
 
   # Dịch vụ tài khoản: quản trị tạo đơn vị, lãnh đạo đơn vị quản lý cán bộ của đơn vị mình qua Keycloak Admin API.
   accounts:
-    image: node:22-alpine
+    image: node:22.22.3-alpine3.22
     restart: unless-stopped
     working_dir: /app
     command: ["node", "server.mjs"]
@@ -327,7 +327,7 @@ services:
 
   # Dịch vụ tệp của lõi: kiểm tra định dạng, kiểm dịch mã độc, lưu vào kho, ghi mã băm.
   files:
-    image: node:22-alpine
+    image: node:22.22.3-alpine3.22
     restart: unless-stopped
     working_dir: /app
     command: ["node", "server.mjs"]
@@ -466,7 +466,7 @@ services:
       start_period: 10s
 
   ai-gateway:
-    image: node:22-alpine
+    image: node:22.22.3-alpine3.22
     restart: unless-stopped
     working_dir: /app
     command: ["node", "server.mjs"]

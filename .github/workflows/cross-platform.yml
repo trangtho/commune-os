@@ -1,0 +1,77 @@
+# SPDX-FileCopyrightText: 2026 CommuneOS Contributors
+# SPDX-License-Identifier: Apache-2.0
+name: Cross-platform build
+on:
+  pull_request:
+  push:
+    branches: [main]
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  native-portals:
+    name: Native Nuxt build (${{ matrix.os }})
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 35
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [ubuntu-latest, macos-15-intel, windows-latest]
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version-file: core/ops/.nvmrc
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - name: Backup checksum and image-platform unit tests
+        run: |
+          python -m unittest discover -s core/backup -p 'test_*.py'
+          python -m unittest discover -s core/ops -p 'test_check_images.py'
+      - name: Core and SDK unit tests (no Docker)
+        run: |
+          node --experimental-strip-types --import ./core/tests/source-match.mjs --test core/tests/architecture.test.mjs core/tests/demo-login.test.mjs core/tests/ocr.test.mjs core/tests/source-match.test.mjs
+          node --test core/tests/module-sdk.test.mjs
+      - name: Citizen install, test and build
+        working-directory: apps/citizen
+        run: |
+          npm ci --no-audit --no-fund
+          npm test
+          npm run build
+      - name: Commune install, test and build
+        working-directory: apps/commune
+        run: |
+          npm ci --no-audit --no-fund
+          npm test
+          npm run build
+      - name: Admin install and build
+        working-directory: apps/admin
+        run: |
+          npm ci --no-audit --no-fund
+          npm run build
+  docker-build:
+    name: Linux container build (${{ matrix.arch }})
+    runs-on: ${{ matrix.runner }}
+    timeout-minutes: 45
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - runner: ubuntu-24.04
+            arch: amd64
+          - runner: ubuntu-24.04-arm
+            arch: arm64
+    steps:
+      - uses: actions/checkout@v4
+      - uses: docker/setup-buildx-action@v3
+      - name: Compose config for build only
+        id: compose
+        run: |
+          cp .env.example .env
+          docker compose --profile '*' config --quiet
+      - name: Check image manifests for this architecture
+        run: python3 core/ops/check-images.py --platform linux/${{ matrix.arch }}
+      - name: Build all local service images without starting services
+        if: always() && steps.compose.outcome == 'success'
+        run: docker compose --profile '*' build --pull

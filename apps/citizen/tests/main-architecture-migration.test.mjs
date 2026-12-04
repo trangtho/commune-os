@@ -7,7 +7,8 @@ const read = (p) => readFileSync(new URL(p, import.meta.url), 'utf8')
 const server = new URL('../server/', import.meta.url)
 
 test('Citizen server does not call the retired direct SQL helpers', () => {
-  for (const path of readdirSync(server, { recursive: true })) {
+  for (const entry of readdirSync(server, { recursive: true })) {
+    const path = entry.replace(/\\/g, '/')
     if (!path.endsWith('.ts')) continue
     const source = readFileSync(new URL(path, server), 'utf8')
     assert.doesNotMatch(source, /\b(?:citizenTx|publicQuery)\b/, path)
@@ -67,6 +68,6 @@ test('Latest main onboarding and renamed routes survive the migration', () => {
     assert.equal(existsSync(new URL(path, import.meta.url)), false, path)
   }
   const css = read('../assets/css/main.css')
-  assert.match(css, /\.citizen-app-shell, \.citizen-workspace \{ overflow: clip; \}/)
+  assert.match(css, /\.citizen-app-shell, \.citizen-workspace \{ overflow: hidden; overflow: clip; \}/)
   assert.match(css, /#citizen-main \{ position: relative; \}/)
 })

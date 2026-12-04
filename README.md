@@ -161,8 +161,17 @@ AI chạy trong mạng Docker không có đường ra Internet; không gọi API
 
 ### Yêu cầu hệ thống
 
-Docker Engine và Docker Compose (hoặc Podman), GNU Make, Git. Máy x86-64 hoặc ARM64, không cần GPU. Windows: chạy
-trong WSL2 (Ubuntu) với Docker Desktop bật tích hợp WSL; macOS: Docker Desktop và `make` của Xcode Command Line Tools.
+Docker Engine và Docker Compose (hoặc Podman với Compose tương thích), GNU Make, Git, Python 3 (khuyến nghị 3.12).
+Máy x86-64 hoặc ARM64, không cần GPU.
+
+- **Linux:** Docker Engine và Docker Compose.
+- **macOS:** Docker Desktop và `make` của Xcode Command Line Tools.
+- **Windows:** Docker Desktop bật tích hợp WSL2 (Ubuntu), chạy Makefile trong terminal Linux.
+
+Khi build Nuxt trực tiếp, dùng Node.js 22.22.3 theo `core/ops/.nvmrc`.
+CI kiểm tra build native và ảnh container riêng biệt.
+
+Xem [hướng dẫn build đa nền tảng](docs/CROSS_PLATFORM.md) để kiểm tra manifest, build sạch và các giới hạn.
 
 | | Tối thiểu | Khuyến nghị |
 | --- | --- | --- |

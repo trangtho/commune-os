@@ -11,6 +11,16 @@ Mọi thay đổi đáng chú ý của dự án được ghi tại đây.
 
 ## [Chưa phát hành]
 
+### Sửa và chuẩn hóa (đa nền tảng, 2026-12-02)
+
+- Đồng nhất Node.js 22.22.3/Alpine 3.22 trong Dockerfile, Compose và công cụ kiểm thử; khai báo `engines` và `core/ops/.nvmrc`.
+- Sửa bộ so khớp kiểm thử mã nguồn, thêm kiểm thử hồi quy; bật đọc TypeScript và liệt kê file test không phụ thuộc shell.
+- Bổ sung CI build native Linux/macOS/Windows và kiểm tra ảnh/build Docker AMD64/ARM64; thêm `make check-images`, `make build-all`.
+- Sao lưu/khôi phục kiểm tra SHA-256 bằng Python, tương thích bản sao lưu cũ, chặn thiếu tệp trước thao tác ghi đè.
+- Playwright có ma trận Chromium, Firefox, WebKit, điện thoại, tablet và 4K; chỉ kịch bản desktop chính sửa dữ liệu demo.
+- Bổ sung fallback CSS, thông báo clipboard và chuyển HEIC/HEIF sang JPEG tại thiết bị khi trình duyệt có bộ giải mã,
+  không thay giới hạn dung lượng hoặc kiểm tra tệp ở máy chủ. Xem `docs/CROSS_PLATFORM.md`.
+
 ### Tài liệu (2026-12-01)
 
 - README có phần "Hướng phát triển": HSM, OpenTelemetry, đa ngôn ngữ, Kanban, PWA, WebGIS, NGSI-LD, gói theo lĩnh vực.

@@ -2,7 +2,7 @@
 # SPDX-License-Identifier: Apache-2.0
 
 # Giai đoạn 1: cài gói và build.
-FROM node:22-alpine AS builder
+FROM node:22.22.3-alpine3.22 AS builder
 WORKDIR /app
 # Địa chỉ cổng APISIX mà bảng quản trị chuyển tiếp /rest tới (cố định lúc build).
 ARG GATEWAY_URL=http://gateway:9080
@@ -12,7 +12,7 @@ RUN npm ci --no-audit --no-fund
 RUN npm run build
 
 # Giai đoạn 2: ảnh chạy, chỉ mang theo kết quả build.
-FROM node:22-alpine
+FROM node:22.22.3-alpine3.22
 ENV NODE_ENV=production HOST=0.0.0.0 PORT=3000
 WORKDIR /app
 COPY --from=builder /app/.output ./.output

@@ -51,8 +51,11 @@ test('Khung gói vừa sinh qua kiểm tra, đủ tệp, không trùng với gó
   ]) {
     assert.ok(files.includes(f) && existsSync(join(dir, 'mua-sam', f)), f)
   }
-  assert.ok(statSync(join(dir, 'mua-sam', 'test.sh')).mode & 0o100, 'test.sh chạy được')
-  assert.ok(statSync(join(dir, 'mua-sam', 'demo.sh')).mode & 0o100, 'demo.sh chạy được')
+  // Windows không hỗ trợ kiểm tra quyền thực thi POSIX như Linux và macOS.
+  if (process.platform !== 'win32') {
+    assert.ok(statSync(join(dir, 'mua-sam', 'test.sh')).mode & 0o100, 'test.sh chạy được')
+    assert.ok(statSync(join(dir, 'mua-sam', 'demo.sh')).mode & 0o100, 'demo.sh chạy được')
+  }
   // demo.sh tạo đơn vị bằng công cụ chung của lõi, không gọi thẳng cơ sở dữ liệu.
   assert.match(readFileSync(join(dir, 'mua-sam', 'demo.sh'), 'utf8'), /core\/sdk\/demo-tenant\.sh mua-sam mua-sam-thu /)
   const { results, cross } = validateAll(dir)

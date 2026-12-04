@@ -8,13 +8,19 @@
 # → chạy lại db-setup (bản sao lưu cũ vẫn khớp lược đồ mới nhất) → khởi động lại toàn bộ.
 set -eu
 COMPOSE="${COMPOSE:-docker compose}"
+SCRIPT_DIR=$(cd "$(dirname "$0")" && pwd)
 SRC="${1:-}"
 [ -n "$SRC" ] && [ -d "$SRC" ] || { echo "Cách dùng: make restore BACKUP=backups/<ngày-giờ>"; exit 2; }
 SRC_ABS=$(cd "$SRC" && pwd)
 
 echo "Kiểm tra mã băm của bản sao lưu..."
-(cd "$SRC" && sha256sum -c --quiet SHA256SUMS) || { echo "Bản sao lưu bị hỏng hoặc bị sửa, dừng lại."; exit 1; }
+python3 "$SCRIPT_DIR/checksums.py" verify "$SRC" || { echo "Bản sao lưu bị hỏng hoặc bị sửa, dừng lại."; exit 1; }
 sed 's/^/  /' "$SRC/MANIFEST.txt"
+# Verify the configured database names before stopping services or replacing any data.
+MAIN_DB=$($COMPOSE config --format json | python3 -c 'import json,sys; print(json.load(sys.stdin)["services"]["db"]["environment"]["POSTGRES_DB"])')
+for db in "$MAIN_DB" keycloak flowable; do
+  [ -f "$SRC/$db.dump" ] || { echo "Thiếu $db.dump; dừng khôi phục trước khi thay đổi dữ liệu." >&2; exit 1; }
+done
 
 # Before any destructive operation, require the same explicit extension volume contract.
 EXTRA_BACKUP_VOLUMES=${EXTRA_BACKUP_VOLUMES:-}
@@ -47,7 +53,7 @@ until $COMPOSE exec -T db pg_isready -q; do sleep 1; done
 MAIN_DB=$($COMPOSE exec -T db sh -c 'printf %s "$POSTGRES_DB"')
 
 for db in "$MAIN_DB" keycloak flowable; do
-  [ -f "$SRC/$db.dump" ] || { echo "  Thiếu $db.dump, bỏ qua"; continue; }
+  [ -f "$SRC/$db.dump" ] || { echo "Thiếu $db.dump, dừng khôi phục" >&2; exit 1; }
   $COMPOSE exec -T db sh -c "dropdb -U \"\$POSTGRES_USER\" --if-exists --force $db && createdb -U \"\$POSTGRES_USER\" $db"
   $COMPOSE exec -T db sh -c "pg_restore -U \"\$POSTGRES_USER\" -d $db --exit-on-error" < "$SRC/$db.dump"
   echo "  Đã khôi phục cơ sở dữ liệu $db"
@@ -63,7 +69,7 @@ restore_volume() { # restore_volume <dịch vụ> <thư mục trong container> <
   vol=$(volume_of "$1" "$2")
   [ -n "$vol" ] || { echo "  Chưa có volume của $1 (chạy make up trước), bỏ qua $3"; return 0; }
   $COMPOSE stop "$1" >/dev/null 2>&1 || true
-  docker run --rm -v "$vol":/data -v "$SRC_ABS":/in:ro node:22-alpine \
+  docker run --rm -v "$vol":/data -v "$SRC_ABS":/in:ro node:22.22.3-alpine3.22 \
     sh -c "find /data -mindepth 1 -delete && tar xzf /in/$3 -C /data"
   echo "  Đã khôi phục volume $vol"
 }
