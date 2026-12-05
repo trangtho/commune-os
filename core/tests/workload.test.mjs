@@ -2,7 +2,7 @@
 // SPDX-License-Identifier: Apache-2.0
 import test from 'node:test'
 import assert from 'node:assert/strict'
-import { simulateWorkload } from '../../apps/admin/app/utils/workload.ts'
+import { simulateWorkload } from '../../apps/admin/app/utils/workload.mjs'
 
 const history = Array.from({ length: 14 }, (_, i) => ({ day: String(i), arrivals: 10, completions: 8 }))
 test('Forecast distinguishes constrained and adequate capacity', () => {

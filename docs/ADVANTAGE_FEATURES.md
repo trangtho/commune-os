@@ -23,7 +23,7 @@ Node theo `core/ops/.nvmrc`, Python 3.12. Từ gốc repo:
 ```sh
 python3 core/analytics/module_probe.py
 python3 -m unittest discover -s core/analytics -p 'test_*.py' -v
-node --experimental-strip-types --test core/tests/workload.test.mjs
+node --test core/tests/workload.test.mjs
 node core/sdk/module-sdk.mjs validate
 make format
 make format-check
@@ -48,7 +48,7 @@ make test-platform
 make iot-smoke
 ```
 
-Tại Admin Portal, mở **Giám sát hệ thống → CommuneOS Quality Center**. Chọn đơn vị đã bật gói thiết bị. Màn hình cán bộ `/thiet-bi` và `/tac-tu` hiển thị ưu tiên và nhóm chồng lấn khi đăng nhập lãnh đạo. Nhấn làm mới để đọc số liệu mới. Thiết bị thiếu telemetry hiện lý do thiếu dữ liệu, không được coi là khỏe. Chạy kịch bản IT/OT hiện có trên demo, kiểm tra đề xuất tác tử, duyệt trên màn hình tác tử và kiểm tra thông báo/sổ ghi nhận. Không tự động đổi trạng thái quy trình.
+Tại Admin Portal, mở **Trung tâm kiểm định CommuneOS** (menu quản trị). Chọn đơn vị đã bật gói thiết bị. Màn hình cán bộ `/thiet-bi` và `/tac-tu` hiển thị ưu tiên và nhóm chồng lấn khi đăng nhập lãnh đạo. Nhấn làm mới để đọc số liệu mới. Thiết bị thiếu telemetry hiện lý do thiếu dữ liệu, không được coi là khỏe. Chạy kịch bản IT/OT hiện có trên demo, kiểm tra đề xuất tác tử, duyệt trên màn hình tác tử và kiểm tra thông báo/sổ ghi nhận. Không tự động đổi trạng thái quy trình.
 
 ### Công thức IT/OT
 

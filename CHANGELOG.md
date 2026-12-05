@@ -11,6 +11,15 @@ Mọi thay đổi đáng chú ý của dự án được ghi tại đây.
 
 ## [Chưa phát hành]
 
+### Thêm (phân tích vận hành và kiểm định, 2026-12-05)
+
+- Kiểm chứng sinh gói nghiệp vụ bằng Module SDK, đối chiếu SHA-256 của mã nguồn lõi trước/sau; chưa thay thế kiểm thử cài gói thực tế.
+- Chấm điểm ưu tiên thiết bị IT/OT từ telemetry, ngưỡng, kết nối và sự cố; tác tử đề xuất, lãnh đạo duyệt và kiểm tra lại rủi ro.
+- Phân tích quy trình từ sổ ghi nhận (Process Mining): số lượt chuyển tiếp, thời gian trung bình, P90 và sàng lọc đường đi BPMN.
+- Rà soát đề xuất chồng lấn giữa các tác tử AI theo đơn vị và đối tượng, không tự động duyệt hoặc hủy.
+- Mô phỏng tải công việc 7 ngày theo lịch sử lượt gửi và năng lực xử lý giả định.
+- Quality Center tại `/kiem-dinh-he-thong`: giao diện song ngữ, mục điều hướng quản trị, phân tích vận hành và nhập báo cáo kiểm thử JSON.
+
 ### Thêm (dịch thuật và bản địa hóa của lõi, 2026-12-05)
 
 - Dịch vụ bản địa hóa dùng chung ở Tầng 1 (`core/db/init/18-ban-dia-hoa.sql`): ngôn ngữ hỗ trợ (`vi` mặc định, `en`),

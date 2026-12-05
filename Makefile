@@ -319,7 +319,7 @@ developer-docs: ## Dựng cổng tài liệu (cài docs/requirements-docs.txt tr
 test-advantages: ## Kiểm thử các năng lực phân tích và minh chứng module, không cần Docker
 	python3 core/analytics/module_probe.py
 	python3 -m unittest discover -s core/analytics -p 'test_*.py' -v
-	node --experimental-strip-types --test core/tests/workload.test.mjs
+	node --test core/tests/workload.test.mjs
 
 analysis-test: ## Kiểm thử SQL phân tích trên DB demo độc lập (ROLLBACK)
 	$(COMPOSE) exec -T db sh -c 'psql -v ON_ERROR_STOP=1 -U "$$POSTGRES_USER" -d "$$POSTGRES_DB"' < core/tests/analysis.sql

@@ -17,7 +17,7 @@ CHECKS = [
     ('module-probe', [sys.executable, 'core/analytics/module_probe.py']),
     ('sdk', ['node', '--test', 'core/tests/module-sdk.test.mjs']),
     ('analysis-unit', [sys.executable, '-m', 'unittest', 'discover', '-s', 'core/analytics', '-p', 'test_*.py']),
-    ('workload-unit', ['node', '--experimental-strip-types', '--test', 'core/tests/workload.test.mjs']),
+    ('workload-unit', ['node', '--test', 'core/tests/workload.test.mjs']),
     ('architecture', ['node', '--experimental-strip-types', '--import', './core/tests/source-match.mjs', '--test',
                       'core/tests/architecture.test.mjs', 'core/tests/demo-login.test.mjs', 'core/tests/ocr.test.mjs',
                       'core/tests/source-match.test.mjs', 'core/tests/extensions-architecture.test.mjs']),

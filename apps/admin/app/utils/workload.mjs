@@ -1,9 +1,8 @@
 // SPDX-FileCopyrightText: 2026 CommuneOS Contributors
 // SPDX-License-Identifier: Apache-2.0
-export type WorkDay = { day: string; arrivals: number; completions: number }
 
 // Scenario, not a guaranteed forecast. Closed days only; manually supplied starting queue and per-person capacity.
-export function simulateWorkload(days: WorkDay[], starting: number, people: number, capacity: number, horizon = 7) {
+export function simulateWorkload(days, starting, people, capacity, horizon = 7) {
   const values = [starting, people, capacity, horizon]
   if (values.some((v) => !Number.isFinite(v) || v < 0 || v > 1000000)) return null
   if (horizon > 30 || !Number.isInteger(horizon) || !Number.isInteger(people)) return null

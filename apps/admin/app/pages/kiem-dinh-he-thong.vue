@@ -1,7 +1,7 @@
 <!-- SPDX-FileCopyrightText: 2026 CommuneOS Contributors -->
 <!-- SPDX-License-Identifier: Apache-2.0 -->
 <script setup lang="ts">
-import { simulateWorkload, type WorkDay } from '~/utils/workload'
+import { simulateWorkload, type WorkDay } from '~/utils/workload.mjs'
 
 type ProcessReport = {
   generated_at: string
@@ -29,6 +29,8 @@ type Evidence = {
   checks: { id: string; status: string; duration_ms: number | null }[]
 }
 const { api } = useApi()
+const { t, lang } = useLang()
+const locale = computed(() => (lang.value === 'en' ? 'en-GB' : 'vi-VN'))
 const tenants = ref<{ code: string; name: string }[]>([])
 const tenant = ref('')
 const process = ref<ProcessReport | null>(null)
@@ -51,7 +53,8 @@ const alternate = computed(() => {
 })
 const bottlenecks = computed(() => [...(process.value?.transitions || [])].sort((a, b) => b.p90_hours - a.p90_hours))
 const bottleneck = computed(() => bottlenecks.value.find((edge) => edge.count >= 5))
-const fmt = (value: number | null | undefined) => value?.toLocaleString('vi-VN', { maximumFractionDigits: 2 }) ?? '—'
+const fmt = (value: number | null | undefined) =>
+  value?.toLocaleString(locale.value, { maximumFractionDigits: 2 }) ?? '—'
 
 async function reload() {
   if (busy.value) return
@@ -70,11 +73,11 @@ async function reload() {
   ])
   const [p, a, r] = results
   if (p.status === 'fulfilled') process.value = p.value
-  else errors.value.push('Chưa tải được phân tích quy trình.')
+  else errors.value.push('quality.processError')
   if (a.status === 'fulfilled') agents.value = a.value
-  else errors.value.push('Chưa tải được hàng đợi tác tử.')
+  else errors.value.push('quality.agentsError')
   if (r.status === 'fulfilled') risk.value = r.value?.devices ?? null
-  else errors.value.push('Chưa tải được IT/OT; kiểm tra đơn vị đã bật gói thiết bị.')
+  else errors.value.push('quality.riskError')
   busy.value = false
 }
 
@@ -84,7 +87,7 @@ async function importEvidence(event: Event) {
   const file = (event.target as HTMLInputElement).files?.[0]
   if (!file) return
   try {
-    if (file.size > 256000) throw new Error('Báo cáo quá lớn')
+    if (file.size > 256000) throw new Error('quality.tooLarge')
     const value = JSON.parse(await file.text()) as Evidence
     if (
       value.schema !== 1 ||
@@ -104,11 +107,11 @@ async function importEvidence(event: Event) {
           (c.duration_ms === null || (Number.isFinite(c.duration_ms) && c.duration_ms >= 0)),
       )
     ) {
-      throw new Error('Báo cáo không đúng hợp đồng')
+      throw new Error('quality.invalidReport')
     }
     evidence.value = value
   } catch {
-    evidenceError.value = 'Không đọc được báo cáo kiểm định hợp lệ.'
+    evidenceError.value = 'quality.evidenceError'
   }
 }
 
@@ -120,57 +123,88 @@ onMounted(async () => {
   }
   await reload()
 })
+
+const riskKeys: Record<string, string> = {
+  'Vượt ngưỡng': 'quality.signal.exceeded',
+  'Mất kết nối': 'quality.signal.offline',
+  'Xu hướng tăng có thể chạm ngưỡng': 'quality.signal.rising',
+  'Có sự cố đang mở': 'quality.signal.incident',
+  'Thiếu dữ liệu mới': 'quality.signal.stale',
+}
+function riskReason(reason: string) {
+  if (!reason) return t('quality.noRisk')
+  return reason
+    .split('; ')
+    .map((part) => (Object.hasOwn(riskKeys, part) ? t(riskKeys[part]) : part))
+    .join('; ')
+}
+function checkStatus(status: string) {
+  return ['passed', 'failed', 'not_run'].includes(status) ? t(`quality.${status}`) : status
+}
 </script>
 
 <template>
   <section class="space-y-5">
     <header>
-      <h1 class="text-2xl font-bold text-brand-800">CommuneOS Quality Center</h1>
-      <p class="mt-1 text-sm text-slate-600">Phân tích vận hành và minh chứng kiểm định / Operations and evidence</p>
+      <h1 class="text-2xl font-bold text-brand-800">{{ t('quality.title') }}</h1>
+      <p class="mt-1 text-sm text-slate-600">{{ t('quality.lead') }}</p>
       <div class="mt-3 flex flex-wrap items-end gap-3">
         <label class="block text-sm font-semibold">
-          Phạm vi
+          {{ t('quality.scope') }}
           <select v-model="tenant" :disabled="busy" class="block rounded-lg border p-2" @change="reload">
-            <option value="">Toàn hệ thống</option>
+            <option value="">{{ t('quality.all') }}</option>
             <option v-for="item in tenants" :key="item.code" :value="item.code">{{ item.name }}</option>
           </select>
         </label>
         <button type="button" :disabled="busy" class="rounded-lg border px-4 py-2" @click="reload">
-          {{ busy ? 'Đang tải…' : 'Làm mới' }}
+          {{ busy ? t('quality.loading') : t('quality.refresh') }}
         </button>
-        <NuxtLink to="/tinh-trang" class="text-sm font-semibold text-brand-700">Tình trạng dịch vụ</NuxtLink>
-        <NuxtLink to="/giam-sat" class="text-sm font-semibold text-brand-700">Giám sát</NuxtLink>
-        <NuxtLink to="/goi-nghiep-vu" class="text-sm font-semibold text-brand-700">Module</NuxtLink>
+        <NuxtLink to="/tinh-trang" class="text-sm font-semibold text-brand-700">{{
+          t('quality.serviceStatus')
+        }}</NuxtLink>
+        <NuxtLink to="/giam-sat" class="text-sm font-semibold text-brand-700">{{ t('quality.monitor') }}</NuxtLink>
+        <NuxtLink to="/goi-nghiep-vu" class="text-sm font-semibold text-brand-700">{{ t('quality.modules') }}</NuxtLink>
       </div>
     </header>
     <p v-for="message in errors" :key="message" role="alert" class="rounded-lg bg-amber-50 p-3 text-sm text-amber-900">
-      {{ message }}
+      {{ t(message) }}
     </p>
     <section class="space-y-3 rounded-xl border bg-white p-4">
-      <h2 class="text-lg font-bold">Phân tích quy trình thực tế</h2>
+      <h2 class="text-lg font-bold">{{ t('quality.process') }}</h2>
       <p class="text-sm text-slate-600">
-        Số liệu từ sổ ghi nhận trong 30 ngày đã kết thúc. Các cạnh là hành động quan sát được, không phải kết luận tuân
-        thủ BPMN. P90 lớn là ứng viên cần rà soát, không tự động xác định nguyên nhân chậm.
+        {{ t('quality.processLead') }}
       </p>
       <template v-if="process">
-        <p class="text-xs text-slate-500">{{ process.from }} – trước {{ process.until_exclusive }}</p>
+        <p class="text-xs text-slate-500">
+          {{ t('quality.range', { from: process.from, until: process.until_exclusive }) }}
+        </p>
         <div class="grid gap-3 sm:grid-cols-3">
-          <div class="rounded-lg bg-slate-50 p-3">{{ fmt(process.events) }} sự kiện</div>
-          <div class="rounded-lg bg-slate-50 p-3">{{ fmt(process.completed_samples) }} mẫu đủ đầu/cuối</div>
-          <div class="rounded-lg bg-slate-50 p-3">{{ fmt(process.mean_cycle_hours) }} giờ trung bình</div>
+          <div class="rounded-lg bg-slate-50 p-3">{{ t('quality.events', { n: fmt(process.events) }) }}</div>
+          <div class="rounded-lg bg-slate-50 p-3">
+            {{ t('quality.samples', { n: fmt(process.completed_samples) }) }}
+          </div>
+          <div class="rounded-lg bg-slate-50 p-3">
+            {{ t('quality.meanCycle', { n: fmt(process.mean_cycle_hours) }) }}
+          </div>
         </div>
         <p v-if="bottleneck" class="rounded-lg bg-amber-50 p-3 text-sm text-amber-900">
-          Ưu tiên rà soát {{ bottleneck.source }} → {{ bottleneck.target }} (P90 {{ fmt(bottleneck.p90_hours) }} giờ,
-          {{ bottleneck.count }} mẫu). Kiểm tra thời gian chờ và quy tắc phân công trước khi thay đổi quy trình.
+          {{
+            t('quality.bottleneck', {
+              source: bottleneck.source,
+              target: bottleneck.target,
+              hours: fmt(bottleneck.p90_hours),
+              n: fmt(bottleneck.count),
+            })
+          }}
         </p>
         <div class="overflow-x-auto">
           <table class="w-full text-left text-sm">
             <thead>
               <tr class="border-b">
-                <th class="p-2">Cặp hành động</th>
-                <th class="p-2">Số lần</th>
-                <th class="p-2">TB (giờ)</th>
-                <th class="p-2">P90 (giờ)</th>
+                <th class="p-2">{{ t('quality.edge') }}</th>
+                <th class="p-2">{{ t('quality.count') }}</th>
+                <th class="p-2">{{ t('quality.meanHours') }}</th>
+                <th class="p-2">{{ t('quality.p90Hours') }}</th>
               </tr>
             </thead>
             <tbody>
@@ -183,41 +217,45 @@ onMounted(async () => {
             </tbody>
           </table>
         </div>
-        <p v-if="!bottlenecks.length" class="text-sm text-slate-500">Chưa có cặp hành động trong khoảng chọn.</p>
+        <p v-if="!bottlenecks.length" class="text-sm text-slate-500">{{ t('quality.noEdges') }}</p>
       </template>
     </section>
     <section class="space-y-3 rounded-xl border bg-white p-4">
-      <h2 class="text-lg font-bold">Mô phỏng tải công việc 7 ngày</h2>
+      <h2 class="text-lg font-bold">{{ t('quality.workload') }}</h2>
       <p class="text-sm text-slate-600">
-        Dùng trung bình lượt gửi trong tối đa 28 ngày lịch. Nhập lượng tồn hiện tại và năng suất giả định; không phải dự
-        báo SLA hay khuyến nghị tự động điều chuyển cán bộ.
+        {{ t('quality.workloadLead') }}
       </p>
       <div class="grid gap-3 sm:grid-cols-3">
         <label class="text-sm">
-          Tồn ban đầu
+          {{ t('quality.starting') }}
           <input v-model.number="starting" type="number" min="0" class="block w-full rounded border p-2" />
         </label>
         <label class="text-sm">
-          Số người xử lý
+          {{ t('quality.people') }}
           <input v-model.number="people" type="number" min="0" step="1" class="block w-full rounded border p-2" />
         </label>
         <label class="text-sm">
-          Năng suất / người / ngày
+          {{ t('quality.capacity') }}
           <input v-model.number="capacity" type="number" min="0" class="block w-full rounded border p-2" />
         </label>
       </div>
       <template v-if="forecast && alternate">
         <p class="text-sm">
-          Trung bình {{ fmt(forecast.average) }} lượt gửi/ngày; năng lực {{ fmt(forecast.throughput) }}. MAE lượt
-          gửi/ngày (kiểm tra 7 ngày cuối): {{ fmt(forecast.backtestMae) }}.
+          {{
+            t('quality.forecast', {
+              average: fmt(forecast.average),
+              throughput: fmt(forecast.throughput),
+              mae: fmt(forecast.backtestMae),
+            })
+          }}
         </p>
         <div class="overflow-x-auto">
           <table class="w-full text-left text-sm">
             <thead>
               <tr class="border-b">
-                <th class="p-2">Ngày</th>
-                <th class="p-2">Tồn dự kiến</th>
-                <th class="p-2">Nếu thêm 1 người</th>
+                <th class="p-2">{{ t('quality.day') }}</th>
+                <th class="p-2">{{ t('quality.backlog') }}</th>
+                <th class="p-2">{{ t('quality.extraStaff') }}</th>
               </tr>
             </thead>
             <tbody>
@@ -230,52 +268,69 @@ onMounted(async () => {
           </table>
         </div>
       </template>
-      <p v-else class="text-sm text-slate-500">Cần dữ liệu lịch sử và ba giá trị hợp lệ.</p>
+      <p v-else class="text-sm text-slate-500">{{ t('quality.needHistory') }}</p>
     </section>
     <section class="space-y-3 rounded-xl border bg-white p-4">
-      <h2 class="text-lg font-bold">Điều phối tác tử AI</h2>
-      <p class="text-sm text-slate-600">Đề xuất chồng lấn cần người duyệt kiểm tra, không tự động loại bỏ.</p>
+      <h2 class="text-lg font-bold">{{ t('quality.agents') }}</h2>
+      <p class="text-sm text-slate-600">{{ t('quality.agentsLead') }}</p>
       <p v-if="agents" class="text-sm">
-        {{ fmt(agents.pending) }} đề xuất đang chờ · {{ fmt(agents.overlapping_objects) }} đối tượng có nhiều đề xuất ·
-        {{ fmt(agents.overlap_proposals) }} đề xuất liên quan.
+        {{
+          t('quality.agentSummary', {
+            pending: fmt(agents.pending),
+            objects: fmt(agents.overlapping_objects),
+            proposals: fmt(agents.overlap_proposals),
+          })
+        }}
       </p>
       <ul v-if="agents?.by_tenant.length" class="space-y-1 text-sm">
         <li v-for="row in agents.by_tenant" :key="row.tenant_code">
-          {{ row.tenant_code }}: {{ row.overlapping_objects }} đối tượng, {{ row.proposals }} đề xuất
+          {{
+            t('quality.agentTenant', {
+              tenant: row.tenant_code,
+              objects: fmt(row.overlapping_objects),
+              proposals: fmt(row.proposals),
+            })
+          }}
         </li>
       </ul>
-      <NuxtLink to="/tac-tu" class="text-sm font-semibold text-brand-700">Quản trị tác tử hiện có</NuxtLink>
+      <NuxtLink to="/tac-tu" class="text-sm font-semibold text-brand-700">{{ t('quality.manageAgents') }}</NuxtLink>
     </section>
     <section class="space-y-3 rounded-xl border bg-white p-4">
-      <h2 class="text-lg font-bold">Ưu tiên thiết bị IT/OT</h2>
-      <p class="text-sm text-slate-600">Điểm quy tắc 0–100, không phải xác suất hỏng thiết bị. Chọn một đơn vị.</p>
+      <h2 class="text-lg font-bold">{{ t('quality.risk') }}</h2>
+      <p class="text-sm text-slate-600">{{ t('quality.riskLead') }}</p>
       <ul v-if="risk?.length" class="space-y-2">
         <li v-for="row in risk" :key="row.device_id" class="rounded-lg border p-3 text-sm">
           <b>{{ row.label }} ({{ row.device_id }}) — {{ row.score }}/100</b>
-          <p>{{ row.reason || 'Chưa phát hiện dấu hiệu theo quy tắc' }} · {{ row.samples }} mẫu gần đây</p>
+          <p>{{ t('quality.riskRow', { reason: riskReason(row.reason), n: fmt(row.samples) }) }}</p>
         </li>
       </ul>
-      <p v-else class="text-sm text-slate-500">Chưa có danh sách thiết bị trong phạm vi.</p>
+      <p v-else class="text-sm text-slate-500">{{ t('quality.noDevices') }}</p>
     </section>
     <section class="space-y-3 rounded-xl border bg-white p-4">
-      <h2 class="text-lg font-bold">Minh chứng kiểm thử</h2>
+      <h2 class="text-lg font-bold">{{ t('quality.evidence') }}</h2>
       <p class="text-sm text-slate-600">
-        Nhập JSON do công cụ kiểm định hoặc CI tạo. Tệp chỉ được đọc tại trình duyệt; không xác thực chữ ký hay xuất xứ.
-        Không có báo cáo không đồng nghĩa đã đạt.
+        {{ t('quality.evidenceLead') }}
       </p>
       <label class="block text-sm font-semibold">
-        Báo cáo JSON
+        {{ t('quality.report') }}
         <input type="file" accept=".json,application/json" class="block max-w-full" @change="importEvidence" />
       </label>
-      <p v-if="evidenceError" role="alert" class="text-sm text-red-700">{{ evidenceError }}</p>
+      <p v-if="evidenceError" role="alert" class="text-sm text-red-700">{{ t(evidenceError) }}</p>
       <template v-if="evidence">
-        <p class="break-all text-xs text-slate-600">Commit: {{ evidence.commit }} · {{ evidence.generated_at }}</p>
+        <p class="break-all text-xs text-slate-600">
+          {{
+            t('quality.commit', {
+              commit: evidence.commit,
+              time: new Date(evidence.generated_at).toLocaleString(locale),
+            })
+          }}
+        </p>
         <p class="text-sm">{{ evidence.environment.os }} / {{ evidence.environment.arch }}</p>
-        <p v-if="evidence.dirty" class="text-sm text-amber-800">Mã nguồn khi chạy có thay đổi chưa commit.</p>
+        <p v-if="evidence.dirty" class="text-sm text-amber-800">{{ t('quality.dirty') }}</p>
         <ul class="space-y-1 text-sm">
           <li v-for="(check, i) in evidence.checks" :key="i" class="flex justify-between gap-2 border-b py-1">
             <span>{{ check.id }}</span>
-            <b>{{ check.status }} · {{ fmt(check.duration_ms) }} ms</b>
+            <b>{{ t('quality.check', { status: checkStatus(check.status), duration: fmt(check.duration_ms) }) }}</b>
           </li>
         </ul>
       </template>
