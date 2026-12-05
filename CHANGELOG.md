@@ -11,6 +11,36 @@ Mọi thay đổi đáng chú ý của dự án được ghi tại đây.
 
 ## [Chưa phát hành]
 
+## [0.3.0] - 2026-12-06
+
+Bản dự thi OLP'26 của nhóm ASET_1 (Học viện Kỹ thuật và Công nghệ an ninh). So với 0.2.0: dữ liệu địa giới hành
+chính mới trong gói xã (34 tỉnh/thành, 3.321 xã/phường/đặc khu, đối chiếu địa chỉ cũ sang mới, mã bưu chính);
+Trung tâm kiểm định (phân tích quy trình từ sổ ghi nhận, mô phỏng tải công việc, điều phối đề xuất của tác tử AI,
+ưu tiên kiểm tra thiết bị IT/OT, minh chứng kiểm thử); biến thể quy trình BPMN/DMN theo thủ tục, hàng đợi sự kiện
+giao dịch giữa các gói, danh mục thủ tục công khai JSON/CSV, Kênh người dân cài như ứng dụng (PWA), OCR có vùng chữ,
+ký PDF PAdES và OpenBao ở mức thử nghiệm, cổng tài liệu cho nhà phát triển; chân trang ghi phiên bản, giấy phép,
+mã nguồn và nhóm. Chi tiết từng thay đổi bên dưới.
+
+### Thêm (chân trang, tên nhóm, 2026-12-06)
+
+- Chân trang ở Kênh người dân (liên kết Hướng dẫn, Dữ liệu mở, Tra cứu địa giới, Liên hệ; phiên bản, giấy phép
+  Apache-2.0, liên kết mã nguồn, tên nhóm, ghi nguồn dữ liệu địa giới CC BY 4.0, dòng "Bản thử nghiệm" khi chạy demo),
+  một dòng ở màn hình cán bộ và bảng quản trị (song ngữ). Phiên bản lấy từ `package.json` của từng ứng dụng.
+- Tên nhóm dự thi đổi thành ASET_1 trong README, README tiếng Anh và CHANGELOG.
+- README: ảnh giao diện mới (tra cứu địa giới, chân trang, Trung tâm kiểm định, danh mục địa giới), điểm nổi bật và
+  lệnh kiểm thử của các năng lực mới.
+
+### Sửa (giao diện, 2026-12-06)
+
+- Bảng quản trị: mục "Trung tâm kiểm định" trên thanh bên bị cắt chữ và mất biểu tượng; nay dùng tên ngắn, biểu tượng
+  riêng, biểu tượng không bị co.
+- Kênh người dân: trang Tra cứu địa giới có tiêu đề riêng thay cho tiêu đề chung "Dịch vụ công dân".
+- Kênh người dân: bấm "Chọn để soạn địa chỉ" nay hiện thông báo, đánh dấu kết quả đã chọn, cuộn tới khung soạn địa chỉ
+  và thêm nút "Sao chép địa chỉ".
+- Kênh người dân: khách chưa đăng nhập không còn gọi API thông báo, hồ sơ mỗi 15 giây (hết lỗi 401 trong console).
+- Kênh người dân: lời mời cài ứng dụng chuyển từ dải dưới đầu trang xuống thẻ ở chân trang, có nút "Cài đặt" khi trình
+  duyệt hỗ trợ, nếu không thì hiện hướng dẫn.
+
 ### Thêm (dữ liệu mở địa giới hành chính)
 
 - Dữ liệu địa giới tích hợp trong gói `xa`: danh mục 34 tỉnh/thành, 3.321 đơn vị cấp xã, 10.618 dòng đối chiếu và mã bưu chính (snapshot Địa Chỉ Việt dựng ngày 02/11/2026).
@@ -38,7 +68,7 @@ Mọi thay đổi đáng chú ý của dự án được ghi tại đây.
 
 ## [0.2.0] - 2026-12-05
 
-Bản dự thi OLP 2026 của nhóm T07_WARRIORS_3 (Học viện Kỹ thuật và Công nghệ an ninh). So với 0.1.0: lõi dùng
+Bản dự thi OLP 2026 của nhóm ASET_1 (Học viện Kỹ thuật và Công nghệ an ninh). So với 0.1.0: lõi dùng
 chung cho nhiều gói nghiệp vụ (xã, doanh nghiệp, giám sát thiết bị) và bộ công cụ viết gói; đủ bốn nguyên lý kỹ
 thuật của đề: hồ dữ liệu Parquet (vòng đời dữ liệu), IT/OT với bản sao số, phả hệ và kiểm tra chất lượng trên báo
 cáo tổng hợp, kiểm dịch mã độc bắt buộc cùng GitOps tự cập nhật và tự phục hồi; dịch vụ dịch thuật và bản địa hóa
@@ -60,7 +90,7 @@ từng thay đổi bên dưới.
 - Kiểm thử: `make test-platform` kiểm tra bản dịch lõi trả khớp tệp của từng gói; `make test-sdk`,
   `make test-architecture` kiểm tra hợp đồng `i18n`.
 - README có mục "Điểm nổi bật" và "Giao diện" với ảnh chụp thật của ba ứng dụng (`docs/images/`), ghi tên nhóm dự thi
-  (T07_WARRIORS_3, Học viện Kỹ thuật và Công nghệ an ninh); thêm README tiếng Anh `README.en.md`.
+  (ASET_1, Học viện Kỹ thuật và Công nghệ an ninh); thêm README tiếng Anh `README.en.md`.
 
 ### Sửa (trợ năng, 2026-12-05)
 
@@ -934,6 +964,7 @@ quản trị hệ thống. Kiểm thử: `make test` 46 kiểm tra qua cổng AP
 - Cải tiến `/api/health` để kiểm tra bảng, quyền và thủ tục đã được nạp.
 - Thêm `make repair-db`, `make doctor` và thông báo lỗi dễ xử lý trên giao diện.
 
-[Chưa phát hành]: https://github.com/trangtho/commune-os/compare/v0.2.0...HEAD
+[Chưa phát hành]: https://github.com/trangtho/commune-os/compare/v0.3.0...HEAD
+[0.3.0]: https://github.com/trangtho/commune-os/compare/v0.2.0...v0.3.0
 [0.2.0]: https://github.com/trangtho/commune-os/compare/v0.1.0...v0.2.0
 [0.1.0]: https://github.com/trangtho/commune-os/releases/tag/v0.1.0
