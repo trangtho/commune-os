@@ -1,0 +1,15 @@
+{
+  "ledger.submitted": "Ghi nhận sự cố",
+  "ledger.assigned": "Phân công xử lý",
+  "ledger.acknowledged": "Đã tiếp nhận",
+  "ledger.resolved": "Đã khắc phục",
+  "ledger.approved": "Lãnh đạo xác nhận",
+  "ledger.rejected": "Không xác nhận",
+  "ledger.iot_config": "Đổi cấu hình thiết bị mô phỏng",
+  "status.submitted": "Mới ghi nhận",
+  "status.acknowledged": "Đã tiếp nhận",
+  "status.assigned": "Đang xử lý",
+  "status.resolved": "Chờ xác nhận khắc phục",
+  "status.approved": "Đã khắc phục",
+  "status.rejected": "Không xác nhận"
+}

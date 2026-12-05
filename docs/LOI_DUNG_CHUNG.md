@@ -47,7 +47,7 @@ Lõi không biết gói nào tồn tại; mọi thứ riêng của gói nằm tr
 
 | Thành phần của lõi | Đọc mục | Gói xã khai báo |
 | --- | --- | --- |
-| `core/db/migrate.sh` | `db`, `knowledge`, `roles`, `publicRpc`, `workflows`, `stats`, `agents`, `catalogs`, `lake`, `tenantKind`, `tenantKinds` | 45 tệp SQL; hàm khách gọi được (`procedure_catalog`...); 4 biểu đồ trên Trung tâm điều hành; 2 tác tử AI |
+| `core/db/migrate.sh` | `db`, `knowledge`, `roles`, `publicRpc`, `workflows`, `stats`, `agents`, `catalogs`, `lake`, `tenantKind`, `tenantKinds`, `i18n` | 45 tệp SQL; hàm khách gọi được (`procedure_catalog`...); 4 biểu đồ trên Trung tâm điều hành; 2 tác tử AI |
 | Dịch vụ điều phối | `workflows`, `jobs`, `agents` | Quy trình hồ sơ `/workflow/dossiers`; nhắc việc, rà soát lưu trữ; chạy tác tử định kỳ |
 | Dịch vụ tệp | `attachments`, `files` | Giấy tờ hồ sơ, giấy tờ cán bộ, giấy tờ trong mã chuyển hồ sơ |
 | Hồ dữ liệu (`core/lake`) | `lake` | Các bước của hồ sơ theo thủ tục, lĩnh vực (chép sang Parquet để phân tích lịch sử) |
@@ -55,7 +55,7 @@ Lõi không biết gói nào tồn tại; mọi thứ riêng của gói nằm tr
 | `identity-setup` (Keycloak) | `identity`, `roles` | Client, vai trò, thuộc tính của Kênh người dân |
 | `ai-gateway` | `knowledgeProvider`, `registration` | Tri thức thủ tục, câu hỏi thường gặp, hướng dẫn nghiệp vụ |
 | Trang tài liệu API | `api-docs.yaml` của gói | Đặc tả "CommuneOS – Gói xã" |
-| Bảng quản trị | `catalogs`, `tenantKind` | Thủ tục hành chính trên trang "Gói nghiệp vụ"; loại đơn vị "Xã, phường" khi tạo đơn vị |
+| Bảng quản trị | `catalogs`, `tenantKind`, `i18n` (qua `api.i18n_bundle`) | Thủ tục hành chính trên trang "Gói nghiệp vụ"; loại đơn vị "Xã, phường" khi tạo đơn vị; tên gói, danh mục, tác tử, tên thao tác trong sổ theo ngôn ngữ người dùng chọn |
 
 - PostgREST gọi `public.rest_pre_request()` của lõi đầu mỗi yêu cầu: chặn khách gọi hàm không do gói nào khai báo
   (`publicRpc`), rồi gọi móc của các gói (gói xã đặt biến RLS của công dân, `public.register_request_hook`). Cổng API vì
@@ -122,8 +122,13 @@ Các bước khi tự viết, theo mẫu [modules/doanh-nghiep](../modules/doanh
    trang danh mục, tab bật/tắt theo đơn vị; mẫu: danh mục "Loại đơn nghỉ phép" của gói doanh nghiệp,
    [cơ chế](../core/db/init/16-danh-muc.sql); khung do `make module-create` sinh có sẵn một danh mục mẫu, thêm
    `KIND="Tên loại"` thì có cả `tenantKind`); `registration` và
-   `identity` nếu gói có người dùng bên ngoài tự đăng ký (như công dân của gói xã); `api-docs.yaml` cạnh `module.json`
-   để trang tài liệu API hiện đường dẫn riêng của gói.
+   `identity` nếu gói có người dùng bên ngoài tự đăng ký (như công dân của gói xã); `i18n` cho bản dịch
+   (`{ "en": "i18n/en.json", "vi": "i18n/vi.json" }`, mỗi tệp là `{ "khóa": "văn bản" }`; tiếng Việt là chữ gốc trong
+   `module.json`, khóa theo cấu trúc `module.json` như `title`, `catalogs.<tên>.fields.<cột>.label`,
+   `agents.<tên>.title`, cộng khóa tự do `ledger.<thao tác>`, `status.<mã>`, `ui.<...>`; lõi nạp vào
+   `core_messages` và phục vụ mọi ứng dụng qua `/public/rpc/i18n_bundle`, `make module-validate` báo khóa sai, khóa thiếu;
+   [cơ chế](../core/db/init/18-ban-dia-hoa.sql); khung do `make module-create` sinh có sẵn `i18n/en.json`);
+   `api-docs.yaml` cạnh `module.json` để trang tài liệu API hiện đường dẫn riêng của gói.
    Hàm đổi trạng thái phải kiểm tra `public.is_workflow_call()` để mọi bước đi qua sơ đồ.
 5. **Cài gói:** `make module-validate NAME=<tên-gói>`, thêm tên gói vào `COMMUNEOS_MODULES` trong `.env`, chạy `make up`.
    Makefile không ghi cứng tên gói nào: mỗi gói đang cài thành một `--profile` cùng tên, và `modules/<tên-gói>/compose.yml`

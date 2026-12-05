@@ -39,6 +39,10 @@ export default defineEventHandler(async (event) => {
           message: status >= 500 ? 'Dịch vụ lõi chưa sẵn sàng' : String(e?.data?.message || 'Yêu cầu không hợp lệ'),
         },
       })
+    // Ghi nguyên nhân (mã lỗi mạng hoặc mã HTTP) để vận hành tra được; không ghi token, thân yêu cầu.
+    console.error(
+      `[core] ${method} /${path}: ${status ?? e?.cause?.cause?.code ?? e?.cause?.cause?.message ?? e?.cause?.message ?? e?.message}`,
+    )
     throw createError({ statusCode: 502, statusMessage: 'Không kết nối được API lõi' })
   }
 })

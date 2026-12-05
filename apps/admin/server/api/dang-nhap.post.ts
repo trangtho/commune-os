@@ -9,10 +9,14 @@ import { claims, type PortalTokens } from '../utils/portal-session'
 export default defineEventHandler(async (event) => {
   const { username, password, otp } = await readBody<{ username?: string; password?: string; otp?: string }>(event)
   if (!username || !password) {
-    throw createError({ statusCode: 400, statusMessage: 'Thiếu tên đăng nhập hoặc mật khẩu' })
+    throw createError({
+      statusCode: 400,
+      statusMessage: 'Thiếu tên đăng nhập hoặc mật khẩu',
+      data: { code: 'missing_credentials' },
+    })
   }
   if (otp && !/^[0-9]{6}$/.test(otp)) {
-    throw createError({ statusCode: 400, statusMessage: 'Mã xác thực gồm 6 chữ số' })
+    throw createError({ statusCode: 400, statusMessage: 'Mã xác thực gồm 6 chữ số', data: { code: 'otp_format' } })
   }
   const { keycloakUrl } = useRuntimeConfig(event)
   const body = new URLSearchParams({ grant_type: 'password', client_id: 'commune-app', username, password })
@@ -25,7 +29,11 @@ export default defineEventHandler(async (event) => {
     })
     const info = claims(res.access_token)
     if (!info.sub || !info.realm_access?.roles?.includes('sys_admin'))
-      throw createError({ statusCode: 403, statusMessage: 'Tài khoản này không có quyền quản trị hệ thống.' })
+      throw createError({
+        statusCode: 403,
+        statusMessage: 'Tài khoản này không có quyền quản trị hệ thống.',
+        data: { code: 'not_admin' },
+      })
     adminSession.save(event, res)
     setHeader(event, 'Cache-Control', 'no-store')
     return { authenticated: true, username: info.preferred_username || info.name || '', isSysAdmin: true }
@@ -37,25 +45,32 @@ export default defineEventHandler(async (event) => {
         statusCode: 403,
         statusMessage:
           'Tài khoản cần hoàn tất cài đặt (đổi mật khẩu hoặc bật xác thực hai lớp) ở trang tài khoản Keycloak trước.',
+        data: { code: 'setup_required' },
       })
     }
     if (reason.includes('disabled')) {
-      throw createError({ statusCode: 403, statusMessage: 'Tài khoản đang bị khóa.' })
+      throw createError({ statusCode: 403, statusMessage: 'Tài khoản đang bị khóa.', data: { code: 'disabled' } })
     }
     // Chỉ báo sai mật khẩu khi Keycloak trả đúng lỗi đó; Keycloak chưa chạy hay cấu hình sai thì báo rõ.
     if (e?.data?.error === 'invalid_grant') {
-      throw createError({ statusCode: 401, statusMessage: 'Sai tên đăng nhập, mật khẩu hoặc mã xác thực.' })
+      throw createError({
+        statusCode: 401,
+        statusMessage: 'Sai tên đăng nhập, mật khẩu hoặc mã xác thực.',
+        data: { code: 'invalid_credentials' },
+      })
     }
     if (!e?.response || e.response.status >= 500 || e.response.status === 404) {
       throw createError({
         statusCode: 503,
         statusMessage:
           'Hệ thống định danh (Keycloak) đang khởi động hoặc chưa kết nối được. Vui lòng thử lại sau khoảng 1 phút.',
+        data: { code: 'idp_unavailable' },
       })
     }
     throw createError({
       statusCode: 503,
       statusMessage: `Cấu hình đăng nhập với Keycloak chưa đúng (${e?.data?.error || e.response.status}). Chạy lại make up hoặc báo quản trị.`,
+      data: { code: 'idp_misconfigured' },
     })
   }
 })

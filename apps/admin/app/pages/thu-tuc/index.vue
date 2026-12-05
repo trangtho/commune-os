@@ -9,6 +9,7 @@ import { ArrowLeft, Search, Upload } from 'lucide-vue-next'
 // thủ tục cho từng xã làm ở trang của xã (Đơn vị → bấm vào xã → tab Thủ tục), hoặc ở trang chi tiết của thủ tục.
 const { procedures, tenants, loading, loadError, load, importPack } = useProcedures()
 onMounted(load)
+const { t } = useLang()
 
 const fileInput = ref<HTMLInputElement | null>(null)
 const error = ref<string | null>(null)
@@ -34,7 +35,7 @@ async function onFileChosen(event: Event) {
   notice.value = null
   error.value = await importPack(await file.text())
   if (!error.value) {
-    notice.value = `Đã nạp thủ tục từ tệp ${file.name}. Thủ tục mới chưa mở cho xã nào: bấm vào thủ tục để mở cho các xã.`
+    notice.value = t('procs.imported', { file: file.name })
   }
   input.value = ''
 }
@@ -46,14 +47,13 @@ async function onFileChosen(event: Event) {
       to="/goi-nghiep-vu"
       class="inline-flex items-center gap-1 text-sm font-semibold text-brand-700 hover:underline"
     >
-      <ArrowLeft class="h-4 w-4" aria-hidden="true" /> Gói nghiệp vụ
+      <ArrowLeft class="h-4 w-4" aria-hidden="true" /> {{ t('procs.back') }}
     </NuxtLink>
     <div class="mt-3 flex flex-wrap items-center justify-between gap-3">
       <div>
-        <h1 class="text-2xl font-bold">Thủ tục hành chính</h1>
+        <h1 class="text-2xl font-bold">{{ t('procs.title') }}</h1>
         <p class="mt-1 max-w-3xl text-slate-600">
-          Bộ thủ tục của gói xã, dùng chung cho các xã. Thêm thủ tục bằng tệp mô tả (pack.yaml), rồi mở cho từng xã ở
-          trang của xã hoặc ở trang chi tiết thủ tục.
+          {{ t('procs.lead') }}
         </p>
       </div>
       <div>
@@ -62,7 +62,7 @@ async function onFileChosen(event: Event) {
           type="file"
           accept=".yaml,.yml"
           class="sr-only"
-          aria-label="Chọn tệp mô tả thủ tục (pack.yaml)"
+          :aria-label="t('procs.chooseFile')"
           @change="onFileChosen"
         />
         <button
@@ -71,7 +71,7 @@ async function onFileChosen(event: Event) {
           @click="fileInput?.click()"
         >
           <Upload class="h-4 w-4" aria-hidden="true" />
-          Thêm thủ tục
+          {{ t('procs.add') }}
         </button>
       </div>
     </div>
@@ -89,34 +89,36 @@ async function onFileChosen(event: Event) {
 
     <div class="mt-6 flex flex-wrap items-center gap-3">
       <label class="relative block w-full max-w-sm">
-        <span class="sr-only">Tìm thủ tục</span>
+        <span class="sr-only">{{ t('procs.search') }}</span>
         <Search class="pointer-events-none absolute left-3 top-3 h-5 w-5 text-slate-400" aria-hidden="true" />
         <input
           v-model="query"
           type="search"
-          placeholder="Tìm theo mã hoặc tên thủ tục"
+          :placeholder="t('procs.searchPlaceholder')"
           class="h-11 w-full rounded-md border border-slate-300 pl-10 pr-3"
         />
       </label>
       <label class="flex items-center gap-2 text-sm">
-        Lĩnh vực
+        {{ t('tenant.field') }}
         <select v-model="category" class="h-11 rounded-md border border-slate-300 px-3">
-          <option value="">Tất cả</option>
+          <option value="">{{ t('tenants.all') }}</option>
           <option v-for="c in categories" :key="c" :value="c">{{ c }}</option>
         </select>
       </label>
-      <span class="text-sm text-slate-500">{{ visible.length }} / {{ procedures.length }} thủ tục</span>
+      <span class="text-sm text-slate-500">{{
+        t('procs.count', { shown: visible.length, total: procedures.length })
+      }}</span>
     </div>
 
     <div class="mt-4 overflow-x-auto rounded-lg border border-slate-200 bg-white">
       <table class="w-full min-w-[720px] text-left text-sm">
         <thead class="bg-slate-100 text-slate-700">
           <tr>
-            <th scope="col" class="px-4 py-3 font-semibold">Thủ tục</th>
-            <th scope="col" class="px-4 py-3 font-semibold">Lĩnh vực</th>
-            <th scope="col" class="px-4 py-3 font-semibold">Phiên bản</th>
-            <th scope="col" class="px-4 py-3 font-semibold">Hạn xử lý</th>
-            <th scope="col" class="px-4 py-3 font-semibold">Đang mở ở</th>
+            <th scope="col" class="px-4 py-3 font-semibold">{{ t('tenant.colProcedure') }}</th>
+            <th scope="col" class="px-4 py-3 font-semibold">{{ t('tenant.field') }}</th>
+            <th scope="col" class="px-4 py-3 font-semibold">{{ t('tenant.colVersion') }}</th>
+            <th scope="col" class="px-4 py-3 font-semibold">{{ t('tenant.colDeadline') }}</th>
+            <th scope="col" class="px-4 py-3 font-semibold">{{ t('procs.colOpenIn') }}</th>
           </tr>
         </thead>
         <tbody>
@@ -128,25 +130,19 @@ async function onFileChosen(event: Event) {
             </td>
             <td class="px-4 py-3">{{ p.category }}</td>
             <td class="px-4 py-3">{{ p.version }}</td>
-            <td class="px-4 py-3 whitespace-nowrap">{{ p.sla_days }} ngày</td>
+            <td class="px-4 py-3 whitespace-nowrap">{{ t('tenant.days', { n: p.sla_days }) }}</td>
             <td class="px-4 py-3 whitespace-nowrap">
               <span
                 class="rounded-full px-2.5 py-1 text-xs font-semibold"
                 :class="p.enabled_tenants.length === 0 ? 'bg-amber-100 text-amber-800' : 'bg-slate-100 text-slate-700'"
               >
-                {{ p.enabled_tenants.length }} / {{ tenants.length }} xã
+                {{ t('procs.openIn', { n: p.enabled_tenants.length, total: tenants.length }) }}
               </span>
             </td>
           </tr>
           <tr v-if="visible.length === 0">
             <td colspan="5" class="px-4 py-8 text-center text-slate-500">
-              {{
-                loading
-                  ? 'Đang tải...'
-                  : procedures.length
-                    ? 'Không có thủ tục nào khớp điều kiện tìm.'
-                    : 'Chưa có thủ tục nào.'
-              }}
+              {{ loading ? t('common.loading') : procedures.length ? t('procs.noMatch') : t('procs.empty') }}
             </td>
           </tr>
         </tbody>

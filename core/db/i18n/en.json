@@ -1,0 +1,8 @@
+{
+  "ledger.attachment": "File attached",
+  "ledger.agent_approved": "AI agent proposal approved",
+  "ledger.agent_rejected": "AI agent proposal rejected",
+  "ledger.agent_failed": "AI agent proposal could not be carried out",
+  "agents.theo-doi-tien-do.title": "Progress tracking",
+  "agents.theo-doi-tien-do.description": "Any workflow item of any module (cases, requests, tickets...) that is not finished and has had no step for 3 days: propose reminding the organization's staff. Built into the core; modules need not declare it."
+}

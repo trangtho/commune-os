@@ -28,13 +28,28 @@ export interface Catalog {
 
 export function useCatalogs() {
   const { api } = useApi()
-  const catalogs = useState<Catalog[]>('catalogs', () => [])
+  const { tm } = useCoreI18n()
+  const raw = useState<Catalog[]>('catalogs', () => [])
+  // Chữ của danh mục (tên, mô tả, nhãn cột, tên gói) theo ngôn ngữ đang chọn, khóa theo module.json của gói.
+  const catalogs = computed<Catalog[]>(() =>
+    raw.value.map((c) => {
+      const k = `catalogs.${c.name}`
+      return {
+        ...c,
+        module_title: tm(c.module, 'title', c.module_title),
+        kind_title: c.kind_title ? tm(c.module, 'tenantKind.title', c.kind_title) : c.kind_title,
+        title: tm(c.module, `${k}.title`, c.title),
+        description: c.description ? tm(c.module, `${k}.description`, c.description) : c.description,
+        fields: c.fields.map((f) => ({ ...f, label: tm(c.module, `${k}.fields.${f.name}.label`, f.label) })),
+      }
+    }),
+  )
 
   async function load() {
     try {
-      catalogs.value = await api<Catalog[]>('/catalogs')
+      raw.value = await api<Catalog[]>('/catalogs')
     } catch {
-      catalogs.value = []
+      raw.value = []
     }
   }
 

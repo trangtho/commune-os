@@ -43,6 +43,25 @@ got=$(curl -fsS -X POST -H 'Content-Type: application/json' -d '{}' "$GW/public/
 [ "$got" = "$MODULES" ] && ok "Gói đã cài khớp COMMUNEOS_MODULES ($got), xem công khai qua /public/rpc/public_platform" ||
   fail "Gói đã cài '$got', cần '$MODULES'"
 
+# 1b. Dịch thuật, bản địa hóa (Tầng 1): mỗi gói đã cài có khai báo "i18n" thì lõi trả đủ bản dịch tiếng Anh của gói
+# (đúng số khóa trong tệp), xem được khi chưa đăng nhập; ngôn ngữ chưa hỗ trợ thì về ngôn ngữ mặc định (vi).
+i18n=$(curl -fsS -X POST -H 'Content-Type: application/json' -d '{"p_lang":"en"}' "$GW/public/rpc/i18n_bundle" |
+  ROOT="$PWD" MODULES="$MODULES" python3 -c '
+import json, os, sys
+d = json.load(sys.stdin); bad = []
+if d["lang"] != "en" or "en" not in [l["code"] for l in d["locales"]]: bad.append("lang")
+for m in [x for x in os.environ["MODULES"].split(",") if x]:
+    man = json.load(open(os.path.join(os.environ["ROOT"], "modules", m, "module.json"), encoding="utf-8"))
+    f = man.get("i18n", {}).get("en")
+    if not f: continue
+    want = json.load(open(os.path.join(os.environ["ROOT"], "modules", m, f), encoding="utf-8"))
+    if d["modules"].get(m) != want: bad.append(m)
+print(",".join(bad) or "ok")') || i18n="không đọc được"
+fb=$(curl -fsS -X POST -H 'Content-Type: application/json' -d '{"p_lang":"xx"}' "$GW/public/rpc/i18n_bundle" |
+  python3 -c 'import json,sys; print(json.load(sys.stdin)["lang"])') || fb="?"
+[ "$i18n" = ok ] && [ "$fb" = vi ] && ok "Bản dịch của lõi và các gói đầy đủ qua /public/rpc/i18n_bundle; ngôn ngữ lạ về tiếng Việt" ||
+  fail "Bản dịch: $i18n, ngôn ngữ lạ trả '$fb'"
+
 # 2. Không có token thì không đọc được API dữ liệu; quản trị hệ thống đọc được danh sách gói, đơn vị.
 QT=$(token "$ADMIN_USER" "$ADMIN_PASS")
 c1=$(code "$GW/rest/tenants"); c2=$(code -H "Authorization: Bearer $QT" "$GW/rest/modules")

@@ -1,0 +1,10 @@
+{
+  "ledger.submitted": "Gửi đơn",
+  "ledger.dept_approved": "Trưởng phòng duyệt",
+  "ledger.approved": "Đồng ý",
+  "ledger.rejected": "Từ chối",
+  "status.submitted": "Chờ trưởng phòng duyệt",
+  "status.dept_approved": "Chờ duyệt bước cuối",
+  "status.approved": "Đã duyệt",
+  "status.rejected": "Không đồng ý"
+}

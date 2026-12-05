@@ -26,12 +26,13 @@ function field(text: string, key: string): string | null {
  * Đọc các trường của pack.yaml theo đúng mẫu packs/_template. Đây không phải bộ đọc
  * YAML đầy đủ: tệp phải giữ đúng cấu trúc của mẫu.
  */
-export function parsePackYaml(text: string): Pack | string {
+// Lỗi trả về là mã ('pack_format'); useProcedures dịch theo ngôn ngữ đang chọn.
+export function parsePackYaml(text: string): Pack | 'pack_format' {
   const code = field(text, 'code')
   const name = field(text, 'name')
   const version = field(text, 'version')
   if (!code || !name || !version) {
-    return 'Tệp không đúng mẫu: thiếu mã, tên hoặc phiên bản của thủ tục.'
+    return 'pack_format'
   }
 
   const documents: RequiredDocument[] = []
@@ -64,6 +65,7 @@ export function parsePackYaml(text: string): Pack | string {
 
 export function useProcedures() {
   const { api } = useApi()
+  const { t } = useLang()
   const procedures = useState<Procedure[]>('procedures', () => [])
   const tenants = useState<Tenant[]>('procedure-tenants', () => [])
   const loading = ref(false)
@@ -73,7 +75,7 @@ export function useProcedures() {
     loading.value = true
     loadError.value = null
     try {
-      const [p, t, xa] = await Promise.all([
+      const [p, all, xa] = await Promise.all([
         api<Procedure[]>(
           '/procedures?select=id,title,category,summary,version,sla_days,updated_at,enabled_tenants&order=category,title',
         ),
@@ -83,7 +85,7 @@ export function useProcedures() {
       procedures.value = p
       // Thủ tục là của gói xã: chỉ đơn vị đang dùng gói xã (doanh nghiệp... không hiện; lõi cũng chặn mở thủ tục cho họ).
       const usesXa = new Set(xa.map((m) => m.tenant_code))
-      tenants.value = t.filter((x) => usesXa.has(x.code))
+      tenants.value = all.filter((x) => usesXa.has(x.code))
     } catch (e) {
       loadError.value = (e as Error).message
     } finally {
@@ -94,7 +96,7 @@ export function useProcedures() {
   /** Nạp gói từ nội dung pack.yaml. Trả về thông báo lỗi, hoặc null nếu thành công. */
   async function importPack(yamlText: string): Promise<string | null> {
     const pack = parsePackYaml(yamlText)
-    if (typeof pack === 'string') return pack
+    if (pack === 'pack_format') return t('error.packFormat')
     try {
       await api('/rpc/import_procedure', {
         method: 'POST',

@@ -9,14 +9,24 @@ import type { Module, TenantModule } from '~/types'
 
 export function useModules() {
   const { api } = useApi()
-  const modules = useState<Module[]>('modules', () => [])
+  const { t } = useLang()
+  const { tm } = useCoreI18n()
+  const raw = useState<Module[]>('modules', () => [])
+  // Tên gói, tên loại đơn vị theo ngôn ngữ đang chọn (bản dịch của gói ở lõi; thiếu thì chữ gốc).
+  const modules = computed<Module[]>(() =>
+    raw.value.map((m) => ({
+      ...m,
+      title: tm(m.name, 'title', m.title),
+      kind_title: m.kind_title ? tm(m.name, 'tenantKind.title', m.kind_title) : m.kind_title,
+    })),
+  )
   const tenantModules = useState<TenantModule[]>('tenant-modules', () => [])
   const error = ref<string | null>(null)
 
   async function load() {
     error.value = null
     try {
-      ;[modules.value, tenantModules.value] = await Promise.all([
+      ;[raw.value, tenantModules.value] = await Promise.all([
         api<Module[]>('/modules'),
         api<TenantModule[]>('/tenant_modules'),
       ])
@@ -37,7 +47,7 @@ export function useModules() {
       .map((m) => ({ code: m.kind_code as string, title: m.kind_title || (m.kind_code as string) })),
   )
   const kindTitle = (kind: string | null | undefined) =>
-    kinds.value.find((k) => k.code === kind)?.title ?? 'Chưa phân loại'
+    kinds.value.find((k) => k.code === kind)?.title ?? t('common.unclassified')
   /** Gói dùng được cho một loại đơn vị: gói không giới hạn loại, hoặc có loại này trong danh sách. */
   const modulesForKind = (kind: string | null | undefined) =>
     modules.value.filter((m) => !m.tenant_kinds?.length || (!!kind && m.tenant_kinds.includes(kind)))

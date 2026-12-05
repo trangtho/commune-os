@@ -96,12 +96,13 @@ async function login() {
           </p>
         </div>
         <div>
-          <label class="field-label">Tên đăng nhập</label
-          ><input v-model="username" class="field" required autocomplete="username" />
+          <label class="field-label" for="login-username">Tên đăng nhập</label
+          ><input id="login-username" v-model="username" class="field" required autocomplete="username" />
         </div>
         <div>
-          <label class="field-label">Mật khẩu</label
+          <label class="field-label" for="login-password">Mật khẩu</label
           ><input
+            id="login-password"
             v-model="password"
             class="field"
             type="password"
