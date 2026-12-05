@@ -10,6 +10,8 @@ SPDX-License-Identifier: Apache-2.0
 [![REUSE](https://img.shields.io/badge/REUSE-3.3-green)](REUSE.toml)
 [![Phát hành](https://img.shields.io/github/v/release/trangtho/commune-os?label=ph%C3%A1t%20h%C3%A0nh)](https://github.com/trangtho/commune-os/releases/latest)
 
+**Tiếng Việt** · [English](README.en.md)
+
 **Lõi mở DX-OS (DX-OS Open-Core) cho tổ chức nhiều đơn vị, có các gói nghiệp vụ cắm/rút. Ứng dụng minh họa chính:
 dịch vụ hành chính cấp xã.**
 
@@ -26,6 +28,8 @@ các gói, bật bằng biến `COMMUNEOS_MODULES`, không cần sửa mã của
 
 Bài dự thi Phần mềm nguồn mở, Olympic Tin học Sinh viên Việt Nam (OLP) 2026, chủ đề "Xây dựng Hệ điều hành Chuyển
 đổi số bằng Công nghệ Lõi nguồn mở (DX-OS Open-Core)".
+
+**Nhóm dự thi:** T07_WARRIORS_3, Học viện Kỹ thuật và Công nghệ an ninh.
 
 ### Dành cho ban giám khảo
 
@@ -149,7 +153,7 @@ gói: [docs/LOI_DUNG_CHUNG.md](docs/LOI_DUNG_CHUNG.md).
 | --- | --- | --- |
 | `identity`, `identity-setup` | Keycloak | SSO, MFA (TOTP), tài khoản theo đơn vị và vai trò |
 | `gateway` | Apache APISIX | `/rest`, `/workflow`, `/files`, `/lake`, `/accounts`, `/ai` (kiểm JWT), `/public` (khách), `/docs` |
-| `db`, `rest` | PostgreSQL 17 + pgvector, PostgREST | Dữ liệu có cấu trúc, API tự sinh, RLS theo đơn vị |
+| `db`, `rest` | PostgreSQL 17 + pgvector, PostgREST | Dữ liệu có cấu trúc, API tự sinh, RLS theo đơn vị, bản dịch (`api.i18n_bundle`) |
 | `workflow-engine`, `orchestrator` | Flowable, Node.js | Quy trình BPMN, việc định kỳ cho mọi gói |
 | `storage`, `files` | SeaweedFS, Node.js | Kho S3 cho giấy tờ; kiểm tra định dạng, SHA-256 ([core/files](core/files/README.md)) |
 | `antivirus` | ClamAV | Kiểm dịch mã độc mọi tệp tải lên trước khi lưu; không quét được thì từ chối |
@@ -293,7 +297,7 @@ Mọi cấu hình nằm trong `.env`, có chú thích từng biến trong [.env.
 | Sao lưu, khôi phục | `make backup`, `make restore BACKUP=...` ([core/backup](core/backup/README.md)) |
 | Tự phục hồi dịch vụ | `make heal`: dựng lại dịch vụ bị dừng hoặc mất, khởi động lại dịch vụ không đạt healthcheck |
 | Tự cập nhật theo Git (GitOps) | `make gitops-install` trên máy chủ ([core/ops](core/ops/README.md#tự-cập-nhật-theo-git-gitops)) |
-| Giám sát hệ thống | `make monitoring-up`: Prometheus, Grafana (http://localhost:3300), Alertmanager |
+| Giám sát hệ thống | `make monitoring-up`: Prometheus, Grafana (http://localhost:3300), Alertmanager. Grafana chỉ mở trên 127.0.0.1; xem từ máy khác thì dùng đường hầm SSH và đặt `GRAFANA_PUBLIC_URL` |
 | IT/OT mô phỏng | `make iot-up`: broker MQTT, worker, thiết bị ảo ([gói quản lý thiết bị](modules/quan-ly-thiet-bi/README.md)) |
 | Chọn gói nghiệp vụ | `COMMUNEOS_MODULES=xa,doanh-nghiep`; để rỗng thì chỉ chạy lõi |
 
