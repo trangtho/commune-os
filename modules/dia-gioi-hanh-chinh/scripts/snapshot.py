@@ -64,7 +64,7 @@ def render(root=ROOT):
     out = ["-- SPDX-FileCopyrightText: 2026 CommuneOS Contributors",
            "-- SPDX-FileCopyrightText: Địa Chỉ Việt (diachiviet.com)",
            "-- SPDX-FileCopyrightText: 2021 Thang Le Quoc",
-           "-- SPDX-License-Identifier: Apache-2.0 AND CC-BY-4.0 AND MIT",
+           "-- SPDX-License-" + "Identifier: Apache-2.0 AND CC-BY-4.0 AND MIT",
            "-- Generated from data/*.csv by scripts/snapshot.py; source: https://diachiviet.com/du-lieu-mo/",
            "-- See data/UPSTREAM-NOTICE. Do not edit manually.", "BEGIN;",
            "SET LOCAL standard_conforming_strings = on;",
