@@ -10,6 +10,10 @@ export const vi = {
   'lang.en': 'English',
 
   'app.subtitle': 'Quản trị hệ thống',
+  'footer.label': 'Thông tin phần mềm',
+  'footer.line': 'CommuneOS {version} · Phần mềm nguồn mở, giấy phép Apache-2.0',
+  'footer.source': 'Mã nguồn',
+  'footer.team': 'Nhóm ASET_1',
   'nav.label': 'Điều hướng chính',
   'nav.overview': 'Tổng quan',
   'nav.tenants': 'Đơn vị',
@@ -18,6 +22,7 @@ export const vi = {
   'nav.agents': 'Tác tử AI',
   'nav.status': 'Tình trạng hệ thống',
   'nav.monitoring': 'Giám sát hệ thống',
+  'nav.quality': 'Trung tâm kiểm định',
   'session.signedInAs': 'Đang đăng nhập:',
   'session.logout': 'Đăng xuất',
   'session.logoutAs': 'Đăng xuất ({name})',
@@ -403,6 +408,7 @@ export const vi = {
   'quality.serviceStatus': 'Tình trạng dịch vụ',
   'quality.monitor': 'Giám sát',
   'quality.modules': 'Gói nghiệp vụ',
+  'quality.related': 'Trang liên quan',
   'quality.process': 'Phân tích quy trình thực tế',
   'quality.processLead':
     'Số liệu từ sổ ghi nhận trong 30 ngày đã kết thúc. Các cạnh là hành động quan sát được, không phải kết luận tuân thủ BPMN. P90 lớn là ứng viên cần rà soát, không tự động xác định nguyên nhân chậm.',

@@ -58,7 +58,10 @@ export default defineNuxtPlugin(() => {
       ]
     return []
   }
+  // Khách chưa đăng nhập không có hồ sơ, thông báo riêng: không gọi các API cần đăng nhập (tránh lỗi 401 lặp lại).
+  const auth = useNuxtData<{ authenticated: boolean }>('citizen-auth')
   function scheduleRefresh(resource: string) {
+    if ((resource === 'applications' || resource === 'notifications') && !auth.data.value?.authenticated) return
     for (const key of selectKeys(resource)) pending.add(key)
     if (refreshTimer) return
     refreshTimer = setTimeout(() => {

@@ -21,6 +21,7 @@ import {
 } from 'lucide-vue-next'
 import type { Application, ApplicationStatus, Notice, Staff } from '~/types/models'
 const route = useRoute()
+const config = useRuntimeConfig()
 const showMobile = ref(false)
 const showAccount = ref(false)
 function closeMenus() {
@@ -321,6 +322,10 @@ async function logout() {
           <h1 class="commune-hero-title mb-4 text-xl font-bold text-ink sm:text-2xl">{{ header }}</h1>
           <slot />
         </div>
+        <footer class="commune-footer" aria-label="Thông tin phần mềm">
+          CommuneOS {{ config.public.appVersion }} · Phần mềm nguồn mở, giấy phép Apache-2.0 ·
+          <a :href="config.public.sourceUrl" target="_blank" rel="noopener noreferrer">Mã nguồn</a> · Nhóm ASET_1
+        </footer>
       </main>
     </div>
   </div>

@@ -38,3 +38,7 @@ body {
   .admin-sheet { padding: clamp(.75rem, 3vw, 1rem); }
   .admin-sheet :where(input:not([type=checkbox]):not([type=radio]), select, textarea) { max-width: 100%; min-height: 2.5rem; font-size: 1rem; }
 }
+
+/* Chân trang: dưới nội dung trang. */
+.admin-footer { margin-top: 12px; padding: 8px 4px 4px; font-size: 12px; line-height: 1.6; color: #475569; overflow-wrap: anywhere; }
+.admin-footer a { color: #4338ca; font-weight: 600; text-decoration: underline; text-underline-offset: 2px; }

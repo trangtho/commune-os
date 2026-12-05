@@ -724,3 +724,15 @@ html.citizen-access-large .citizen-home-case-row { min-height: 46px; }
   .citizen-subpage-workspace .panel,
   .citizen-subpage-workspace .stat-tile { background: white !important; box-shadow: none !important; }
 }
+
+/* Chân trang: nằm cuối vùng nội dung cuộn, không chiếm chỗ cố định trên màn hình. */
+.citizen-footer { margin-top: 14px; padding: 12px 4px 4px; border-top: 1px solid #dbe6f4; font-size: 12px; line-height: 1.6; color: #475569; }
+.citizen-footer p { margin: 0; overflow-wrap: anywhere; }
+.citizen-footer a { color: #1d4ed8; font-weight: 600; text-decoration: underline; text-underline-offset: 2px; }
+.citizen-footer-links { display: flex; flex-wrap: wrap; gap: 4px 16px; margin-bottom: 6px; }
+.citizen-footer-links a { text-decoration: none; }
+.citizen-footer-links a:hover, .citizen-footer-links a:focus-visible { text-decoration: underline; }
+
+.citizen-install {
+  @apply mb-3 flex flex-wrap items-center gap-3 rounded-lg border border-brand-100 bg-white/90 px-3 py-2.5 text-xs text-muted shadow-sm sm:flex-nowrap;
+}

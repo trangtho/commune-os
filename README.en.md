@@ -22,14 +22,14 @@ modules, enabled through the `COMMUNEOS_MODULES` variable without changing core 
 
 | Module | Contents |
 | --- | --- |
-| [`xa`](modules/xa/README.md) | Commune administration: citizen portal, staff screens, procedure catalog, cases, AI assistant |
+| [`xa`](modules/xa/README.md) | Commune administration: citizen portal, staff screens, procedure catalog, cases, AI assistant, administrative units data |
 | [`doanh-nghiep`](modules/doanh-nghiep/README.md) | Enterprise example: "Company A" approves leave requests on the same core |
 | [`quan-ly-thiet-bi`](modules/quan-ly-thiet-bi/README.md) | Simulated IT/OT convergence: virtual devices over MQTT, digital twin, hot/warm/cold data (PostgreSQL → Parquet, DuckDB) |
 
-Entry for the Open Source Software track of the Vietnam Student Informatics Olympiad (OLP) 2026, theme "Building a
+Entry for the Open Source Software track of the 35th Vietnam Student Informatics Olympiad (OLP'26), theme "Building a
 Digital Transformation Operating System with Open-Source Core Technology (DX-OS Open-Core)".
 
-**Team:** T07_WARRIORS_3, Học viện Kỹ thuật và Công nghệ an ninh.
+**Team:** ASET_1, Học viện Kỹ thuật và Công nghệ an ninh.
 
 User interfaces, documentation and commit messages are written in Vietnamese, the language of the target users. The
 system administration portal can switch to English, and the core serves translations for every module (see
@@ -98,6 +98,11 @@ Administrative reference data integrated into [`xa`](modules/xa/dia-gioi/README.
   between Vietnamese and English.
 - **Automated operations.** One `make up` builds everything; GitOps updates to the latest release tag, backs up before
   updating, rolls back on failure; every uploaded file goes through malware scanning.
+- **Open data and the new administrative units.** The commune package ships 34 provinces, 3,321 communes/wards/special
+  zones, old-to-new address mapping and postal codes (Địa Chỉ Việt, CC BY 4.0); the procedure catalog is published as
+  JSON/CSV.
+- **Analysis and quality assurance.** The Quality Center in the administration portal: process analysis from the
+  ledger, workload simulation, coordination of AI agent proposals, equipment inspection priority, test evidence.
 
 ## Screenshots
 
@@ -116,6 +121,13 @@ Captured from a running system with the sample data of `make demo` (simulated da
 | Organizations, system-wide activity, data sources and quality | Status of each core service, rechecked every 30 seconds |
 | ![Business modules in English: module names, organization types and catalogs from the core translations](docs/images/admin-goi-en.jpg) | ![AI agents in English: core and module agents](docs/images/admin-tac-tu-en.jpg) |
 | Business modules (English): module texts come from the core translations | AI agents with human approval, from the core and from each module |
+| ![Quality center: process analysis from the ledger, mean time and P90](docs/images/admin-kiem-dinh.jpg) | ![Administrative units catalog: 34 provinces, 3,321 communes, lookup and mapping](docs/images/admin-dia-gioi.jpg) |
+| Quality center: observed process, workload simulation, agents, equipment, test evidence | Administrative units: lookup, old-address mapping, organization links |
+
+| Open data and software information (citizen portal) | |
+| --- | --- |
+| ![Administrative units and postal code lookup on the citizen portal, with data attribution](docs/images/citizen-dia-gioi.jpg) | ![Footer: version, Apache-2.0 license, source code, team, data source](docs/images/citizen-chan-trang.jpg) |
+| New administrative units, postal codes, old-to-new address mapping | Footer: version, license, source code link, team ASET_1 |
 
 ## Architecture
 
@@ -305,6 +317,8 @@ citizens register themselves at `/dang-ky`. New accounts must change their tempo
 | `make test-citizen`, `make test-commune` | Unit tests of the two applications |
 | `make e2e-citizen` | User interface tests with Playwright, run in Docker |
 | `make test-architecture` | Architecture contract: applications call the core only through the gateway, shared code stays in sync, module texts come from the core translations |
+| `make test-competitive`, `make test-advantages` | Extended capabilities, analysis and quality assurance (no Docker needed) |
+| `make test-administrative-data` | Administrative units data: sources, consistent codes, identical SQL regeneration |
 | `make test-sdk`, `make module-validate` | Module SDK, `module.json` of every module (including translations) |
 | `make monitoring-test`, `make iot-test`, `make iot-sql-test` | Monitoring configuration; IT/OT module |
 | `make gitops-test` | GitOps: updates by tag, rollback on failure, detection of manual edits (simulated Git repository) |

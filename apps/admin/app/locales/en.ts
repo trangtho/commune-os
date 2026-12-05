@@ -10,6 +10,10 @@ export const en: Messages = {
   'lang.en': 'English',
 
   'app.subtitle': 'System administration',
+  'footer.label': 'Software information',
+  'footer.line': 'CommuneOS {version} · Open-source software, Apache-2.0 license',
+  'footer.source': 'Source code',
+  'footer.team': 'Team ASET_1',
   'nav.label': 'Main navigation',
   'nav.overview': 'Overview',
   'nav.tenants': 'Organizations',
@@ -18,6 +22,7 @@ export const en: Messages = {
   'nav.agents': 'AI agents',
   'nav.status': 'System status',
   'nav.monitoring': 'Monitoring',
+  'nav.quality': 'Quality center',
   'session.signedInAs': 'Signed in as:',
   'session.logout': 'Sign out',
   'session.logoutAs': 'Sign out ({name})',
@@ -394,7 +399,8 @@ export const en: Messages = {
   'quality.all': 'All organizations',
   'quality.serviceStatus': 'Service status',
   'quality.monitor': 'Monitoring',
-  'quality.modules': 'Business packages',
+  'quality.modules': 'Business modules',
+  'quality.related': 'Related pages',
   'quality.process': 'Process analytics',
   'quality.processLead':
     'Ledger data from the last 30 completed days. Edges represent observed actions, not BPMN conformance. A high P90 identifies a candidate for review, not the cause of a delay.',

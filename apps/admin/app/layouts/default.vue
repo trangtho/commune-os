@@ -3,7 +3,17 @@ SPDX-FileCopyrightText: 2026 CommuneOS Contributors
 SPDX-License-Identifier: Apache-2.0
 -->
 <script setup lang="ts">
-import { Activity, BarChart3, Bot, Building2, LayoutDashboard, LogOut, Package, ScrollText } from 'lucide-vue-next'
+import {
+  Activity,
+  BarChart3,
+  Bot,
+  Building2,
+  LayoutDashboard,
+  LogOut,
+  Package,
+  ScrollText,
+  ShieldCheck,
+} from 'lucide-vue-next'
 
 const { username, logout } = useAuth()
 const { t, lang } = useLang()
@@ -12,6 +22,7 @@ const { load: loadCoreI18n } = useCoreI18n()
 onMounted(loadCoreI18n)
 watch(lang, loadCoreI18n)
 const route = useRoute()
+const config = useRuntimeConfig()
 // Thanh bên cố định, không dài thêm theo số gói: danh mục riêng của từng gói (mục "catalogs" của module.json) vào từ
 // trang "Gói nghiệp vụ".
 const menu = [
@@ -23,7 +34,7 @@ const menu = [
   { to: '/tac-tu', label: 'nav.agents', icon: Bot },
   { to: '/tinh-trang', label: 'nav.status', icon: Activity },
   { to: '/giam-sat', label: 'nav.monitoring', icon: BarChart3 },
-  { to: '/kiem-dinh-he-thong', label: 'quality.title', icon: BarChart3 },
+  { to: '/kiem-dinh-he-thong', label: 'nav.quality', icon: ShieldCheck },
 ] as const
 const under = (to: string) => route.path === to || route.path.startsWith(`${to}/`)
 const isActive = (item: (typeof menu)[number]) =>
@@ -49,11 +60,11 @@ const isActive = (item: (typeof menu)[number]) =>
           :to="item.to"
           :aria-current="isActive(item) ? 'page' : undefined"
           :class="[
-            'flex items-center gap-3 whitespace-nowrap rounded-lg px-3 py-2.5 text-sm font-semibold transition',
+            'flex items-center gap-3 whitespace-nowrap rounded-lg px-3 py-2.5 text-sm font-semibold transition md:whitespace-normal',
             isActive(item) ? 'bg-brand-100 text-brand-800' : 'text-slate-700 hover:bg-brand-50',
           ]"
         >
-          <component :is="item.icon" class="h-[18px] w-[18px]" aria-hidden="true" />
+          <component :is="item.icon" class="h-[18px] w-[18px] shrink-0" aria-hidden="true" />
           {{ t(item.label) }}
         </NuxtLink>
       </nav>
@@ -75,6 +86,13 @@ const isActive = (item: (typeof menu)[number]) =>
 
     <main class="admin-content min-w-0 flex-1 p-3 md:p-0">
       <div class="admin-sheet"><slot /></div>
+      <footer class="admin-footer" :aria-label="t('footer.label')">
+        {{ t('footer.line', { version: config.public.appVersion }) }} ·
+        <a :href="String(config.public.sourceUrl)" target="_blank" rel="noopener noreferrer">{{
+          t('footer.source')
+        }}</a>
+        · {{ t('footer.team') }}
+      </footer>
       <div class="mt-3 flex flex-wrap items-center gap-3 md:hidden">
         <button
           type="button"
