@@ -63,7 +63,7 @@ jobs:
             echo "Mã nguồn (\`commune-os-$VER.tar.gz\`), SBOM và mã băm kèm theo bên dưới. Kiểm tra tệp tải về: \`sha256sum -c SHA256SUMS\`."
             echo "Bản phát hành chính thức là tệp .tar.gz ở trên; hai mục \"Source code\" do GitHub tự thêm vào mọi bản phát hành."
             echo
-            echo "Cài đặt: xem [README](https://github.com/$GITHUB_REPOSITORY/blob/$GITHUB_REF_NAME/README.md#dựng-từ-mã-nguồn)."
+            echo "Cài đặt: xem [README](https://github.com/$GITHUB_REPOSITORY/blob/$GITHUB_REF_NAME/README.md#bắt-đầu-nhanh)."
             echo
             awk -v v="## [$VER]" 'index($0, v) == 1 { on = 1; next } on && /^## \[/ { exit } on' CHANGELOG.md
           } > "$RUNNER_TEMP/notes.md"

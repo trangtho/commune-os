@@ -11,6 +11,16 @@ Mọi thay đổi đáng chú ý của dự án được ghi tại đây.
 
 ## [Chưa phát hành]
 
+## [0.2.0] - 2026-12-06
+
+Bản dự thi OLP 2026 của nhóm T07_WARRIORS_3 (Học viện Kỹ thuật và Công nghệ an ninh). So với 0.1.0: lõi dùng
+chung cho nhiều gói nghiệp vụ (xã, doanh nghiệp, giám sát thiết bị) và bộ công cụ viết gói; đủ bốn nguyên lý kỹ
+thuật của đề: hồ dữ liệu Parquet (vòng đời dữ liệu), IT/OT với bản sao số, phả hệ và kiểm tra chất lượng trên báo
+cáo tổng hợp, kiểm dịch mã độc bắt buộc cùng GitOps tự cập nhật và tự phục hồi; dịch vụ dịch thuật và bản địa hóa
+của lõi, bảng quản trị song ngữ Việt - Anh; tác tử AI có người duyệt, OCR, ký số Ed25519 sổ ghi nhận, mã truy vết;
+dựng và kiểm thử trên Linux, macOS, Windows, amd64 và arm64; sao lưu, khôi phục được kiểm thử tự động. Chi tiết
+từng thay đổi bên dưới.
+
 ### Thêm (dịch thuật và bản địa hóa của lõi, 2026-12-05)
 
 - Dịch vụ bản địa hóa dùng chung ở Tầng 1 (`core/db/init/18-ban-dia-hoa.sql`): ngôn ngữ hỗ trợ (`vi` mặc định, `en`),
@@ -899,5 +909,6 @@ quản trị hệ thống. Kiểm thử: `make test` 46 kiểm tra qua cổng AP
 - Cải tiến `/api/health` để kiểm tra bảng, quyền và thủ tục đã được nạp.
 - Thêm `make repair-db`, `make doctor` và thông báo lỗi dễ xử lý trên giao diện.
 
-[Chưa phát hành]: https://github.com/trangtho/commune-os/compare/v0.1.0...HEAD
+[Chưa phát hành]: https://github.com/trangtho/commune-os/compare/v0.2.0...HEAD
+[0.2.0]: https://github.com/trangtho/commune-os/compare/v0.1.0...v0.2.0
 [0.1.0]: https://github.com/trangtho/commune-os/releases/tag/v0.1.0
