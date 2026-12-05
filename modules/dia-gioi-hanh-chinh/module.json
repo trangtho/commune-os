@@ -1,0 +1,28 @@
+{
+  "name": "dia-gioi-hanh-chinh",
+  "title": "Danh mục địa giới hành chính Việt Nam",
+  "version": "0.1.0",
+  "db": [
+    "db/01-schema.sql",
+    "db/02-snapshot.sql",
+    "db/03-api.sql"
+  ],
+  "i18n": {
+    "en": "i18n/en.json",
+    "vi": "i18n/vi.json"
+  },
+  "publicRpc": [
+    "administrative_dataset_info",
+    "administrative_provinces",
+    "administrative_wards",
+    "administrative_resolve_address"
+  ],
+  "catalogs": [
+    {
+      "name": "dia-gioi",
+      "title": "Địa giới hành chính",
+      "description": "Tra cứu địa giới, đối chiếu địa chỉ và liên kết đơn vị đang vận hành.",
+      "page": "/don-vi-hanh-chinh"
+    }
+  ]
+}

@@ -30,6 +30,7 @@ watch(search, () => (page.value = 1))
   <div class="space-y-4">
     <section class="panel space-y-3 p-4 sm:p-6">
       <h2 class="text-xl font-black">Danh mục dữ liệu công khai</h2>
+      <NuxtLink to="/dia-gioi-hanh-chinh" class="btn-outline">Tra cứu địa giới hành chính và mã bưu chính</NuxtLink>
       <p class="text-sm text-muted">
         Chỉ chứa thủ tục đã công bố và yêu cầu giấy tờ; không chứa thông tin công dân, hồ sơ hoặc tài khoản. Dữ liệu
         minh họa cần đối chiếu quy định hiện hành. Giấy phép tái sử dụng dữ liệu cần được cơ quan có thẩm quyền xác

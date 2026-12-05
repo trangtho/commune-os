@@ -14,6 +14,15 @@ Quy tắc: thêm một dòng vào bảng trong cùng pull request đưa thành p
 vào dự án. Trước khi thêm, mở tệp LICENSE của dự án đó để xác nhận giấy phép
 thuộc danh sách OSI (https://opensource.org/licenses).
 
+## Dữ liệu mở đóng gói (không phải thư viện phần mềm)
+
+| Thành phần | Snapshot | Giấy phép dữ liệu | Nguồn / vai trò |
+| --- | --- | --- | --- |
+| Địa Chỉ Việt – đơn vị hành chính Việt Nam | 2026-11-02 (văn bản đến 20/09/2026 theo nguồn) | CC BY 4.0 | [Dữ liệu mở](https://diachiviet.com/du-lieu-mo/), danh mục tỉnh/xã và đối chiếu cũ–mới |
+| Danh mục hành chính cũ của Thang Le Quoc (được nguồn sử dụng) | 01/03/2025 theo nguồn | MIT | [vietnamese-provinces-database](https://github.com/thanglequoc/vietnamese-provinces-database) |
+
+CC BY 4.0 là giấy phép dữ liệu, không phải giấy phép phần mềm OSI; mã tích hợp của CommuneOS vẫn là Apache-2.0. Dữ liệu và SQL được sinh từ dữ liệu giữ nguyên thông báo ghi công tại `modules/dia-gioi-hanh-chinh/data/UPSTREAM-NOTICE`. Không nhập mã nguồn của dự án ngoài, không thêm thư viện phần mềm mới.
+
 ## Dịch vụ (ảnh container)
 
 | Thành phần    | Phiên bản | Giấy phép          | Nguồn                                      | Dùng để                                     |

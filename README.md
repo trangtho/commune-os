@@ -341,6 +341,7 @@ dữ liệu giả lập) không được đưa ra Internet; triển khai thật 
 | Tài liệu | Nội dung |
 | --- | --- |
 | [docs/](docs/README.md) | Mục lục tài liệu |
+| [Danh mục địa giới hành chính](modules/dia-gioi-hanh-chinh/README.md) | Gói tùy chọn dữ liệu địa giới, mã bưu chính, đối chiếu địa chỉ và liên kết đơn vị |
 | [docs/LOI_DUNG_CHUNG.md](docs/LOI_DUNG_CHUNG.md) | Ranh giới lõi và gói, hợp đồng `module.json` |
 | [docs/PORTAL_ARCHITECTURE.md](docs/PORTAL_ARCHITECTURE.md) | Kiến trúc ba ứng dụng: phiên đăng nhập, gọi lõi qua cổng |
 | [core/README.md](core/README.md) | Các dịch vụ của lõi |

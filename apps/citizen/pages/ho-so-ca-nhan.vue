@@ -11,6 +11,7 @@ const { data: auth } = await useFetch<{ authenticated: boolean; authMethod?: str
 const { data: profile, error, refresh } = await useFetch<Profile>('/api/profile', { key: 'citizen-profile' })
 const form = reactive({ display_name: '', email: '', phone: '', address: '' })
 const editing = ref(false)
+const showAddressLookup = ref(false)
 watch(
   profile,
   (v) => {
@@ -23,6 +24,13 @@ watch(
   },
   { immediate: true },
 )
+function toggleAddressLookup(event: Event) {
+  showAddressLookup.value = (event.target as HTMLDetailsElement).open
+}
+function chooseAddress(address: string) {
+  editing.value = true
+  form.address = address
+}
 const busy = ref(false)
 const result = ref('')
 const success = ref(false)
@@ -119,6 +127,10 @@ async function save() {
         <div>
           <label for="profile-address" class="field-label">Địa chỉ</label
           ><input id="profile-address" v-model="form.address" class="field" maxlength="250" />
+          <details class="mt-2" @toggle="toggleAddressLookup">
+            <summary class="cursor-pointer text-sm text-brand-700">Tra cứu và chuẩn hóa địa chỉ</summary>
+            <AdministrativeAddressLookup v-if="showAddressLookup" profile @choose="chooseAddress" />
+          </details>
         </div>
       </div>
       <p

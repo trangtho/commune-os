@@ -1,0 +1,34 @@
+# SPDX-FileCopyrightText: 2026 CommuneOS Contributors
+# SPDX-License-Identifier: Apache-2.0
+name: Administrative dataset
+on:
+  pull_request:
+  push:
+    branches: [main]
+permissions:
+  contents: read
+jobs:
+  dataset:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - uses: actions/setup-node@v4
+        with:
+          node-version-file: core/ops/.nvmrc
+      - run: make test-administrative-data
+      - run: node core/sdk/module-sdk.mjs validate dia-gioi-hanh-chinh
+      - name: Install data module on an isolated database
+        run: |
+          make secrets >/dev/null
+          sed -i 's/^COMMUNEOS_MODULES=.*/COMMUNEOS_MODULES=dia-gioi-hanh-chinh/' .env
+          docker compose up -d --wait db
+          docker compose run --rm db-setup
+          docker compose run --rm db-setup
+      - run: make administrative-test
+      - name: Migration diagnostics
+        if: failure()
+        run: docker compose logs --no-color --tail=100 db

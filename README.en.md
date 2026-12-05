@@ -57,6 +57,10 @@ system administration portal can switch to English, and the core serves translat
 The signing and OpenBao integrations are pilots. Workload simulation and risk scores are not guarantees;
 check the documented limitations and the CI results for the relevant commit before deployment.
 
+### Administrative reference data
+
+Optional [`dia-gioi-hanh-chinh` module](modules/dia-gioi-hanh-chinh/README.md): national administrative units, postal codes, old-to-new address candidates and versioned data, with citizen lookup and admin reference linking. Data from Địa Chỉ Việt (CC BY 4.0; legacy data attribution MIT). Existing organizations and verified addresses are not automatically changed.
+
 ## Contents
 
 - [Extended capabilities](#extended-capabilities)
