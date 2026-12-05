@@ -36,6 +36,29 @@ const selected = ref<Ward | null>(null)
 const detail = ref('')
 const busy = ref(false)
 const error = ref('')
+const notice = ref('')
+const composer = ref<HTMLElement | null>(null)
+const detailInput = ref<HTMLInputElement | null>(null)
+// Khung soạn nằm dưới danh sách kết quả: chọn xong thì báo, cuộn tới khung và đưa con trỏ vào ô số nhà.
+async function choose(w: Ward) {
+  selected.value = w
+  notice.value = `Đã chọn ${w.ten}, ${w.ten_tinh}. Nhập số nhà, đường ở khung soạn địa chỉ bên dưới.`
+  await nextTick()
+  composer.value?.scrollIntoView({ behavior: 'smooth', block: 'center' })
+  detailInput.value?.focus({ preventScroll: true })
+}
+async function copyAddress() {
+  try {
+    await navigator.clipboard.writeText(address.value)
+    notice.value = 'Đã sao chép địa chỉ.'
+  } catch {
+    notice.value = 'Trình duyệt không cho sao chép tự động; hãy chọn chữ trong ô địa chỉ rồi sao chép.'
+  }
+}
+function useAddress() {
+  emit('choose', address.value)
+  notice.value = 'Đã đưa địa chỉ vào ô Địa chỉ của hồ sơ. Kiểm tra lại rồi bấm Lưu.'
+}
 const address = computed(() =>
   selected.value ? [detail.value.trim(), selected.value.ten, selected.value.ten_tinh].filter(Boolean).join(', ') : '',
 )
@@ -55,6 +78,7 @@ async function initialize() {
   provinces.value = []
   result.value = null
   selected.value = null
+  notice.value = ''
   try {
     const info = await $fetch<Dataset>(url)
     const list = await $fetch<{ items: Province[] }>(url, { query: { kind: 'provinces', version: info.dataset_id } })
@@ -72,6 +96,7 @@ async function search(next = 0) {
   error.value = ''
   result.value = null
   selected.value = null
+  notice.value = ''
   offset.value = next
   try {
     const filters =
@@ -95,6 +120,7 @@ async function search(next = 0) {
 watch([mode, province, query, oldCode, oldName, oldDistrict, oldProvince], () => {
   result.value = null
   selected.value = null
+  notice.value = ''
   offset.value = 0
 })
 onMounted(initialize)
@@ -162,7 +188,14 @@ onMounted(initialize)
     <div v-if="result" class="space-y-3" aria-live="polite">
       <p class="font-semibold">{{ result.total ?? result.candidate_count }} kết quả. {{ statusText }}</p>
       <p v-if="result.truncated" class="text-sm">Có quá nhiều kết quả; nhập thêm địa phương cũ để thu hẹp.</p>
-      <article v-for="w in result.items" :key="w.ma_xa" class="rounded-lg border p-3">
+      <article
+        v-for="w in result.items"
+        :key="w.ma_xa"
+        :class="[
+          'rounded-lg border p-3',
+          selected?.ma_xa === w.ma_xa ? 'border-brand-500 bg-brand-50 ring-2 ring-brand-200' : '',
+        ]"
+      >
         <p class="font-bold">{{ w.ten }}, {{ w.ten_tinh }}</p>
         <p class="text-sm">Mã hành chính: {{ w.ma_xa }} · Bưu chính: {{ w.ma_buu_chinh }}</p>
         <p class="text-xs text-muted">{{ w.nghi_quyet }}</p>
@@ -172,7 +205,9 @@ onMounted(initialize)
             {{ e.pham_vi }}
           </li>
         </ul>
-        <button type="button" class="btn-outline mt-2" @click="selected = w">Chọn để soạn địa chỉ</button>
+        <button type="button" class="btn-outline mt-2" :aria-pressed="selected?.ma_xa === w.ma_xa" @click="choose(w)">
+          {{ selected?.ma_xa === w.ma_xa ? '✓ Đã chọn, xem khung soạn bên dưới' : 'Chọn để soạn địa chỉ' }}
+        </button>
       </article>
       <div v-if="mode === 'current'" class="flex flex-wrap gap-2">
         <button type="button" class="btn-outline" :disabled="busy || offset === 0" @click="search(offset - 30)">
@@ -188,9 +223,19 @@ onMounted(initialize)
         </button>
       </div>
     </div>
-    <div v-if="selected" class="space-y-3 rounded-lg border p-4">
+    <p
+      v-if="notice"
+      role="status"
+      aria-live="polite"
+      class="sticky bottom-2 z-10 rounded-lg border border-emerald-200 bg-emerald-50 px-3 py-2 text-sm font-semibold text-emerald-800 shadow-sm"
+    >
+      {{ notice }}
+    </p>
+    <div v-if="selected" ref="composer" class="space-y-3 rounded-lg border border-brand-300 bg-white p-4">
+      <p class="font-bold">Soạn địa chỉ: {{ selected.ten }}, {{ selected.ten_tinh }}</p>
       <label class="block text-sm font-semibold"
         >Số nhà, đường, thôn / tổ dân phố (chỉ soạn trên thiết bị)<input
+          ref="detailInput"
           v-model="detail"
           class="field mt-1"
           maxlength="200"
@@ -206,15 +251,18 @@ onMounted(initialize)
       <p class="text-xs text-muted">
         Hệ thống không xác minh số nhà thuộc phần địa giới nào. Bạn có thể sao chép địa chỉ từ ô trên.
       </p>
-      <button
-        v-if="props.profile"
-        type="button"
-        class="btn-outline"
-        :disabled="address.length > 250"
-        @click="emit('choose', address)"
-      >
-        Thay địa chỉ đang soạn bằng địa chỉ này
-      </button>
+      <div class="flex flex-wrap gap-2">
+        <button type="button" class="btn-outline" @click="copyAddress">Sao chép địa chỉ</button>
+        <button
+          v-if="props.profile"
+          type="button"
+          class="btn-primary"
+          :disabled="address.length > 250"
+          @click="useAddress"
+        >
+          Thay địa chỉ đang soạn bằng địa chỉ này
+        </button>
+      </div>
     </div>
   </section>
 </template>

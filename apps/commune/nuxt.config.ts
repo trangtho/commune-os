@@ -1,5 +1,11 @@
 // SPDX-FileCopyrightText: 2026 CommuneOS Contributors
 // SPDX-License-Identifier: Apache-2.0
+import { readFileSync } from 'node:fs'
+
+// Phiên bản hiện ở chân trang lấy từ package.json (đổi khi phát hành), mã nguồn công khai theo giấy phép Apache-2.0.
+const appVersion = JSON.parse(readFileSync(new URL('./package.json', import.meta.url), 'utf8')).version as string
+const sourceUrl = 'https://github.com/trangtho/commune-os'
+
 export default defineNuxtConfig({
   compatibilityDate: '2025-05-01',
   devtools: { enabled: false },
@@ -35,6 +41,12 @@ export default defineNuxtConfig({
     keycloakUrl: process.env.KEYCLOAK_URL || 'http://localhost:8080',
     gatewayUrl: process.env.GATEWAY_URL || 'http://localhost:9080',
     resultIssueEnabled: process.env.RESULTS_ISSUE_ENABLED || 'false',
-    public: { demoMode: process.env.DEMO_MODE !== 'false', resultIssueEnabled: false, systemName: 'CommuneOS' },
+    public: {
+      demoMode: process.env.DEMO_MODE !== 'false',
+      resultIssueEnabled: false,
+      systemName: 'CommuneOS',
+      appVersion,
+      sourceUrl,
+    },
   },
 })

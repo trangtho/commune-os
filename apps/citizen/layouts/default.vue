@@ -22,6 +22,7 @@ import {
   LayoutGrid,
 } from 'lucide-vue-next'
 const route = useRoute()
+const config = useRuntimeConfig()
 const showMobile = ref(false)
 // Close the compact navigation via Escape or a click outside its header.
 function closeMobileOnEscape(event: KeyboardEvent) {
@@ -89,6 +90,7 @@ const header = computed(
       '/': 'Cổng dịch vụ hành chính công cấp xã',
       '/thu-tuc': 'Danh mục thủ tục hành chính',
       '/du-lieu-mo': 'Cổng dữ liệu mở',
+      '/dia-gioi-hanh-chinh': 'Tra cứu địa giới hành chính',
       '/ho-so': 'Hồ sơ của tôi',
       '/khong-gian-ca-nhan': 'Không gian hành chính cá nhân',
       '/lo-trinh-hanh-chinh': 'Lộ trình thủ tục theo nhu cầu',
@@ -325,6 +327,25 @@ async function logout() {
         aria-label="Nội dung chính, cuộn để xem thêm"
       >
         <div class="citizen-sheet"><slot /></div>
+        <footer class="citizen-footer" aria-label="Thông tin phần mềm">
+          <ClientOnly><PwaInstall /></ClientOnly>
+          <nav class="citizen-footer-links" aria-label="Liên kết cuối trang">
+            <NuxtLink to="/huong-dan">Hướng dẫn</NuxtLink>
+            <NuxtLink to="/du-lieu-mo">Dữ liệu mở</NuxtLink>
+            <NuxtLink to="/dia-gioi-hanh-chinh">Tra cứu địa giới</NuxtLink>
+            <NuxtLink to="/lien-he">Liên hệ</NuxtLink>
+          </nav>
+          <p>
+            CommuneOS {{ config.public.appVersion }} · Phần mềm nguồn mở, giấy phép Apache-2.0 ·
+            <a :href="config.public.sourceUrl" target="_blank" rel="noopener noreferrer">Mã nguồn</a>
+          </p>
+          <p>Nhóm ASET_1 · Bài dự thi khối Phần mềm nguồn mở, Olympic Tin học sinh viên Việt Nam lần thứ 35 (OLP'26)</p>
+          <p>
+            Dữ liệu địa giới:
+            <a href="https://diachiviet.com/du-lieu-mo/" target="_blank" rel="noopener noreferrer">Địa Chỉ Việt</a>
+            (CC BY 4.0)<template v-if="config.public.demoMode"> · Bản thử nghiệm, dữ liệu mẫu</template>
+          </p>
+        </footer>
       </main>
     </div>
   </div>

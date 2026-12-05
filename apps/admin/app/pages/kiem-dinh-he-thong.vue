@@ -1,6 +1,7 @@
 <!-- SPDX-FileCopyrightText: 2026 CommuneOS Contributors -->
 <!-- SPDX-License-Identifier: Apache-2.0 -->
 <script setup lang="ts">
+import { ArrowRight, RefreshCw } from 'lucide-vue-next'
 import { simulateWorkload, type WorkDay } from '~/utils/workload.mjs'
 
 type ProcessReport = {
@@ -148,22 +149,45 @@ function checkStatus(status: string) {
     <header>
       <h1 class="text-2xl font-bold text-brand-800">{{ t('quality.title') }}</h1>
       <p class="mt-1 text-sm text-slate-600">{{ t('quality.lead') }}</p>
-      <div class="mt-3 flex flex-wrap items-end gap-3">
-        <label class="block text-sm font-semibold">
+      <div class="mt-4 flex flex-wrap items-end gap-3">
+        <label class="flex flex-col gap-1 text-sm font-semibold text-slate-700">
           {{ t('quality.scope') }}
-          <select v-model="tenant" :disabled="busy" class="block rounded-lg border p-2" @change="reload">
+          <select
+            v-model="tenant"
+            :disabled="busy"
+            class="h-10 min-w-[16rem] max-w-full rounded-lg border border-slate-300 bg-white px-3 text-sm font-normal text-slate-800"
+            @change="reload"
+          >
             <option value="">{{ t('quality.all') }}</option>
             <option v-for="item in tenants" :key="item.code" :value="item.code">{{ item.name }}</option>
           </select>
         </label>
-        <button type="button" :disabled="busy" class="rounded-lg border px-4 py-2" @click="reload">
+        <button
+          type="button"
+          :disabled="busy"
+          class="inline-flex h-10 items-center gap-2 rounded-lg border border-slate-300 bg-white px-4 text-sm font-semibold text-slate-700 hover:bg-brand-50 disabled:opacity-60"
+          @click="reload"
+        >
+          <RefreshCw class="h-4 w-4 shrink-0" :class="{ 'animate-spin': busy }" aria-hidden="true" />
           {{ busy ? t('quality.loading') : t('quality.refresh') }}
         </button>
-        <NuxtLink to="/tinh-trang" class="text-sm font-semibold text-brand-700">{{
-          t('quality.serviceStatus')
-        }}</NuxtLink>
-        <NuxtLink to="/giam-sat" class="text-sm font-semibold text-brand-700">{{ t('quality.monitor') }}</NuxtLink>
-        <NuxtLink to="/goi-nghiep-vu" class="text-sm font-semibold text-brand-700">{{ t('quality.modules') }}</NuxtLink>
+        <nav
+          class="flex min-h-10 flex-wrap items-center gap-x-4 gap-y-1 text-sm font-semibold md:ml-auto"
+          :aria-label="t('quality.related')"
+        >
+          <NuxtLink
+            v-for="link in [
+              { to: '/tinh-trang', label: 'quality.serviceStatus' },
+              { to: '/giam-sat', label: 'quality.monitor' },
+              { to: '/goi-nghiep-vu', label: 'quality.modules' },
+            ]"
+            :key="link.to"
+            :to="link.to"
+            class="inline-flex items-center gap-1 text-brand-700 hover:underline"
+          >
+            {{ t(link.label) }} <ArrowRight class="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
+          </NuxtLink>
+        </nav>
       </div>
     </header>
     <p v-for="message in errors" :key="message" role="alert" class="rounded-lg bg-amber-50 p-3 text-sm text-amber-900">

@@ -155,3 +155,7 @@ body { @apply bg-[#f3faf8] text-ink antialiased font-sans; }
  .panel { box-shadow: none !important; break-inside: avoid; }
  body { background: white !important; print-color-adjust: exact; -webkit-print-color-adjust: exact; }
 }
+
+/* Chân trang: cuối vùng nội dung cuộn. */
+.commune-footer { margin-top: 14px; padding: 10px 4px 2px; border-top: 1px solid #dbe3ef; font-size: 12px; line-height: 1.6; color: #475569; overflow-wrap: anywhere; }
+.commune-footer a { color: #1d4ed8; font-weight: 600; text-decoration: underline; text-underline-offset: 2px; }
