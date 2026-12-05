@@ -11,7 +11,7 @@ Mọi thay đổi đáng chú ý của dự án được ghi tại đây.
 
 ## [Chưa phát hành]
 
-## [0.2.0] - 2026-12-06
+## [0.2.0] - 2026-12-05
 
 Bản dự thi OLP 2026 của nhóm T07_WARRIORS_3 (Học viện Kỹ thuật và Công nghệ an ninh). So với 0.1.0: lõi dùng
 chung cho nhiều gói nghiệp vụ (xã, doanh nghiệp, giám sát thiết bị) và bộ công cụ viết gói; đủ bốn nguyên lý kỹ
