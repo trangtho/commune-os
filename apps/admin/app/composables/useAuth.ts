@@ -1,8 +1,21 @@
 // SPDX-FileCopyrightText: 2026 CommuneOS Contributors
 // SPDX-License-Identifier: Apache-2.0
+import type { MessageKey } from '~/locales/vi'
 type AdminInfo = { authenticated: boolean; username: string; isSysAdmin: boolean }
+// Mã lỗi đăng nhập do server/api/dang-nhap.post.ts gửi trong data.code (khớp khóa login.error.* của app/locales).
+const LOGIN_ERRORS = [
+  'missing_credentials',
+  'otp_format',
+  'not_admin',
+  'setup_required',
+  'disabled',
+  'invalid_credentials',
+  'idp_unavailable',
+  'idp_misconfigured',
+]
 const empty = (): AdminInfo => ({ authenticated: false, username: '', isSysAdmin: false })
 export function useAuth() {
+  const { t } = useLang()
   const info = useState<AdminInfo>('admin-session', empty)
   const username = computed(() => info.value.username)
   const isSysAdmin = computed(() => info.value.isSysAdmin)
@@ -26,9 +39,11 @@ export function useAuth() {
         method: 'POST',
         body: { username: user, password, otp },
       })
-      return info.value.authenticated && info.value.isSysAdmin ? null : 'Tài khoản không có quyền quản trị.'
+      return info.value.authenticated && info.value.isSysAdmin ? null : t('login.error.not_admin')
     } catch (e: any) {
-      return e?.data?.statusMessage || e?.statusMessage || 'Không đăng nhập được.'
+      const code = String(e?.data?.data?.code || '')
+      if (LOGIN_ERRORS.includes(code)) return t(`login.error.${code}` as MessageKey)
+      return e?.data?.statusMessage || e?.statusMessage || t('login.error.generic')
     }
   }
   async function logout() {

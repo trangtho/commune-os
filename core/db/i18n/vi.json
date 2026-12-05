@@ -1,0 +1,6 @@
+{
+  "ledger.attachment": "Đính kèm tệp",
+  "ledger.agent_approved": "Duyệt đề xuất của tác tử AI",
+  "ledger.agent_rejected": "Từ chối đề xuất của tác tử AI",
+  "ledger.agent_failed": "Đề xuất của tác tử AI không thực hiện được"
+}

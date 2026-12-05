@@ -24,6 +24,7 @@ export const USERNAME_PATTERN = /^[a-z0-9][a-z0-9._-]{2,49}$/
 
 export function useTenants() {
   const { api } = useApi()
+  const { t } = useLang()
   const tenants = useState<Tenant[]>('tenants', () => [])
   const loading = ref(false)
   const loadError = ref<string | null>(null)
@@ -43,16 +44,16 @@ export function useTenants() {
   /** Kiểm tra nhanh trên trình duyệt; máy chủ vẫn kiểm tra lại. */
   function validate(form: NewTenantForm): string | null {
     const code = form.code.trim()
-    if (!code) return 'Vui lòng nhập mã đơn vị.'
+    if (!code) return t('error.tenantCode')
     if (!CODE_PATTERN.test(code)) {
-      return 'Mã đơn vị chỉ gồm chữ thường không dấu, số và dấu gạch ngang, ví dụ: xa-c.'
+      return t('error.tenantCodeFormat')
     }
-    if (tenants.value.some((t) => t.code === code)) return `Mã đơn vị "${code}" đã tồn tại.`
-    if (!form.name.trim()) return 'Vui lòng nhập tên đơn vị.'
+    if (tenants.value.some((x) => x.code === code)) return t('error.tenantExists', { code })
+    if (!form.name.trim()) return t('error.tenantName')
     if (!USERNAME_PATTERN.test(form.leaderUsername.trim().toLowerCase())) {
-      return 'Tên đăng nhập lãnh đạo 3–50 ký tự: chữ thường không dấu, số, dấu chấm, gạch. Ví dụ: lanhdao.xa-c'
+      return t('error.leaderUsername')
     }
-    if (!form.leaderFullName.trim()) return 'Vui lòng nhập họ tên lãnh đạo.'
+    if (!form.leaderFullName.trim()) return t('error.leaderName')
     return null
   }
 

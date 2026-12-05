@@ -1,0 +1,20 @@
+{
+  "title": "Simulated smart infrastructure monitoring",
+  "attachments.quan-ly-thiet-bi.label": "Simulated smart infrastructure monitoring",
+  "workflows.quan-ly-thiet-bi.label": "Infrastructure incidents",
+  "stats.iot_stats_by_kind.title": "Simulated devices by type (current)",
+  "stats.iot_stats_by_kind.unit": "devices",
+  "ledger.submitted": "Incident recorded",
+  "ledger.assigned": "Assigned",
+  "ledger.acknowledged": "Acknowledged",
+  "ledger.resolved": "Resolved",
+  "ledger.approved": "Confirmed by leader",
+  "ledger.rejected": "Not confirmed",
+  "ledger.iot_config": "Virtual device configuration changed",
+  "status.submitted": "New",
+  "status.acknowledged": "Acknowledged",
+  "status.assigned": "Assigned",
+  "status.resolved": "Awaiting confirmation",
+  "status.approved": "Fixed",
+  "status.rejected": "Not confirmed"
+}

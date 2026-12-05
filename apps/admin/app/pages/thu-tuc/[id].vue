@@ -14,17 +14,39 @@ const docs = ref<ProcedureDocument[]>([])
 const message = ref<string | null>(null)
 const busy = ref(false)
 const query = ref('')
+const { t: tr } = useLang()
 const { api } = useApi()
-const workflow = ref<{ defaultKey: string; variants: { value: string; processKey: string; decisions: { action: string; role: string; allow: boolean }[] }[] } | null>(null)
+
+type WorkflowDecision = {
+  action: string
+  role: string
+  allow: boolean
+}
+
+type WorkflowVariant = {
+  value: string
+  processKey: string
+  decisions: WorkflowDecision[]
+}
+
+type WorkflowConfig = {
+  defaultKey: string
+  variants: WorkflowVariant[]
+}
+
+const workflow = ref<WorkflowConfig | null>(null)
 const workflowUnavailable = ref(false)
+
 onMounted(async () => {
   try {
-    const rows = await api<{ name: string; defaultKey: string; variants: { value: string; processKey: string; decisions: { action: string; role: string; allow: boolean }[] }[] }[]>('/workflow/variants')
+    const rows = await api<(WorkflowConfig & { name: string })[]>('/workflow/variants')
     workflow.value = rows.find((r) => r.name === 'dossiers') || null
+    workflowUnavailable.value = workflow.value === null
   } catch {
     workflowUnavailable.value = true
   }
 })
+
 const selectedVariant = computed(() => workflow.value?.variants.find((v) => v.value === id))
 
 onMounted(async () => {
@@ -55,17 +77,17 @@ async function setTenants(list: Tenant[], enabled: boolean) {
 <template>
   <section>
     <NuxtLink to="/thu-tuc" class="inline-flex items-center gap-1 text-sm font-semibold text-brand-700 hover:underline">
-      <ArrowLeft class="h-4 w-4" aria-hidden="true" /> Thủ tục hành chính
+      <ArrowLeft class="h-4 w-4" aria-hidden="true" /> {{ tr('procs.title') }}
     </NuxtLink>
 
     <p v-if="!procedure && procedures.length" class="mt-6 rounded-md bg-red-50 px-3 py-2 text-red-700">
-      Không tìm thấy thủ tục "{{ id }}".
+      {{ tr('proc.notFound', { id }) }}
     </p>
 
     <template v-if="procedure">
       <h1 class="mt-3 text-2xl font-bold">{{ procedure.title }}</h1>
       <p class="mt-1 text-slate-600">
-        {{ procedure.category }} · phiên bản {{ procedure.version }} · hạn xử lý {{ procedure.sla_days }} ngày
+        {{ tr('proc.meta', { category: procedure.category, version: procedure.version, n: procedure.sla_days }) }}
       </p>
       <p class="mt-2 max-w-3xl text-slate-700">{{ procedure.summary }}</p>
 
@@ -92,8 +114,8 @@ async function setTenants(list: Tenant[], enabled: boolean) {
       </section>
       <div class="mt-6 grid gap-6 lg:grid-cols-2">
         <div class="rounded-lg border border-slate-200 bg-white p-5">
-          <h2 class="text-lg font-semibold">Giấy tờ cần nộp</h2>
-          <p v-if="docs.length === 0" class="mt-2 text-sm text-slate-500">Chưa khai báo giấy tờ.</p>
+          <h2 class="text-lg font-semibold">{{ tr('proc.documents') }}</h2>
+          <p v-if="docs.length === 0" class="mt-2 text-sm text-slate-500">{{ tr('proc.noDocuments') }}</p>
           <ul v-else class="mt-2 space-y-2 text-sm">
             <li
               v-for="d in docs"
@@ -102,7 +124,7 @@ async function setTenants(list: Tenant[], enabled: boolean) {
             >
               <span>{{ d.document_name }}</span>
               <span class="shrink-0 text-xs" :class="d.is_required ? 'font-semibold text-slate-800' : 'text-slate-500'">
-                {{ d.is_required ? 'Bắt buộc' : 'Không bắt buộc' }}
+                {{ d.is_required ? tr('proc.required') : tr('proc.optional') }}
               </span>
             </li>
           </ul>
@@ -111,7 +133,7 @@ async function setTenants(list: Tenant[], enabled: boolean) {
         <div class="rounded-lg border border-slate-200 bg-white p-5">
           <div class="flex flex-wrap items-center justify-between gap-2">
             <h2 class="text-lg font-semibold">
-              Xã đang mở ({{ procedure.enabled_tenants.length }}/{{ tenants.length }})
+              {{ tr('proc.openIn', { n: procedure.enabled_tenants.length, total: tenants.length }) }}
             </h2>
             <div class="flex gap-2">
               <button
@@ -120,7 +142,7 @@ async function setTenants(list: Tenant[], enabled: boolean) {
                 class="h-9 rounded-md border border-slate-300 px-3 text-sm font-semibold hover:bg-slate-100 disabled:opacity-50"
                 @click="setTenants(visible, true)"
               >
-                Mở cho tất cả
+                {{ tr('proc.openAll') }}
               </button>
               <button
                 type="button"
@@ -128,17 +150,17 @@ async function setTenants(list: Tenant[], enabled: boolean) {
                 class="h-9 rounded-md border border-slate-300 px-3 text-sm font-semibold hover:bg-slate-100 disabled:opacity-50"
                 @click="setTenants(visible, false)"
               >
-                Tắt tất cả
+                {{ tr('proc.closeAll') }}
               </button>
             </div>
           </div>
           <label class="relative mt-3 block">
-            <span class="sr-only">Tìm xã</span>
+            <span class="sr-only">{{ tr('proc.searchCommune') }}</span>
             <Search class="pointer-events-none absolute left-3 top-2.5 h-5 w-5 text-slate-400" aria-hidden="true" />
             <input
               v-model="query"
               type="search"
-              placeholder="Tìm xã"
+              :placeholder="tr('proc.searchCommune')"
               class="h-10 w-full rounded-md border border-slate-300 pl-10 pr-3"
             />
           </label>
@@ -154,13 +176,13 @@ async function setTenants(list: Tenant[], enabled: boolean) {
               <ToggleSwitch
                 :model-value="isOpen(t)"
                 :disabled="busy"
-                :label="`Mở ${procedure.title} ở ${t.name}`"
+                :label="tr('tenant.procedureToggle', { title: procedure.title, name: t.name })"
                 @update:model-value="setTenants([t], $event)"
               />
             </li>
           </ul>
           <p class="mt-2 text-xs text-slate-500">
-            "Mở cho tất cả" và "Tắt tất cả" áp dụng cho các xã đang hiện theo ô tìm.
+            {{ tr('proc.bulkHint') }}
           </p>
         </div>
       </div>

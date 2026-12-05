@@ -39,12 +39,20 @@ async function change() {
     <form class="panel max-w-2xl space-y-4 p-5" @submit.prevent="change">
       <h3 class="section-label"><LockKeyhole class="text-brand-700" :size="21" />Đổi mật khẩu</h3>
       <div>
-        <label class="field-label">Mật khẩu hiện tại</label
-        ><input v-model="oldPassword" type="password" class="field" required autocomplete="current-password" />
+        <label class="field-label" for="old-password">Mật khẩu hiện tại</label
+        ><input
+          id="old-password"
+          v-model="oldPassword"
+          type="password"
+          class="field"
+          required
+          autocomplete="current-password"
+        />
       </div>
       <div>
-        <label class="field-label">Mật khẩu mới (ít nhất 10 ký tự)</label
+        <label class="field-label" for="new-password">Mật khẩu mới (ít nhất 10 ký tự)</label
         ><input
+          id="new-password"
           v-model="newPassword"
           type="password"
           class="field"
@@ -54,8 +62,9 @@ async function change() {
         />
       </div>
       <div>
-        <label class="field-label">Nhập lại mật khẩu mới</label
+        <label class="field-label" for="confirm-password">Nhập lại mật khẩu mới</label
         ><input
+          id="confirm-password"
           v-model="confirmPassword"
           type="password"
           class="field"

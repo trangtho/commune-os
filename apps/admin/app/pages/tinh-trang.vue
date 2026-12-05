@@ -18,6 +18,7 @@ import {
   Workflow,
 } from 'lucide-vue-next'
 import type { Component } from 'vue'
+import type { MessageKey } from '~/locales/vi'
 
 // Kiểm tra từng dịch vụ của lõi qua cổng API, bằng token của quản trị hệ thống.
 // Mỗi dịch vụ tự kiểm tra thành phần phía sau (Flowable, kho đối tượng, Keycloak Admin API, mô hình AI).
@@ -25,6 +26,7 @@ import type { Component } from 'vue'
 type State = 'ok' | 'warn' | 'error' | 'checking'
 interface Check {
   key: string
+  // name, parts: khóa bản dịch (parts chỉ gồm tên phần mềm thì giữ nguyên văn).
   name: string
   parts: string
   icon: Component
@@ -47,18 +49,19 @@ interface AiStatus {
 }
 
 const { logout } = useAuth()
+const { t, lang } = useLang()
 
 const checks = ref<Check[]>(
   [
-    { key: 'identity', name: 'Định danh', parts: 'Keycloak', icon: KeyRound },
-    { key: 'data', name: 'Cổng API và dữ liệu', parts: 'APISIX, PostgREST, PostgreSQL', icon: Database },
-    { key: 'workflow', name: 'Quy trình', parts: 'Dịch vụ điều phối, Flowable', icon: Workflow },
-    { key: 'files', name: 'Lưu trữ tệp', parts: 'Dịch vụ tệp, SeaweedFS, ClamAV', icon: HardDrive },
-    { key: 'lake', name: 'Hồ dữ liệu', parts: 'Parquet, DuckDB, SeaweedFS', icon: Archive },
-    { key: 'accounts', name: 'Tài khoản cán bộ', parts: 'Dịch vụ tài khoản, Keycloak Admin API', icon: Users },
-    { key: 'ai', name: 'Trí tuệ nhân tạo', parts: 'Cổng AI, Ollama, pgvector', icon: Cpu },
-    { key: 'ledger', name: 'Sổ ghi nhận', parts: 'Chuỗi băm SHA-256 theo xã', icon: ShieldCheck },
-  ].map((c) => ({ ...c, state: 'checking' as State, ms: null, detail: 'Đang kiểm tra...', facts: [] })),
+    { key: 'identity', name: 'status.name.identity', parts: 'Keycloak', icon: KeyRound },
+    { key: 'data', name: 'status.name.data', parts: 'APISIX, PostgREST, PostgreSQL', icon: Database },
+    { key: 'workflow', name: 'status.name.workflow', parts: 'status.parts.workflow', icon: Workflow },
+    { key: 'files', name: 'status.name.files', parts: 'status.parts.files', icon: HardDrive },
+    { key: 'lake', name: 'status.name.lake', parts: 'Parquet, DuckDB, SeaweedFS', icon: Archive },
+    { key: 'accounts', name: 'status.name.accounts', parts: 'status.parts.accounts', icon: Users },
+    { key: 'ai', name: 'status.name.ai', parts: 'status.parts.ai', icon: Cpu },
+    { key: 'ledger', name: 'status.name.ledger', parts: 'status.parts.ledger', icon: ShieldCheck },
+  ].map((c) => ({ ...c, state: 'checking' as State, ms: null, detail: t('status.checking'), facts: [] })),
 )
 
 const checking = ref(false)
@@ -68,10 +71,10 @@ const autoRefresh = ref(true)
 const summary = computed(() => {
   const bad = checks.value.filter((c) => c.state === 'error').length
   const warn = checks.value.filter((c) => c.state === 'warn').length
-  if (checking.value && !checkedAt.value) return { state: 'checking' as State, text: 'Đang kiểm tra các dịch vụ...' }
-  if (bad) return { state: 'error' as State, text: `${bad} dịch vụ không hoạt động` }
-  if (warn) return { state: 'warn' as State, text: `Hệ thống chạy, ${warn} dịch vụ cần chú ý` }
-  return { state: 'ok' as State, text: 'Tất cả dịch vụ hoạt động bình thường' }
+  if (checking.value && !checkedAt.value) return { state: 'checking' as State, text: t('status.summary.checking') }
+  if (bad) return { state: 'error' as State, text: t('status.summary.error', { n: bad }) }
+  if (warn) return { state: 'warn' as State, text: t('status.summary.warn', { n: warn }) }
+  return { state: 'ok' as State, text: t('status.summary.ok') }
 })
 
 function set(key: string, value: Partial<Check>) {
@@ -93,10 +96,10 @@ async function probe<T>(path: string, method: 'GET' | 'POST' = 'GET', body?: obj
 }
 const failure = (status: number) =>
   status === 0
-    ? 'Không kết nối được'
+    ? t('status.fail.connect')
     : status === 502 || status === 503 || status === 504
-      ? `Không trả lời (HTTP ${status})`
-      : `Lỗi HTTP ${status}`
+      ? t('status.fail.noReply', { status })
+      : t('status.fail.http', { status })
 
 async function checkIdentity() {
   const started = performance.now()
@@ -105,14 +108,19 @@ async function checkIdentity() {
     set(
       'identity',
       r.ok
-        ? { state: 'ok', ms: r.ms, detail: 'Realm communeos sẵn sàng cấp token', facts: [`Nơi cấp: ${r.issuer}`] }
-        : { state: 'error', ms: r.ms, detail: 'Keycloak không trả lời', facts: [] },
+        ? {
+            state: 'ok',
+            ms: r.ms,
+            detail: t('status.identity.ok'),
+            facts: [t('status.identity.issuer', { issuer: r.issuer ?? '' })],
+          }
+        : { state: 'error', ms: r.ms, detail: t('status.identity.down'), facts: [] },
     )
   } catch {
     set('identity', {
       state: 'error',
       ms: Math.round(performance.now() - started),
-      detail: 'Không kiểm tra được Keycloak',
+      detail: t('status.identity.unchecked'),
       facts: [],
     })
   }
@@ -125,8 +133,8 @@ async function checkData() {
   set('data', {
     state: 'ok',
     ms: r.ms,
-    detail: 'Đọc dữ liệu qua cổng bình thường',
-    facts: [`${r.data.length} xã, ${locked} xã đang khóa`],
+    detail: t('status.data.ok'),
+    facts: [t('status.data.tenants', { n: r.data.length, locked })],
   })
 }
 
@@ -138,13 +146,13 @@ async function checkWorkflow() {
       ? {
           state: 'ok',
           ms: r.ms,
-          detail: 'Động cơ quy trình sẵn sàng',
-          facts: [`Flowable trả lời sau ${r.data?.flowable?.ms ?? '?'} ms`],
+          detail: t('status.workflow.ok'),
+          facts: [t('status.replyAfter', { name: 'Flowable', ms: r.data?.flowable?.ms ?? '?' })],
         }
       : {
           state: 'error',
           ms: r.ms,
-          detail: r.status === 503 ? 'Flowable không trả lời' : failure(r.status),
+          detail: r.status === 503 ? t('status.workflow.down') : failure(r.status),
           facts: [],
         },
   )
@@ -155,20 +163,20 @@ async function checkFiles() {
     '/files/health',
   )
   const avOk = Boolean(r.data?.antivirus?.ok)
-  const av = avOk ? 'Kiểm dịch mã độc (ClamAV): sẵn sàng' : 'ClamAV không trả lời: tệp tải lên đang bị từ chối'
+  const av = avOk ? t('status.files.avOk') : t('status.files.avDown')
   set(
     'files',
     r.ok
       ? {
           state: avOk ? 'ok' : 'warn',
           ms: r.ms,
-          detail: 'Kho đối tượng sẵn sàng',
-          facts: [`SeaweedFS trả lời sau ${r.data?.storage?.ms ?? '?'} ms`, av],
+          detail: t('status.files.ok'),
+          facts: [t('status.replyAfter', { name: 'SeaweedFS', ms: r.data?.storage?.ms ?? '?' }), av],
         }
       : {
           state: 'error',
           ms: r.ms,
-          detail: r.status === 503 ? 'Kho đối tượng không trả lời' : failure(r.status),
+          detail: r.status === 503 ? t('status.files.down') : failure(r.status),
           facts: [],
         },
   )
@@ -178,17 +186,17 @@ async function checkLake() {
   const r = await probe<{ ok: boolean; last_run: number | null; last_error: string | null; exported: number }>(
     '/lake/health',
   )
-  const last = r.data?.last_run ? new Date(r.data.last_run * 1000).toLocaleTimeString('vi-VN') : 'chưa chạy'
+  const last = r.data?.last_run
+    ? new Date(r.data.last_run * 1000).toLocaleTimeString(lang.value === 'en' ? 'en-GB' : 'vi-VN')
+    : t('status.lake.never')
   set(
     'lake',
     r.ok
       ? {
           state: r.data?.last_error ? 'warn' : 'ok',
           ms: r.ms,
-          detail: r.data?.last_error
-            ? `Lần chuyển gần nhất lỗi: ${r.data.last_error}`
-            : 'Tự chuyển ngày đã khép sổ sang Parquet',
-          facts: [`Lần chuyển gần nhất: ${last}`, `Đã chuyển từ khi khởi động: ${r.data?.exported ?? 0} phân vùng`],
+          detail: r.data?.last_error ? t('status.lake.error', { error: r.data.last_error }) : t('status.lake.ok'),
+          facts: [t('status.lake.last', { time: last }), t('status.lake.exported', { n: r.data?.exported ?? 0 })],
         }
       : { state: 'error', ms: r.ms, detail: failure(r.status), facts: [] },
   )
@@ -202,13 +210,13 @@ async function checkAccounts() {
       ? {
           state: 'ok',
           ms: r.ms,
-          detail: 'Quản lý tài khoản cán bộ sẵn sàng',
-          facts: [`Keycloak Admin API trả lời sau ${r.data?.keycloakAdmin?.ms ?? '?'} ms`],
+          detail: t('status.accounts.ok'),
+          facts: [t('status.replyAfter', { name: 'Keycloak Admin API', ms: r.data?.keycloakAdmin?.ms ?? '?' })],
         }
       : {
           state: 'error',
           ms: r.ms,
-          detail: r.status === 503 ? 'Không vào được Keycloak Admin API' : failure(r.status),
+          detail: r.status === 503 ? t('status.accounts.down') : failure(r.status),
           facts: [],
         },
   )
@@ -221,28 +229,29 @@ async function checkAi() {
   const facts: string[] = []
   for (const m of [s.models.chat, s.models.embed]) {
     const loaded = s.ollama.loaded.some((n) => n === m.name || n === `${m.name}:latest`)
-    facts.push(`${m.name}: ${m.installed ? (loaded ? 'đã tải, đang nạp trong bộ nhớ' : 'đã tải') : 'CHƯA tải'}`)
+    const state = m.installed ? (loaded ? t('status.ai.loaded') : t('status.ai.installed')) : t('status.ai.missing')
+    facts.push(`${m.name}: ${state}`)
   }
   const chunks = s.vectors?.chunks ?? 0
   const embedded = s.vectors?.embedded ?? 0
-  facts.push(`Chỉ mục ngữ nghĩa: ${embedded}/${chunks} đoạn đã có vector`)
+  facts.push(t('status.ai.index', { embedded, chunks }))
   if (s.usage.asks)
     facts.push(
-      `${s.usage.asks} câu hỏi, trung bình ${s.usage.averageMs} ms, ${s.usage.modelAnswers} có trích dẫn của mô hình`,
+      t('status.ai.usage', { asks: s.usage.asks, ms: s.usage.averageMs ?? '?', answers: s.usage.modelAnswers }),
     )
-  facts.push(s.externalApis ? 'Có gọi API AI bên ngoài' : 'Không gọi API AI bên ngoài, mô hình chạy trên máy chủ')
-  if (s.usage.lastError) facts.push(`Lỗi gần nhất (${s.usage.lastError.where}): ${s.usage.lastError.message}`)
+  facts.push(s.externalApis ? t('status.ai.external') : t('status.ai.local'))
+  if (s.usage.lastError) facts.push(t('status.ai.lastError', { ...s.usage.lastError }))
   const ready = s.ollama.reachable && s.models.chat.installed && s.models.embed.installed
   set('ai', {
     state: !s.ollama.reachable ? 'error' : ready && embedded === chunks ? 'ok' : 'warn',
     ms: r.ms,
     detail: !s.ollama.reachable
-      ? 'Không kết nối được Ollama'
+      ? t('status.ai.noOllama')
       : !ready
-        ? 'Chưa có đủ mô hình: trợ lý đang dùng tìm kiếm toàn văn (chạy make up khi có Internet)'
+        ? t('status.ai.notReady')
         : embedded < chunks
-          ? 'Đang tạo vector cho chỉ mục tri thức'
-          : 'Trợ lý AI sẵn sàng',
+          ? t('status.ai.embedding')
+          : t('status.ai.ok'),
     facts,
   })
 }
@@ -262,14 +271,14 @@ async function checkLedger() {
       ? {
           state: 'error',
           ms: r.ms,
-          detail: `Phát hiện sổ bị sửa ở ${broken.length} xã`,
-          facts: broken.map((x) => `${x.tenant_code}: gãy ở dòng ${x.broken_seq}`),
+          detail: t('status.ledger.broken', { n: broken.length }),
+          facts: broken.map((x) => t('status.ledger.brokenAt', { code: x.tenant_code, seq: x.broken_seq ?? '?' })),
         }
       : {
           state: 'ok',
           ms: r.ms,
-          detail: 'Nguyên vẹn',
-          facts: [`${entries} dòng của ${r.data.length} xã đã kiểm tra lại chuỗi băm`],
+          detail: t('status.ledger.ok'),
+          facts: [t('status.ledger.checked', { n: entries, tenants: r.data.length })],
         },
   )
 }
@@ -297,6 +306,8 @@ onMounted(() => {
   timer = setInterval(() => autoRefresh.value && document.visibilityState === 'visible' && checkAll(), 30000)
 })
 onBeforeUnmount(() => clearInterval(timer))
+// Đổi ngôn ngữ: kiểm tra lại để mô tả hiện theo ngôn ngữ mới.
+watch(lang, () => checkAll())
 
 const tone: Record<State, string> = {
   ok: 'border-green-200 bg-green-50 text-green-800',
@@ -304,28 +315,24 @@ const tone: Record<State, string> = {
   error: 'border-red-200 bg-red-50 text-red-800',
   checking: 'border-slate-200 bg-slate-50 text-slate-600',
 }
-const label: Record<State, string> = {
-  ok: 'Hoạt động',
-  warn: 'Cần chú ý',
-  error: 'Không hoạt động',
-  checking: 'Đang kiểm tra',
-}
+const label = (s: State) => t(`status.state.${s}` as MessageKey)
+// Tên/thành phần: khóa bản dịch, hoặc nguyên văn nếu chỉ là tên phần mềm.
+const tx = (s: string) => (s.startsWith('status.') ? t(s as MessageKey) : s)
 </script>
 
 <template>
   <section>
     <div class="flex flex-wrap items-start justify-between gap-4">
       <div>
-        <h1 class="text-2xl font-bold">Tình trạng hệ thống</h1>
+        <h1 class="text-2xl font-bold">{{ t('status.title') }}</h1>
         <p class="mt-2 max-w-2xl text-slate-600">
-          Kiểm tra từng dịch vụ của lõi qua cổng API. Mỗi dịch vụ tự kiểm tra thành phần phía sau của nó. Trang chỉ đọc,
-          không thay đổi dữ liệu.
+          {{ t('status.lead') }}
         </p>
       </div>
       <div class="flex flex-wrap items-center gap-3">
         <label class="flex items-center gap-2 text-sm text-slate-600">
           <input v-model="autoRefresh" type="checkbox" class="h-4 w-4 accent-brand-700" />
-          Tự kiểm tra mỗi 30 giây
+          {{ t('status.auto') }}
         </label>
         <button
           type="button"
@@ -334,7 +341,7 @@ const label: Record<State, string> = {
           @click="checkAll"
         >
           <RefreshCw class="h-4 w-4" :class="checking ? 'animate-spin' : ''" aria-hidden="true" />
-          {{ checking ? 'Đang kiểm tra...' : 'Kiểm tra lại' }}
+          {{ checking ? t('status.checking') : t('status.recheck') }}
         </button>
       </div>
     </div>
@@ -365,22 +372,24 @@ const label: Record<State, string> = {
               <component :is="c.icon" class="h-5 w-5" aria-hidden="true" />
             </span>
             <div>
-              <h2 class="font-semibold">{{ c.name }}</h2>
-              <p class="text-xs text-slate-500">{{ c.parts }}</p>
+              <h2 class="font-semibold">{{ tx(c.name) }}</h2>
+              <p class="text-xs text-slate-500">{{ tx(c.parts) }}</p>
             </div>
           </div>
           <span class="shrink-0 rounded-full border px-2 py-0.5 text-xs font-semibold" :class="tone[c.state]">
-            {{ label[c.state] }}
+            {{ label(c.state) }}
           </span>
         </div>
         <p class="mt-3 text-sm font-medium text-slate-800">{{ c.detail }}</p>
         <ul v-if="c.facts.length" class="mt-2 space-y-1 text-sm text-slate-600">
           <li v-for="f in c.facts" :key="f">{{ f }}</li>
         </ul>
-        <p v-if="c.ms !== null" class="mt-3 text-xs text-slate-500">Phản hồi sau {{ c.ms }} ms</p>
+        <p v-if="c.ms !== null" class="mt-3 text-xs text-slate-500">{{ t('status.responded', { ms: c.ms }) }}</p>
       </article>
     </div>
 
-    <p v-if="checkedAt" class="mt-4 text-sm text-slate-500">Kiểm tra lần cuối lúc {{ formatDateTime(checkedAt) }}.</p>
+    <p v-if="checkedAt" class="mt-4 text-sm text-slate-500">
+      {{ t('status.lastChecked', { time: formatDateTime(checkedAt) }) }}
+    </p>
   </section>
 </template>

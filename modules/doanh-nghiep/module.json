@@ -56,5 +56,6 @@
       "final": ["approved", "rejected"],
       "variables": { "tenant": "tenant_code" }
     }
-  ]
+  ],
+  "i18n": { "vi": "i18n/vi.json", "en": "i18n/en.json" }
 }

@@ -49,6 +49,9 @@ test('Giao diện xã giữ ranh giới hai gói; BFF không nhận tenant và t
   assert.match(read('apps/commune/server/api/iot/actions.post.ts'), /return iotWorkflow\(/)
   assert.doesNotMatch(read('apps/commune/server/utils/iot-api.ts'), /PGPASSWORD|POSTGRES_PASSWORD|from ['"]pg['"]/)
   assert.match(read('apps/admin/server/api/giam-sat/index.get.ts'), /await adminSession\.token\(event\)/)
+  // Chưa bật giám sát: một truy vấn thử, nhớ "chưa bật" một lúc; không gửi cả loạt truy vấn tới máy không tồn tại
+  // (tra tên treo làm nghẽn DNS của Node, các lời gọi lõi khác quá hạn kết nối).
+  assert.match(read('apps/admin/server/api/giam-sat/index.get.ts'), /unavailableUntil[\s\S]*query\('vector\(1\)'\)/)
 })
 test('Gói chạy độc lập qua API, demo giao diện là lựa chọn rõ ràng', () => {
   const script = read(mod + 'test.sh')

@@ -47,5 +47,6 @@
       "title": "Thiết bị mô phỏng theo loại (hiện tại)",
       "unit": "thiết bị"
     }
-  ]
+  ],
+  "i18n": { "vi": "i18n/vi.json", "en": "i18n/en.json" }
 }

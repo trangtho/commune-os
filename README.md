@@ -45,6 +45,8 @@ Event Bus, OCR, PWA, dữ liệu công khai và Developer Portal. Các mục tí
 
 ## Mục lục
 
+- [Điểm nổi bật](#điểm-nổi-bật)
+- [Giao diện](#giao-diện)
 - [Kiến trúc](#kiến-trúc)
 - [Đối chiếu yêu cầu đề thi](#đối-chiếu-yêu-cầu-đề-thi)
 - [Bắt đầu nhanh](#bắt-đầu-nhanh)
@@ -55,6 +57,42 @@ Event Bus, OCR, PWA, dữ liệu công khai và Developer Portal. Các mục tí
 - [Tài liệu](#tài-liệu)
 - [Đóng góp](#đóng-góp)
 - [Giấy phép](#giấy-phép)
+
+## Điểm nổi bật
+
+- **Một lõi, nhiều nghiệp vụ.** Xã, doanh nghiệp, giám sát thiết bị chạy chung một lõi. Thêm nghiệp vụ là thêm một thư
+  mục gói và khai báo `module.json`, không sửa mã của lõi; `make module-create` sinh khung gói chạy được ngay.
+- **Dữ liệu tách biệt từng đơn vị ngay trong cơ sở dữ liệu.** RLS của PostgreSQL lọc từng dòng theo đơn vị trong token;
+  vượt qua giao diện cũng không đọc được dữ liệu đơn vị khác. Quản trị hệ thống không đọc được nội dung hồ sơ.
+- **Không sửa, xóa lén được.** Mỗi thao tác ghi vào sổ nối chuỗi băm SHA-256, đầu chuỗi được ký số Ed25519 bằng khóa nằm
+  ngoài cơ sở dữ liệu; trang Sổ ghi nhận chỉ ra dòng bị sửa.
+- **AI chạy trên máy chủ của tổ chức.** Trợ lý trả lời có trích dẫn nguồn, nhận dạng chữ trên giấy tờ, tác tử đề xuất
+  việc cần làm nhưng chỉ thực hiện khi cán bộ duyệt; không gọi dịch vụ AI bên ngoài, dữ liệu cá nhân được che trước khi
+  đưa vào mô hình.
+- **Số liệu có nguồn gốc.** Trung tâm điều hành tính từ sổ ghi nhận, kèm phả hệ số liệu và kiểm tra chất lượng tự động;
+  dữ liệu cũ tự chuyển sang hồ dữ liệu Parquet để phân tích lịch sử.
+- **Đa ngôn ngữ ở lõi.** Lõi giữ bản dịch của mọi gói (`api.i18n_bundle`); gói khai báo tệp dịch trong `module.json`,
+  công cụ viết gói báo khóa còn thiếu. Bảng quản trị chuyển Tiếng Việt / English.
+- **Vận hành tự động.** Một lệnh `make up` dựng toàn bộ; GitOps tự cập nhật theo tag phát hành, sao lưu trước khi cập
+  nhật, tự quay về khi lỗi; tệp tải lên luôn qua kiểm dịch mã độc.
+
+## Giao diện
+
+Ảnh chụp từ bản chạy thật với dữ liệu mẫu của `make demo` (dữ liệu giả lập).
+
+| Kênh người dân (http://localhost:3000) | Màn hình cán bộ xã (http://localhost:3002) |
+| --- | --- |
+| ![Trang chủ Kênh người dân: tìm thủ tục, nộp hồ sơ, theo dõi hồ sơ](docs/images/citizen-home.jpg) | ![Tổng quan của cán bộ: hồ sơ mới, đang xử lý, quá hạn](docs/images/commune-home.jpg) |
+| Tìm thủ tục, nộp hồ sơ trực tuyến, hỏi trợ lý AI | Hồ sơ cần xử lý, việc được giao, thông báo |
+| ![Hồ sơ của tôi: số hồ sơ theo trạng thái, hạn xử lý](docs/images/citizen-ho-so.jpg) | ![Trung tâm điều hành: số liệu theo ngày từ sổ ghi nhận](docs/images/commune-bao-cao.jpg) |
+| Theo dõi tiến độ, hạn xử lý, bổ sung giấy tờ | Trung tâm điều hành: số liệu theo ngày, theo bước, quá hạn |
+
+| Bảng quản trị hệ thống (http://localhost:3001) | |
+| --- | --- |
+| ![Tổng quan quản trị: đơn vị, hoạt động toàn hệ thống, nguồn và chất lượng dữ liệu](docs/images/admin-tong-quan.jpg) | ![Tình trạng hệ thống: từng dịch vụ của lõi tự kiểm tra](docs/images/admin-tinh-trang.jpg) |
+| Đơn vị, hoạt động toàn hệ thống, nguồn và chất lượng dữ liệu | Tình trạng từng dịch vụ của lõi, tự kiểm tra mỗi 30 giây |
+| ![Gói nghiệp vụ bằng tiếng Anh: tên gói, loại đơn vị, danh mục lấy từ bản dịch của lõi](docs/images/admin-goi-en.jpg) | ![Tác tử AI bằng tiếng Anh: tác tử của lõi và của từng gói](docs/images/admin-tac-tu-en.jpg) |
+| Gói nghiệp vụ (English): chữ của gói lấy từ bản dịch của lõi | Tác tử AI có người duyệt, của lõi và của từng gói |
 
 ## Kiến trúc
 
@@ -136,7 +174,8 @@ AI chạy trong mạng Docker không có đường ra Internet; không gọi API
 | Nhóm năng lực | Đáp ứng | Mã nguồn | Kiểm tra |
 | --- | --- | --- | --- |
 | Định danh và bảo mật | SSO, MFA bằng TOTP (Keycloak); `make secrets` sinh bí mật ngẫu nhiên; quét mã độc tệp tải lên; ký số Ed25519 mốc sổ ghi nhận, khóa nằm ngoài cơ sở dữ liệu. Chưa có HSM | `core/identity`, `core/ops`, `core/files`, `core/db/init/15-ky-so-so-ghi-nhan.sql` | `make test` |
-| Biên mạng và đa thuê bao | APISIX kiểm JWT mọi tuyến; RLS cách ly đơn vị; che số giấy tờ, điện thoại, email trước khi đưa vào AI. Giao diện chỉ có tiếng Việt | `core/gateway`, `core/db/init`, `core/ai` | `make test`, `make test-sql` |
+| Biên mạng và đa thuê bao | APISIX kiểm JWT mọi tuyến; RLS cách ly đơn vị; che số giấy tờ, điện thoại, email trước khi đưa vào AI | `core/gateway`, `core/db/init`, `core/ai` | `make test`, `make test-sql` |
+| Dịch thuật và bản địa hóa | Dịch vụ bản dịch dùng chung của lõi: ngôn ngữ hỗ trợ (vi mặc định, en), bản dịch theo gói nạp từ mục `i18n` của `module.json`, `/public/rpc/i18n_bundle` cho mọi ứng dụng, ngôn ngữ lạ về tiếng Việt; công cụ viết gói báo khóa thiếu; bảng quản trị song ngữ. Kênh người dân, màn hình cán bộ còn tiếng Việt | `core/db/init/18-ban-dia-hoa.sql`, `modules/*/i18n`, `core/sdk`, `apps/admin/app/locales` | `make test-platform`, `make test-sdk` |
 | Dữ liệu có cấu trúc | PostgREST tự sinh API có RLS từng dòng; phiên bản thủ tục; chuỗi thời gian của thiết bị; số liệu điều hành `api.ops_summary` | `core/db`, `core/rest`, `modules/*/db` | `make test-platform` |
 | Dữ liệu phi cấu trúc | Kho S3, dịch vụ tệp có SHA-256; chỉ mục toàn văn và vector; biểu mẫu sinh từ gói thủ tục | `core/files`, `core/db/init/10-tri-thuc.sql`, `modules/xa/packs` | `make test` |
 | Quy trình và tự động hóa | Flowable BPMN cho mọi gói; việc định kỳ khai báo trong `module.json`; nạp gói thủ tục hàng loạt | `core/orchestrator`, `modules/*/bpmn` | `make example-enterprise` |
@@ -234,7 +273,7 @@ chỉ dùng trên máy phát triển:
 | Lệnh | Phạm vi |
 | --- | --- |
 | `make test` | 62 kiểm tra qua cổng API: cách ly đơn vị, quy trình, tệp, tài khoản, Kênh người dân, Trung tâm điều hành, AI, tác tử, OCR, ký số (tự chạy `make demo`) |
-| `make test-platform` | Lõi khi không có gói xã: đơn vị, gói đã cài, sổ ghi nhận, quy trình, báo cáo có phả hệ, hồ dữ liệu |
+| `make test-platform` | Lõi khi không có gói xã: đơn vị, gói đã cài, bản dịch, sổ ghi nhận, quy trình, báo cáo có phả hệ, hồ dữ liệu |
 | `make example-enterprise` | Gói doanh nghiệp trên cùng lõi, qua cổng API |
 | `make test-sql` | Mọi bài kiểm thử RLS, phân quyền bằng SQL (ROLLBACK) |
 | `make test-citizen`, `make test-commune` | Kiểm thử đơn vị hai ứng dụng |
@@ -272,7 +311,8 @@ dữ liệu giả lập) không được đưa ra Internet; triển khai thật 
 - **Thêm thủ tục:** sao `modules/xa/packs/_template/`, sửa `pack.yaml`, nạp ở bảng quản trị → Danh mục thủ tục, rồi
   mở cho từng xã.
 - **Thêm gói nghiệp vụ:** `make module-create NAME=ten-goi [KIND="Trường học"]` sinh khung chạy được ngay (SQL có RLS,
-  BPMN, danh mục mẫu, `module.json`, kiểm thử, `demo.sh` dữ liệu mẫu; `KIND` nếu gói định nghĩa loại đơn vị riêng);
+  BPMN, danh mục mẫu, `module.json`, bản dịch tiếng Anh `i18n/en.json`, kiểm thử, `demo.sh` dữ liệu mẫu; `KIND` nếu
+  gói định nghĩa loại đơn vị riêng);
   thêm tên gói vào `COMMUNEOS_MODULES`, kiểm tra bằng `make module-validate NAME=ten-goi`, rồi `make up`, `make demo`.
   Dịch vụ riêng của gói (nếu có) khai báo ở `modules/ten-goi/compose.yml`, chỉ dựng khi gói được cài.
   Mẫu: [modules/doanh-nghiep](modules/doanh-nghiep/README.md); hướng dẫn: [docs/LOI_DUNG_CHUNG.md](docs/LOI_DUNG_CHUNG.md#thêm-nghiệp-vụ-mới).
@@ -284,7 +324,7 @@ dữ liệu giả lập) không được đưa ra Internet; triển khai thật 
 | --- | --- |
 | Bảo mật | Khóa ký sổ ghi nhận trong HSM (PKCS#11, SoftHSM trên máy chủ không có phần cứng); tài khoản dịch vụ riêng cho worker IT/OT |
 | Vận hành | Truy vết phân tán OpenTelemetry nối tiếp mã `X-Request-Id`; trạng thái GitOps trên bảng quản trị |
-| Biên mạng | Đa ngôn ngữ (tiếng Việt, tiếng Anh) cho ứng dụng và thông báo lỗi của lõi |
+| Biên mạng | Chuyển Kênh người dân, màn hình cán bộ và thông báo lỗi của lõi sang dịch vụ bản dịch của lõi (bảng quản trị, hợp đồng gói đã dùng) |
 | Không gian H-P-D-I | Bảng Kanban, lịch cho cán bộ; ứng dụng di động (PWA) cho cán bộ hiện trường; bản đồ WebGIS; bản sao số theo NGSI-LD |
 | Tầng 3 | Thêm gói theo lĩnh vực (y tế, giáo dục, sản xuất) bằng `make module-create`; kho gói cộng đồng dùng chung hợp đồng `module.json` |
 | Cộng đồng | Phát hành theo phiên bản ngữ nghĩa, mỗi bản kèm SBOM; nhận đóng góp qua pull request ([CONTRIBUTING.md](CONTRIBUTING.md)) |

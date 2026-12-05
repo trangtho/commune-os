@@ -11,6 +11,7 @@ export class ApiError extends Error {}
 
 export function useApi() {
   const { logout } = useAuth()
+  const { t } = useLang()
 
   async function api<T>(path: string, options: Options = {}): Promise<T> {
     try {
@@ -23,14 +24,14 @@ export function useApi() {
       const message: string | undefined = e?.data?.data?.message ?? e?.data?.message
       if (status === 401) {
         await logout()
-        throw new ApiError('Phiên đăng nhập đã hết, vui lòng đăng nhập lại.')
+        throw new ApiError(t('error.session'))
       }
-      if (status === 409) throw new ApiError(message ?? 'Dữ liệu đã tồn tại.')
-      if (status === 403) throw new ApiError(message ?? 'Bạn không có quyền làm việc này.')
-      if (status === 400) throw new ApiError(message ?? 'Dữ liệu chưa hợp lệ.')
-      if (status === 404) throw new ApiError(message ?? 'Không tìm thấy dữ liệu.')
-      if (status === 422 || status === 502 || status === 503) throw new ApiError(message ?? 'Máy chủ từ chối yêu cầu.')
-      throw new ApiError('Không kết nối được máy chủ. Kiểm tra docker compose đã chạy chưa.')
+      if (status === 409) throw new ApiError(message ?? t('error.conflict'))
+      if (status === 403) throw new ApiError(message ?? t('error.forbidden'))
+      if (status === 400) throw new ApiError(message ?? t('error.invalid'))
+      if (status === 404) throw new ApiError(message ?? t('error.notFound'))
+      if (status === 422 || status === 502 || status === 503) throw new ApiError(message ?? t('error.rejected'))
+      throw new ApiError(t('error.network'))
     }
   }
 

@@ -1,0 +1,22 @@
+{
+  "ledger.submitted": "Nộp",
+  "ledger.assigned": "Phân công cán bộ",
+  "ledger.document_upload": "Tải lên giấy tờ",
+  "ledger.document_delete": "Xóa giấy tờ",
+  "ledger.processing": "Chuyển xử lý",
+  "ledger.supplement": "Yêu cầu bổ sung",
+  "ledger.supplement_received": "Nhận bổ sung",
+  "ledger.completed": "Hoàn thành",
+  "ledger.rejected": "Từ chối",
+  "ledger.withdrawn": "Rút hồ sơ",
+  "ledger.handoff_claimed": "Cán bộ nhận hỗ trợ",
+  "ledger.citizen_request": "Người dân gửi yêu cầu",
+  "ledger.reapplied_from": "Nộp lại từ hồ sơ cũ",
+  "status.draft": "Bản nháp",
+  "status.submitted": "Mới gửi, chờ xử lý",
+  "status.processing": "Đang xử lý",
+  "status.supplement": "Chờ bổ sung",
+  "status.completed": "Hoàn thành",
+  "status.rejected": "Không đồng ý",
+  "status.withdrawn": "Đã rút"
+}

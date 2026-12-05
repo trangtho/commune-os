@@ -50,11 +50,50 @@ const KEYS = new Set([
   'tenantKinds',
   'catalogs',
   'lake',
+  'i18n',
   'eventSubscriptions',
 ])
 const IDENTITY_KEYS = new Set(['_comment', 'roles', 'clients', 'userProfileAttributes', 'confidentialClients'])
 
 const isObj = (v) => v !== null && typeof v === 'object' && !Array.isArray(v)
+
+// ---------- Bản dịch (mục "i18n", core/db/init/18-ban-dia-hoa.sql) ----------
+export const LANG_RE = /^[a-z]{2}(-[A-Z]{2})?$/
+const I18N_KEY_RE = /^[A-Za-z0-9_.-]{1,200}$/
+// Khóa tự do (không suy từ module.json): tên thao tác trong sổ ghi nhận, trạng thái, giao diện riêng của gói.
+const I18N_FREE = /^(ledger|status|ui)\.[A-Za-z0-9_.-]+$/
+
+// Khóa cần dịch suy từ module.json, kèm chữ gốc tiếng Việt. Ứng dụng tra bản dịch theo đúng khóa này
+// (bảng quản trị: composables/useCoreI18n.ts), thiếu thì hiện chữ gốc.
+export function i18nKeys(m) {
+  const keys = new Map()
+  const add = (k, v) => {
+    if (typeof v === 'string' && v.trim()) keys.set(k, v)
+  }
+  add('title', m.title)
+  add('description', m.description)
+  add('tenantKind.title', m.tenantKind?.title)
+  for (const r of m.roles || []) {
+    add(`roles.${r?.name}.title`, r?.title)
+    add(`roles.${r?.name}.description`, r?.description)
+  }
+  for (const a of m.attachments || []) add(`attachments.${a?.resource}.label`, a?.label)
+  for (const w of m.workflows || []) add(`workflows.${w?.name}.label`, w?.label)
+  for (const st of m.stats || []) {
+    add(`stats.${st?.rpc}.title`, st?.title)
+    add(`stats.${st?.rpc}.unit`, st?.unit)
+  }
+  for (const a of m.agents || []) {
+    add(`agents.${a?.name}.title`, a?.title)
+    add(`agents.${a?.name}.description`, a?.description)
+  }
+  for (const c of m.catalogs || []) {
+    add(`catalogs.${c?.name}.title`, c?.title)
+    add(`catalogs.${c?.name}.description`, c?.description)
+    for (const f of c?.fields || []) add(`catalogs.${c?.name}.fields.${f?.name}.label`, f?.label)
+  }
+  return keys
+}
 const safeRel = (p) =>
   typeof p === 'string' && p !== '' && !isAbsolute(p) && !normalize(p).startsWith('..') && !p.includes('\\')
 
@@ -431,6 +470,46 @@ export function validateModule(dir, name) {
     }
   }
 
+  // i18n (migrate.sh → i18n_sync): { "<ngôn ngữ>": "i18n/<ngôn ngữ>.json" }, mỗi tệp { "khóa": "văn bản" }.
+  // Tiếng Việt là ngôn ngữ gốc (chữ trong module.json); tệp vi chỉ cần khóa tự do (ledger.*, status.*, ui.*).
+  const source = i18nKeys(m)
+  if (m.i18n === undefined)
+    warnings.push('chưa có bản dịch (mục "i18n"): ở ngôn ngữ khác, giao diện hiện chữ gốc tiếng Việt của gói')
+  else if (!isObj(m.i18n)) err('"i18n" phải là { "en": "i18n/en.json", ... }')
+  else
+    for (const [lang, rel] of Object.entries(m.i18n)) {
+      if (!LANG_RE.test(lang)) err(`"i18n": mã ngôn ngữ "${lang}" không hợp lệ (ví dụ en, vi, zh-CN)`)
+      if (!/\.json$/.test(String(rel))) err(`"i18n": ${rel} phải là tệp .json`)
+      if (!exists(rel, `"i18n" ${lang}`)) continue
+      let dict
+      try {
+        dict = JSON.parse(readFileSync(join(root, rel), 'utf8'))
+      } catch (e) {
+        err(`"i18n" ${lang}: ${rel} không phải JSON hợp lệ: ${e.message}`)
+        continue
+      }
+      if (!isObj(dict)) {
+        err(`"i18n" ${lang}: ${rel} phải là đối tượng { "khóa": "văn bản" }`)
+        continue
+      }
+      for (const [k, v] of Object.entries(dict)) {
+        if (!I18N_KEY_RE.test(k)) err(`"i18n" ${lang}: khóa "${k}" không hợp lệ`)
+        else if (!source.has(k) && !I18N_FREE.test(k))
+          err(
+            `"i18n" ${lang}: khóa "${k}" không khớp mục nào của module.json (gõ nhầm?; khóa tự do bắt đầu bằng ledger., status., ui.)`,
+          )
+        if (typeof v !== 'string' || !v.trim() || v.length > 2000)
+          err(`"i18n" ${lang}: giá trị của "${k}" phải là chuỗi không rỗng, tối đa 2000 ký tự`)
+      }
+      if (lang !== 'vi') {
+        const missing = [...source.keys()].filter((k) => !(k in dict))
+        if (missing.length)
+          warnings.push(
+            `"i18n" ${lang}: thiếu ${missing.length} khóa (hiện chữ gốc): ${missing.slice(0, 5).join(', ')}${missing.length > 5 ? '...' : ''}`,
+          )
+      }
+    }
+
   const docs = join(root, 'api-docs.yaml')
   if (existsSync(docs) && !/^openapi:\s*3\./m.test(readFileSync(docs, 'utf8')))
     err('api-docs.yaml phải là đặc tả OpenAPI 3 (dòng "openapi: 3.x")')
@@ -495,46 +574,67 @@ export function scaffold(name, title, kind = '') {
   const shellTitle = title.replace(/["$`\\']/g, '') // đặt trong chuỗi JSON của lệnh sh
   const files = {}
 
-  files['module.json'] =
-    JSON.stringify(
+  const manifest = {
+    name,
+    title: t,
+    version: '0.1.0',
+    // Gói định nghĩa loại đơn vị riêng (make module-create KIND="Trường học"); không có: dùng cho mọi loại đơn vị.
+    ...(kind ? { tenantKind: { code: name, title: kind } } : {}),
+    db: [`db/01-${name}.sql`],
+    knowledge: [{ file: 'kb/huong-dan.md', audience: 'staff' }],
+    attachments: [{ resource: name, view, label: t, uploadStatuses: ['submitted'] }],
+    workflows: [
       {
         name,
-        title: t,
-        version: '0.1.0',
-        // Gói định nghĩa loại đơn vị riêng (make module-create KIND="Trường học"); không có: dùng cho mọi loại đơn vị.
-        ...(kind ? { tenantKind: { code: name, title: kind } } : {}),
-        db: [`db/01-${name}.sql`],
-        knowledge: [{ file: 'kb/huong-dan.md', audience: 'staff' }],
-        attachments: [{ resource: name, view, label: t, uploadStatuses: ['submitted'] }],
-        workflows: [
-          {
-            name,
-            label: t,
-            processKey: process,
-            view,
-            statusRpc: status,
-            idParam: 'item_id',
-            final: ['approved', 'rejected'],
-            variables: { tenant: 'tenant_code' },
-          },
+        label: t,
+        processKey: process,
+        view,
+        statusRpc: status,
+        idParam: 'item_id',
+        final: ['approved', 'rejected'],
+        variables: { tenant: 'tenant_code' },
+      },
+    ],
+    catalogs: [
+      {
+        name: 'loai-de-nghi',
+        title: 'Loại đề nghị',
+        description:
+          'Danh mục mẫu do khung sinh: loại đề nghị nhân viên chọn khi gửi; bật cho từng đơn vị ở trang chi tiết đơn vị.',
+        view: typesView,
+        key: 'code',
+        fields: [
+          { name: 'code', label: 'Mã', type: 'text', required: true },
+          { name: 'title', label: 'Tên loại', type: 'text', required: true },
+          { name: 'active', label: 'Đang dùng', type: 'boolean' },
         ],
-        catalogs: [
-          {
-            name: 'loai-de-nghi',
-            title: 'Loại đề nghị',
-            description:
-              'Danh mục mẫu do khung sinh: loại đề nghị nhân viên chọn khi gửi; bật cho từng đơn vị ở trang chi tiết đơn vị.',
-            view: typesView,
-            key: 'code',
-            fields: [
-              { name: 'code', label: 'Mã', type: 'text', required: true },
-              { name: 'title', label: 'Tên loại', type: 'text', required: true },
-              { name: 'active', label: 'Đang dùng', type: 'boolean' },
-            ],
-            save: typeSave,
-            tenantToggle: typeToggle,
-          },
-        ],
+        save: typeSave,
+        tenantToggle: typeToggle,
+      },
+    ],
+    i18n: { en: 'i18n/en.json' },
+  }
+  files['module.json'] = JSON.stringify(manifest, null, 2) + '\n'
+  // Bản dịch tiếng Anh (mục "i18n"): đủ mọi khóa suy từ module.json; tên gói, loại đơn vị do người viết gói đặt nên
+  // giữ chữ gốc để dịch tay (make module-validate báo khóa thiếu, không báo chữ chưa dịch).
+  const english = {
+    'Loại đề nghị': 'Request types',
+    'Danh mục mẫu do khung sinh: loại đề nghị nhân viên chọn khi gửi; bật cho từng đơn vị ở trang chi tiết đơn vị.':
+      'Sample catalog generated by the scaffold: request types staff choose when submitting; turn them on per organization on the organization page.',
+    Mã: 'Code',
+    'Tên loại': 'Type name',
+    'Đang dùng': 'In use',
+  }
+  files['i18n/en.json'] =
+    JSON.stringify(
+      {
+        ...Object.fromEntries([...i18nKeys(manifest)].map(([k, v]) => [k, english[v] ?? v])),
+        'ledger.submitted': 'Submitted',
+        'ledger.approved': 'Approved',
+        'ledger.rejected': 'Rejected',
+        'status.submitted': 'Awaiting approval',
+        'status.approved': 'Approved',
+        'status.rejected': 'Rejected',
       },
       null,
       2,
@@ -922,6 +1022,7 @@ khai báo trong [\`module.json\`](module.json), xem [docs/LOI_DUNG_CHUNG.md](../
 | [\`db/01-${name}.sql\`](db/01-${name}.sql) | Bảng đề nghị (schema \`${schema}\`), RLS theo đơn vị, API \`api.${view}\`, \`api.${create}\`, \`api.${status}\` |
 | [\`bpmn/${name}.bpmn20.xml\`](bpmn/${name}.bpmn20.xml) | Quy trình: nhân viên gửi → lãnh đạo duyệt |
 | [\`kb/huong-dan.md\`](kb/huong-dan.md) | Tài liệu cho trợ lý AI (nạp vào kho tri thức của lõi khi cài gói) |
+| [\`i18n/en.json\`](i18n/en.json) | Bản dịch tiếng Anh (mục \`i18n\`): tên gói, danh mục, quy trình, tên thao tác trong sổ (\`ledger.*\`), trạng thái (\`status.*\`); lõi phục vụ qua \`api.i18n_bundle\` |
 | [\`test.sh\`](test.sh) | Kiểm thử qua cổng API |
 | [\`demo.sh\`](demo.sh) | Dữ liệu mẫu cho \`make demo\`: đơn vị, lãnh đạo, nhân viên thử |
 

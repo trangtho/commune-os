@@ -6,9 +6,10 @@
 #   1. core/db/init/0*-* đến 8*-* (.sql chạy bằng psql, .sh chạy bằng sh) theo thứ tự tên tệp.
 #   2. Mỗi gói trong COMMUNEOS_MODULES (cách nhau bằng dấu phẩy hoặc khoảng trắng, theo thứ tự ghi):
 #      các tệp trong mục "db" của modules/<gói>/module.json, đúng thứ tự khai báo; nạp tài liệu tri thức (mục
-#      "knowledge") vào kho tri thức của lõi; xong thì ghi vào core_modules.
+#      "knowledge") vào kho tri thức của lõi; bản dịch (mục "i18n") vào core_messages; xong thì ghi vào core_modules.
 #   3. core/db/init/9*-* (mô tả API của lõi; gói có thể đã tạo lại bảng ảo của lõi).
 # Mọi tệp đều chạy lại được (idempotent); db-setup chạy script này mỗi lần make up.
+# Bản dịch của lõi: <CORE_DIR>/../i18n/<ngôn ngữ>.json (core/db/i18n), nạp với tên gói "core" sau bước 1.
 # Biến: PG* (kết nối), POSTGRES_USER, POSTGRES_DB, COMMUNEOS_MODULES, CORE_DIR, MODULES_DIR.
 set -eu
 
@@ -26,8 +27,25 @@ run() {
   esac
 }
 
+# Nạp một tệp bản dịch JSON (core/db/init/18-ban-dia-hoa.sql, i18n_sync): i18n_load <gói> <ngôn ngữ> <tệp>.
+i18n_load() {
+  psql -q -v ON_ERROR_STOP=1 -v m="$1" -v l="$2" -v doc="$(cat "$3")" >/dev/null <<'SQL'
+SELECT public.i18n_sync(:'m', :'l', :'doc'::json);
+SQL
+}
+
 echo "Lõi: $CORE_DIR"
 for f in "$CORE_DIR"/[0-8]*; do run "$f"; done
+core_langs=""
+for f in "$CORE_DIR"/../i18n/*.json; do
+  [ -e "$f" ] || continue
+  l=$(basename "$f" .json)
+  i18n_load core "$l" "$f"
+  core_langs="${core_langs:+$core_langs,}$l"
+done
+psql -q -v ON_ERROR_STOP=1 -v l="$core_langs" >/dev/null <<'SQL'
+SELECT public.i18n_prune('core', string_to_array(nullif(:'l', ''), ','));
+SQL
 
 for m in $MODULES; do
   case "$m" in *[!a-z0-9-]*|'') echo "Tên gói không hợp lệ: '$m'" >&2; exit 1 ;; esac
@@ -66,6 +84,22 @@ SQL
   done
   psql -q -v ON_ERROR_STOP=1 -v m="$m" -v s="$sources" >/dev/null <<'SQL'
 SELECT public.knowledge_prune_module(:'m', string_to_array(nullif(:'s', ''), ','));
+SQL
+  # Bản dịch của gói (mục "i18n": { "<ngôn ngữ>": "i18n/<ngôn ngữ>.json" }); ngôn ngữ bỏ khai báo thì xóa bản dịch.
+  langs=$(psql -At -v ON_ERROR_STOP=1 -v manifest="$(cat "$manifest")" <<'SQL'
+SELECT key || '|' || value FROM json_each_text(coalesce(:'manifest'::json -> 'i18n', '{}'::json));
+SQL
+)
+  declared=""
+  for d in $langs; do
+    l=${d%%|*}; f=${d#*|}
+    case "$l" in *[!a-zA-Z-]*|'') echo "Ngôn ngữ không hợp lệ trong $manifest: $l" >&2; exit 1 ;; esac
+    case "$f" in /*|*..*|'') echo "Tệp bản dịch không hợp lệ trong $manifest: $f" >&2; exit 1 ;; esac
+    i18n_load "$m" "$l" "$MODULES_DIR/$m/$f"
+    declared="${declared:+$declared,}$l"
+  done
+  psql -q -v ON_ERROR_STOP=1 -v m="$m" -v l="$declared" >/dev/null <<'SQL'
+SELECT public.i18n_prune(:'m', string_to_array(nullif(:'l', ''), ','));
 SQL
   # Hàm khách chưa đăng nhập được gọi qua /public/rpc (mục "publicRpc"); rest_pre_request() chặn mọi hàm khác.
   psql -q -v ON_ERROR_STOP=1 -v m="$m" -v manifest="$(cat "$manifest")" >/dev/null <<'SQL'
@@ -108,6 +142,7 @@ psql -q -v ON_ERROR_STOP=1 -c "DELETE FROM core_workflows WHERE module NOT IN ($
 psql -q -v ON_ERROR_STOP=1 -c "DELETE FROM core_stats_widgets WHERE module NOT IN (${list:-''})"
 psql -q -v ON_ERROR_STOP=1 -c "DELETE FROM core_agents WHERE module <> 'core' AND module NOT IN (${list:-''})"
 psql -q -v ON_ERROR_STOP=1 -c "DELETE FROM core_catalogs WHERE module NOT IN (${list:-''})"
+psql -q -v ON_ERROR_STOP=1 -c "DELETE FROM core_messages WHERE module <> 'core' AND module NOT IN (${list:-''})"
 psql -q -v ON_ERROR_STOP=1 -c "DELETE FROM core_event_subscriptions WHERE module NOT IN (${list:-''})"
 # Tập dữ liệu của gói đã gỡ: ngừng chuyển mới, giữ danh mục phân vùng đã chuyển để lịch sử vẫn tra được.
 psql -q -v ON_ERROR_STOP=1 -c "UPDATE core_lake_datasets SET active = false WHERE module <> 'core' AND module NOT IN (${list:-''})"

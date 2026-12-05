@@ -16,6 +16,8 @@ path = [
   "core/identity/realm/communeos-realm.json",
   "modules/*/module.json",
   "modules/*/identity/*.json",
+  "modules/*/i18n/*.json",
+  "core/db/i18n/*.json",
   "**/.gitignore",
   "**/.dockerignore",
   "**/robots.txt",

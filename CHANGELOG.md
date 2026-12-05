@@ -11,6 +11,32 @@ Mọi thay đổi đáng chú ý của dự án được ghi tại đây.
 
 ## [Chưa phát hành]
 
+### Thêm (dịch thuật và bản địa hóa của lõi, 2026-12-05)
+
+- Dịch vụ bản địa hóa dùng chung ở Tầng 1 (`core/db/init/18-ban-dia-hoa.sql`): ngôn ngữ hỗ trợ (`vi` mặc định, `en`),
+  bản dịch theo gói, `api.i18n_bundle(p_lang)` gọi được khi chưa đăng nhập (`/public/rpc/i18n_bundle`); ngôn ngữ chưa
+  hỗ trợ thì trả tiếng Việt.
+- Hợp đồng gói thêm mục `i18n` trong `module.json` (`{ "en": "i18n/en.json" }`): `db-setup` tự nạp, gỡ gói thì xóa
+  bản dịch; `make module-validate` báo khóa gõ sai, khóa còn thiếu; `make module-create` sinh sẵn `i18n/en.json`. Ba gói
+  có sẵn (xã, doanh nghiệp, quản lý thiết bị) có bản dịch tiếng Anh đầy đủ, kể cả tên thao tác trong sổ ghi nhận.
+- Bảng quản trị có nút chuyển Tiếng Việt / English (nhớ lựa chọn, mặc định tiếng Việt): toàn bộ giao diện được dịch;
+  chữ của các gói (tên gói, loại đơn vị, danh mục, tác tử, tên thao tác trong sổ) lấy từ lõi, không ghi cứng trong ứng
+  dụng; lỗi đăng nhập trả mã lỗi để giao diện dịch.
+- Kiểm thử: `make test-platform` kiểm tra bản dịch lõi trả khớp tệp của từng gói; `make test-sdk`,
+  `make test-architecture` kiểm tra hợp đồng `i18n`.
+- README có mục "Điểm nổi bật" và "Giao diện" với ảnh chụp thật của ba ứng dụng (`docs/images/`).
+
+### Sửa (trợ năng, 2026-12-05)
+
+- Nhãn ô nhập gắn với ô (`for`/`id`) ở trang đăng nhập của Màn hình cán bộ, trang đổi trạng thái hồ sơ và trang bảo mật
+  của Kênh người dân: trình đọc màn hình đọc đúng tên ô, bấm vào nhãn thì con trỏ vào ô.
+
+### Sửa (bảng quản trị báo "Không kết nối được API lõi", 2026-12-05)
+
+- Khi chưa bật giám sát, trang Giám sát gửi 9 truy vấn tới máy `prometheus` không tồn tại mỗi 15 giây; mỗi lần tra tên
+  treo vài giây, làm nghẽn DNS của máy chủ bảng quản trị nên các trang khác báo "Không kết nối được API lõi". Nay thử
+  bằng một truy vấn, không có thì nhớ "chưa bật" trong 60 giây. Proxy API lõi ghi nguyên nhân lỗi kết nối vào log.
+
 ### Bổ sung khả năng mở rộng (2026-12-05)
 
 - Khai báo biến thể BPMN theo gói thủ tục và bảng quyết định DMN FIRST giới hạn; một mẫu đăng ký tạm vắng.
