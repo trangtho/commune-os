@@ -17,7 +17,7 @@ BEGIN
   PERFORM set_config('request.jwt.claims',jsonb_build_object('sub','test','tenant_id',ca,'realm_access',jsonb_build_object('roles',jsonb_build_array('leader')))::text,true);
   r:=api.iot_risk_priority(NULL);
   IF jsonb_array_length(r->'devices')<>2 OR r->'devices'->0->>'device_id'<>'HOT-1' OR (r->'devices'->0->>'score')::int<55 THEN RAISE EXCEPTION 'Wrong risk ranking %',r; END IF;
-  IF jsonb_array_length(api.iot_agent_risk(ca))<>1 THEN RAISE EXCEPTION 'Risk proposal missing'; END IF;
+  IF json_array_length(api.iot_agent_risk(ca))<>1 THEN RAISE EXCEPTION 'Risk proposal missing'; END IF;
   BEGIN
     PERFORM api.iot_risk_priority(cb);
     RAISE EXCEPTION 'Cross-organization risk access';
@@ -30,7 +30,7 @@ BEGIN
   EXCEPTION WHEN SQLSTATE 'PT409' THEN NULL;
   END;
   DELETE FROM public.tenant_modules WHERE tenant_id=a AND module='quan-ly-thiet-bi';
-  IF jsonb_array_length(api.iot_agent_risk(ca))<>0 THEN RAISE EXCEPTION 'Disabled module proposal'; END IF;
+  IF json_array_length(api.iot_agent_risk(ca))<>0 THEN RAISE EXCEPTION 'Disabled module proposal'; END IF;
   RAISE NOTICE 'Risk ranking, module scope, proposal and stale-action checks passed';
 END $$;
 ROLLBACK;
