@@ -80,7 +80,16 @@ onBeforeUnmount(() => {
       <h2 class="font-bold">Hàng đợi sự kiện nghiệp vụ</h2>
       <p v-if="eventStatsError" class="text-sm text-slate-600">Chưa tải được số liệu hàng đợi.</p>
       <dl v-else-if="eventStats" class="grid grid-cols-2 gap-3 sm:grid-cols-5">
-        <div v-for="metric in [{ key: 'events', label: 'Sự kiện' }, { key: 'pending', label: 'Đang chờ' }, { key: 'done', label: 'Đã xử lý' }, { key: 'dead', label: 'Hết lượt thử' }, { key: 'cancelled', label: 'Đã hủy' }]" :key="metric.key">
+        <div
+          v-for="metric in [
+            { key: 'events', label: 'Sự kiện' },
+            { key: 'pending', label: 'Đang chờ' },
+            { key: 'done', label: 'Đã xử lý' },
+            { key: 'dead', label: 'Hết lượt thử' },
+            { key: 'cancelled', label: 'Đã hủy' },
+          ]"
+          :key="metric.key"
+        >
           <dt class="text-sm text-slate-600">{{ metric.label }}</dt>
           <dd class="text-xl font-bold">{{ eventStats[metric.key] ?? '—' }}</dd>
         </div>

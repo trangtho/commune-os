@@ -5,9 +5,12 @@ export default defineNuxtPlugin(() => {
   // Explicitly disable in Nuxt dev so a cached worker cannot interfere with HMR.
   if (import.meta.dev) return
   const state = useState('pwa-available', () => false)
-  void navigator.serviceWorker.register('/sw.js', { scope: '/', updateViaCache: 'none' }).then(() => {
-    state.value = true
-  }).catch(() => {
-    state.value = false
-  })
+  void navigator.serviceWorker
+    .register('/sw.js', { scope: '/', updateViaCache: 'none' })
+    .then(() => {
+      state.value = true
+    })
+    .catch(() => {
+      state.value = false
+    })
 })

@@ -9,8 +9,10 @@ export function resultConfig() {
   try {
     const url = new URL(endpoint)
     configured =
-      !url.username && !url.password &&
-      (url.protocol === 'https:' || (url.protocol === 'http:' && ['localhost', '127.0.0.1'].includes(url.hostname)) ||
+      !url.username &&
+      !url.password &&
+      (url.protocol === 'https:' ||
+        (url.protocol === 'http:' && ['localhost', '127.0.0.1'].includes(url.hostname)) ||
         (url.href === 'http://results-signer:3000/' && String(config.resultToken || '').length >= 32))
   } catch {
     /* Not configured */

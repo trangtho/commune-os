@@ -41,7 +41,15 @@ export function matchOcrFields(lines: OcrLine[], fields: Map<string, string>): O
     const confidence = Math.max(0, Math.min(1, Number(line.confidence) || 0))
     const old = found.get(field.key)
     if (!old || confidence > old.confidence)
-      found.set(field.key, { key: field.key, label: field.label, value, confidence, ...(line.box && Object.values(line.box).every((n) => typeof n === 'number' && Number.isFinite(n) && n >= 0) ? { box: line.box } : {}) })
+      found.set(field.key, {
+        key: field.key,
+        label: field.label,
+        value,
+        confidence,
+        ...(line.box && Object.values(line.box).every((n) => typeof n === 'number' && Number.isFinite(n) && n >= 0)
+          ? { box: line.box }
+          : {}),
+      })
   }
   return [...found.values()].slice(0, 25)
 }

@@ -10,17 +10,31 @@ export const catalogSchema = {
     source: { type: 'string' },
     generated_at: { type: 'string', format: 'date-time' },
     license: { type: ['string', 'null'] },
-    items: { type: 'array', items: { type: 'object', additionalProperties: false,
-      required: ['code', 'title', 'category', 'version', 'sla_days', 'updated_at', 'documents'],
-      properties: {
-        code: { type: 'string' }, title: { type: 'string' }, category: { type: 'string' },
-        version: { type: 'string' }, sla_days: { type: 'integer', minimum: 0 },
-        updated_at: { type: 'string', format: 'date-time' }, documents: { type: 'array', items: {
-          type: 'object', additionalProperties: false, required: ['code', 'name', 'required'],
-          properties: { code: { type: 'string' }, name: { type: 'string' }, required: { type: 'boolean' } },
-        } },
+    items: {
+      type: 'array',
+      items: {
+        type: 'object',
+        additionalProperties: false,
+        required: ['code', 'title', 'category', 'version', 'sla_days', 'updated_at', 'documents'],
+        properties: {
+          code: { type: 'string' },
+          title: { type: 'string' },
+          category: { type: 'string' },
+          version: { type: 'string' },
+          sla_days: { type: 'integer', minimum: 0 },
+          updated_at: { type: 'string', format: 'date-time' },
+          documents: {
+            type: 'array',
+            items: {
+              type: 'object',
+              additionalProperties: false,
+              required: ['code', 'name', 'required'],
+              properties: { code: { type: 'string' }, name: { type: 'string' }, required: { type: 'boolean' } },
+            },
+          },
+        },
       },
-    } },
+    },
   },
 }
 // CSV cells use quoting and formula neutralisation, even for admin-authored titles.
@@ -31,5 +45,9 @@ export function csvCell(value) {
 }
 export function catalogCsv(items) {
   const fields = ['code', 'title', 'category', 'version', 'sla_days', 'updated_at']
-  return '\ufeff' + [fields.join(','), ...items.map((item) => fields.map((field) => csvCell(item[field])).join(','))].join('\r\n') + '\r\n'
+  return (
+    '\ufeff' +
+    [fields.join(','), ...items.map((item) => fields.map((field) => csvCell(item[field])).join(','))].join('\r\n') +
+    '\r\n'
+  )
 }

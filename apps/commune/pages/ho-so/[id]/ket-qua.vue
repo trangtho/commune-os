@@ -15,7 +15,10 @@ async function issueResult() {
   issuing.value = true
   issueMessage.value = ''
   try {
-    await $fetch(`/api/applications/${encodeURIComponent(id)}/issue-result`, { method: 'POST', body: { confirmed: true } })
+    await $fetch(`/api/applications/${encodeURIComponent(id)}/issue-result`, {
+      method: 'POST',
+      body: { confirmed: true },
+    })
     issueMessage.value = 'Đã phát hành phiếu ký thử nghiệm. Công dân có thể tải từ trang kết quả.'
   } catch (e: any) {
     issueMessage.value = e?.data?.statusMessage || 'Chưa thể phát hành; kiểm tra cấu hình dịch vụ.'
@@ -69,8 +72,15 @@ function printDemo() {
             Không có chữ ký số, con dấu hoặc văn bản hành chính thật. Không được dùng làm giấy tờ pháp lý.
           </p>
         </div>
-        <div v-if="actor?.role === 'admin' && config.public.demoMode && String(config.public.resultIssueEnabled) === 'true'" class="space-y-2 print:hidden">
-          <button class="btn-outline" :disabled="issuing" @click="issueResult">{{ issuing ? 'Đang phát hành…' : 'Phát hành phiếu PDF ký thử nghiệm' }}</button>
+        <div
+          v-if="
+            actor?.role === 'admin' && config.public.demoMode && String(config.public.resultIssueEnabled) === 'true'
+          "
+          class="space-y-2 print:hidden"
+        >
+          <button class="btn-outline" :disabled="issuing" @click="issueResult">
+            {{ issuing ? 'Đang phát hành…' : 'Phát hành phiếu PDF ký thử nghiệm' }}
+          </button>
           <p v-if="issueMessage" role="status" class="text-sm">{{ issueMessage }}</p>
         </div>
         <button class="btn-outline print:hidden" @click="printDemo">

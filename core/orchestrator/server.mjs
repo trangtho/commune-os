@@ -78,7 +78,9 @@ for (const m of MODULES) {
   const manifest = JSON.parse(readFileSync(file, 'utf8'))
   const modelDir = join(MODULES_DIR, m, 'bpmn')
   const models = existsSync(modelDir)
-    ? readdirSync(modelDir).filter((f) => f.endsWith('.bpmn20.xml')).map((f) => readFileSync(join(modelDir, f), 'utf8'))
+    ? readdirSync(modelDir)
+        .filter((f) => f.endsWith('.bpmn20.xml'))
+        .map((f) => readFileSync(join(modelDir, f), 'utf8'))
     : []
   for (const r of manifest.workflows || []) {
     register({ ...r, variants: loadVariants(r, join(MODULES_DIR, m), models) }, `${m}/module.json`)

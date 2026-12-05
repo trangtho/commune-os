@@ -11,9 +11,16 @@ export function loadVariants(resource, root, models) {
   const keys = new Set([resource.processKey])
   const selectors = new Set()
   return variants.map((v) => {
-    if (!v || !name.test(v.variable || '') || !Object.hasOwn(resource.variables || {}, v.variable) ||
-        !name.test(v.value || '') || !name.test(v.processKey || '') || keys.has(v.processKey) ||
-        selectors.has(`${v.variable}:${v.value}`)) throw new Error('Invalid or duplicate workflow variant')
+    if (
+      !v ||
+      !name.test(v.variable || '') ||
+      !Object.hasOwn(resource.variables || {}, v.variable) ||
+      !name.test(v.value || '') ||
+      !name.test(v.processKey || '') ||
+      keys.has(v.processKey) ||
+      selectors.has(`${v.variable}:${v.value}`)
+    )
+      throw new Error('Invalid or duplicate workflow variant')
     keys.add(v.processKey)
     selectors.add(`${v.variable}:${v.value}`)
     const model = models.find((xml) => new RegExp(`<process\\s[^>]*id="${v.processKey}"`).test(xml))
@@ -24,9 +31,13 @@ export function loadVariants(resource, root, models) {
       if (!/^packs\/[a-z0-9-]+\/decision\.json$/.test(v.decision)) throw new Error('Invalid decision path')
       const data = JSON.parse(readFileSync(join(root, v.decision), 'utf8'))
       const xml = readFileSync(join(root, v.decision.replace(/\.json$/, '.dmn')))
-      if (data.sha256 !== createHash('sha256').update(xml).digest('hex') || !Array.isArray(data.rules) ||
-          !data.rules.length || !data.rules.every((r) => name.test(r.action || '') && name.test(r.role || '') &&
-          typeof r.allow === 'boolean')) throw new Error('Invalid or stale decision table')
+      if (
+        data.sha256 !== createHash('sha256').update(xml).digest('hex') ||
+        !Array.isArray(data.rules) ||
+        !data.rules.length ||
+        !data.rules.every((r) => name.test(r.action || '') && name.test(r.role || '') && typeof r.allow === 'boolean')
+      )
+        throw new Error('Invalid or stale decision table')
       decisions = data.rules
     }
     return { ...v, decisions }
@@ -37,7 +48,10 @@ export function loadVariants(resource, root, models) {
 export function selectProcess(resource, item, existingKey) {
   if (existingKey) return existingKey
   if (item.status !== 'submitted') return resource.processKey
-  return (resource.variants || []).find((v) => item[resource.variables[v.variable]] === v.value)?.processKey || resource.processKey
+  return (
+    (resource.variants || []).find((v) => item[resource.variables[v.variable]] === v.value)?.processKey ||
+    resource.processKey
+  )
 }
 
 // Restricted DMN FIRST rules: action and one role literal, true/false output. Unmatched actions pass through

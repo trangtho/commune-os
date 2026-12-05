@@ -11,7 +11,9 @@ import { parseTsv } from '../ocr/server.mjs'
 
 const root = resolve(import.meta.dirname, '../../modules/xa')
 const module = JSON.parse(readFileSync(resolve(root, 'module.json'), 'utf8'))
-const models = readdirSync(resolve(root, 'bpmn')).filter((p) => p.endsWith('.bpmn20.xml')).map((p) => readFileSync(resolve(root, 'bpmn', p), 'utf8'))
+const models = readdirSync(resolve(root, 'bpmn'))
+  .filter((p) => p.endsWith('.bpmn20.xml'))
+  .map((p) => readFileSync(resolve(root, 'bpmn', p), 'utf8'))
 const resource = { ...module.workflows[0] }
 resource.variants = loadVariants(resource, root, models)
 
@@ -33,7 +35,9 @@ test('Decision restricts completion by role; default process unchanged', () => {
 
 test('Rejects missing or duplicate process definitions', () => {
   assert.throws(() => loadVariants(resource, root, []))
-  assert.throws(() => loadVariants({ ...resource, variants: [...resource.variants, ...resource.variants] }, root, models))
+  assert.throws(() =>
+    loadVariants({ ...resource, variants: [...resource.variants, ...resource.variants] }, root, models),
+  )
 })
 
 test('CSV quotes commas, quotes, and neutralizes formulas', () => {
@@ -58,18 +62,49 @@ test('OCR retains existing contract and exposes line coordinates on request', ()
 test('Service worker never intercepts APIs, cross-origin, or non-GET; caches static allowlist only', async () => {
   const listeners = new Map()
   let precache = []
-  const self = { location: { origin: 'https://example.test' }, addEventListener: (name, handler) => listeners.set(name, handler) }
+  const self = {
+    location: { origin: 'https://example.test' },
+    addEventListener: (name, handler) => listeners.set(name, handler),
+  }
   runInNewContext(readFileSync(resolve(root, '../../apps/citizen/public/sw.js'), 'utf8'), {
-    self, URL, Response, fetch: async () => { throw new Error('offline') },
-    caches: { open: async () => ({ addAll: async (paths) => { precache = [...paths] } }), match: async () => 'offline' },
+    self,
+    URL,
+    Response,
+    fetch: async () => {
+      throw new Error('offline')
+    },
+    caches: {
+      open: async () => ({
+        addAll: async (paths) => {
+          precache = [...paths]
+        },
+      }),
+      match: async () => 'offline',
+    },
   })
   let pending
-  listeners.get('install')({ waitUntil: (p) => { pending = p } })
+  listeners.get('install')({
+    waitUntil: (p) => {
+      pending = p
+    },
+  })
   await pending
   assert.deepEqual(precache, ['/offline.html', '/images/pwa-192.png', '/images/pwa-512.png', '/manifest.webmanifest'])
-  for (const [url, method] of [['https://example.test/api/ho-so', 'GET'], ['https://other.test/offline.html', 'GET'], ['https://example.test/ho-so', 'POST']]) {
-    listeners.get('fetch')({ request: { url, method, mode: 'navigate' }, respondWith: () => assert.fail('Unexpected intercept') })
+  for (const [url, method] of [
+    ['https://example.test/api/ho-so', 'GET'],
+    ['https://other.test/offline.html', 'GET'],
+    ['https://example.test/ho-so', 'POST'],
+  ]) {
+    listeners.get('fetch')({
+      request: { url, method, mode: 'navigate' },
+      respondWith: () => assert.fail('Unexpected intercept'),
+    })
   }
-  listeners.get('fetch')({ request: { url: 'https://example.test/ho-so', method: 'GET', mode: 'navigate' }, respondWith: (p) => { pending = p } })
+  listeners.get('fetch')({
+    request: { url: 'https://example.test/ho-so', method: 'GET', mode: 'navigate' },
+    respondWith: (p) => {
+      pending = p
+    },
+  })
   assert.equal(await pending, 'offline')
 })
