@@ -11,6 +11,11 @@ const services = [
   ['Lake', 'http://lake:3000/health'],
   ['Storage', 'http://storage:8333/healthz'],
 ] as const
+// Chưa bật giám sát thì tên máy "prometheus" không tồn tại: mỗi lần tra tên có thể treo vài giây và chiếm luồng DNS của
+// Node, làm các lời gọi lõi khác (gateway) quá hạn kết nối. Vì vậy thử bằng một truy vấn trước, không có thì nhớ
+// trạng thái "chưa bật" trong 60 giây thay vì gửi cả loạt truy vấn mỗi lần trang tự làm mới.
+const UNAVAILABLE_FOR_MS = 60_000
+let unavailableUntil = 0
 export default defineEventHandler(async (event) => {
   setHeader(event, 'Cache-Control', 'no-store')
   await adminSession.token(event)
@@ -30,6 +35,13 @@ export default defineEventHandler(async (event) => {
       return null
     }
   }
+  if (Date.now() < unavailableUntil)
+    return { enabled: false, state: 'unavailable', values: {}, services: [], alerts: null }
+  if ((await query('vector(1)')) === null) {
+    unavailableUntil = Date.now() + UNAVAILABLE_FOR_MS
+    return { enabled: false, state: 'unavailable', values: {}, services: [], alerts: null }
+  }
+  unavailableUntil = 0
   // Check actual source timestamp, not the timestamp of an instant query evaluation.
   const probes =
     'probe_success{job="core-probe"} and on(job,instance) (up{job="core-probe"} == 1) and on(job,instance) (time()-timestamp(probe_success{job="core-probe"}) < 60)'
