@@ -3,7 +3,7 @@
 
 # Tám năng lực mở rộng CommuneOS
 
-Bản mở rộng gia tăng trên `commune-os-main(6)`. Không nhập mã của dự án tham chiếu. Giữ Core / Apps / Modules / Packages, API qua gateway, dữ liệu theo đơn vị, không tự sửa `.env` hoặc xóa volume. Đây là bản triển khai thử nghiệm cần nghiệm thu tích hợp trước khi đưa vào sử dụng. Chỉ thử trên dữ liệu giả lập.
+Tám năng lực mở rộng được triển khai trên kiến trúc Core / Apps / Modules / Packages của CommuneOS. Các ứng dụng truy cập API qua gateway, dữ liệu được cách ly theo đơn vị. Các tích hợp thử nghiệm cần nghiệm thu trên môi trường demo độc lập với dữ liệu giả lập trước khi sử dụng thực tế.
 
 ## 1. BPMN và DMN theo thủ tục
 
@@ -60,7 +60,7 @@ Dùng máy chủ OpenBao TLS đã được vận hành an toàn, không dev mode
 
 ## 4. Event Bus giao dịch
 
-`core/db/init/18-su-kien.sql`: outbox lưu cùng transaction, registration trong manifest, mỗi subscriber theo đơn vị/gói đang bật, khóa chống trùng, dispatch SQL với SKIP LOCKED, retry exponential và dead sau 5 lần. Handler chỉ thực hiện side effect SQL trong cùng transaction, không gọi HTTP trực tiếp. `EVENT_BUS_ENABLED=false` dừng worker, không xóa hàng đợi; bật lại tiếp tục xử lý. Không có redrive UI, retention/cleanup hoặc external broker tổng quát; cần theo dõi dung lượng và xây chính sách lưu giữ trước production.
+`core/db/init/19-su-kien.sql`: outbox lưu cùng transaction, registration trong manifest, mỗi subscriber theo đơn vị/gói đang bật, khóa chống trùng, dispatch SQL với SKIP LOCKED, retry exponential và dead sau 5 lần. Handler chỉ thực hiện side effect SQL trong cùng transaction, không gọi HTTP trực tiếp. `EVENT_BUS_ENABLED=false` dừng worker, không xóa hàng đợi; bật lại tiếp tục xử lý. Không có redrive UI, retention/cleanup hoặc external broker tổng quát; cần theo dõi dung lượng và xây chính sách lưu giữ trước production.
 
 Admin → Giám sát hệ thống hiển thị số liệu từ `api.event_bus_overview` (admin-only), không lộ payload. Ví dụ cài `quan-ly-thiet-bi` và `xa` trên cùng tenant demo, chạy `make iot-scenario`, phát sinh sự cố từ thiết bị thì leader nhận thông báo. Gói hoặc tenant không được bật không nhận sự kiện. Kiểm thử `make event-bus-test` trên bản demo **riêng**, tất cả SQL test rollback, có thay đổi cấu hình token test bên trong transaction. Không chạy trên máy đang phục vụ người dùng.
 
@@ -112,8 +112,18 @@ make test-extensions-architecture
 make module-validate
 ```
 
-Cần kiểm thử ký thật bằng `python3 -m pip install -r modules/xa/results/requirements.txt` trong venv, hoặc để CI mới chạy. Tiếp theo build sạch Docker, chạy migrations, `make test`, `make test-sql`, `make event-bus-test`, `make portal-smoke`, `make e2e-citizen`, `make iot-smoke` trên bản demo riêng. Nghiệm thu cả signer, OpenBao, backup với nhiều volume, quyền, UI và các trình duyệt trước merge. Không coi unit test hoặc cấu hình CI là bằng chứng build/runtime thành công. Không đưa dữ liệu hoặc bí mật thật vào báo cáo.
+Cần kiểm thử ký thật bằng `python3 -m pip install -r modules/xa/results/requirements.txt` trong venv, hoặc đối chiếu kết quả job CI tương ứng. Tiếp theo build sạch Docker, chạy migrations, `make test`, `make test-sql`, `make event-bus-test`, `make portal-smoke`, `make e2e-citizen`, `make iot-smoke` trên bản demo riêng. Nghiệm thu cả signer, OpenBao, backup với nhiều volume, quyền, UI và các trình duyệt trước merge. Không coi unit test hoặc cấu hình CI là bằng chứng build/runtime thành công. Không đưa dữ liệu hoặc bí mật thật vào báo cáo.
 
-## Minh chứng kiểm tra cục bộ bản mở rộng
+## Minh chứng và trạng thái kiểm thử
 
-Môi trường Linux x86_64 / Node 22.16: Citizen 150/150, Commune 16/16, Core/SDK 33/33, kiểm thử tính năng mới 6/6, OpenBao unit 3/3, signer unit 2 đạt và 1 bỏ qua (thiếu pyHanko). Các bộ test là kiểm thử cục bộ, không phải kiểm thử toàn bộ runtime. OCR thực thi benchmark 12 lượt trên dữ liệu tổng hợp. Chưa chạy Docker, SQL tích hợp, build Nuxt, PAdES thật, OpenBao thật, MkDocs hoặc E2E trên thiết bị. Cần chạy lại CI trước merge.
+Kết quả kiểm tra cục bộ của bản mở rộng: Citizen 150/150, Commune 16/16, Core/SDK 33/33,
+kiểm thử tính năng mới 6/6, OpenBao unit 3/3, signer unit 2 đạt và 1 bỏ qua (thiếu pyHanko).
+OCR đã thực thi benchmark 12 lượt trên dữ liệu tổng hợp. Đây là số liệu của bản kiểm tra cục bộ ban đầu,
+không phải kết quả của mọi commit sau khi tích hợp.
+
+Theo kết quả kiểm tra được báo cáo trong PR, các bước Docker, SQL tích hợp và build Nuxt đã được thực thi trong CI.
+Xem [kết quả CI theo commit](https://github.com/trangtho/commune-os/actions); ghi nhận trạng thái từng job,
+không coi việc đã chạy là bằng chứng tất cả bài kiểm thử đều đạt. Đặc biệt, kết quả SQL Analytics đã ghi nhận
+thành công; bài kiểm thử rủi ro IT/OT từng phát hiện lỗi kiểu JSON và cần xác nhận lại sau khi sửa.
+Các job bị bỏ qua hoặc chưa có log xác nhận vẫn cần nghiệm thu. Kiểm thử OpenBao thật, thiết bị PWA thực tế
+và giá trị pháp lý của ký số không được suy ra từ kết quả CI.

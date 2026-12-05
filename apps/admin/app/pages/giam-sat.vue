@@ -78,16 +78,16 @@ onBeforeUnmount(() => {
       </button>
     </header>
     <section class="rounded-xl border bg-white p-4 space-y-2">
-      <h2 class="font-bold">Hàng đợi sự kiện nghiệp vụ</h2>
-      <p v-if="eventStatsError" class="text-sm text-slate-600">Chưa tải được số liệu hàng đợi.</p>
+      <h2 class="font-bold">{{ t('mon.events.title') }}</h2>
+      <p v-if="eventStatsError" class="text-sm text-slate-600">{{ t('mon.events.loadError') }}</p>
       <dl v-else-if="eventStats" class="grid grid-cols-2 gap-3 sm:grid-cols-5">
         <div
           v-for="metric in [
-            { key: 'events', label: 'Sự kiện' },
-            { key: 'pending', label: 'Đang chờ' },
-            { key: 'done', label: 'Đã xử lý' },
-            { key: 'dead', label: 'Hết lượt thử' },
-            { key: 'cancelled', label: 'Đã hủy' },
+            { key: 'events', label: t('mon.events.events') },
+            { key: 'pending', label: t('mon.events.pending') },
+            { key: 'done', label: t('mon.events.done') },
+            { key: 'dead', label: t('mon.events.dead') },
+            { key: 'cancelled', label: t('mon.events.cancelled') },
           ]"
           :key="metric.key"
         >
@@ -95,7 +95,7 @@ onBeforeUnmount(() => {
           <dd class="text-xl font-bold">{{ eventStats[metric.key] ?? '—' }}</dd>
         </div>
       </dl>
-      <p v-else class="text-sm text-slate-600">Đang đọc số liệu…</p>
+      <p v-else class="text-sm text-slate-600">{{ t('mon.events.loading') }}</p>
     </section>
     <p v-if="error" role="alert" class="rounded-lg bg-red-50 p-3 text-sm text-red-700">
       {{ t('mon.loadError') }}
