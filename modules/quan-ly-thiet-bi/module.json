@@ -6,7 +6,8 @@
     "db/01-quan-ly-thiet-bi.sql",
     "db/02-telemetry.sql",
     "db/03-lifecycle.sql",
-    "db/04-events.sql"
+    "db/04-events.sql",
+    "db/05-risk.sql"
   ],
   "knowledge": [
     {
@@ -39,6 +40,17 @@
       "variables": {
         "tenant": "tenant_code"
       }
+    }
+  ],
+  "agents": [
+    {
+      "name": "uu-tien-thiet-bi",
+      "title": "Ưu tiên kiểm tra thiết bị",
+      "description": "Đề xuất kiểm tra dựa trên ngưỡng, mất kết nối và xu hướng dữ liệu; lãnh đạo duyệt.",
+      "detect": "iot_agent_risk",
+      "action": "iot_agent_risk_notify",
+      "approver": "leader",
+      "everyMinutes": 5
     }
   ],
   "stats": [

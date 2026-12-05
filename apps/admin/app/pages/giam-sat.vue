@@ -65,6 +65,7 @@ onBeforeUnmount(() => {
 </script>
 <template>
   <section class="space-y-5">
+    <NuxtLink to="/kiem-dinh-he-thong" class="text-sm font-semibold text-brand-700">CommuneOS Quality Center</NuxtLink>
     <header class="flex flex-wrap items-center justify-between gap-3">
       <div>
         <h1 class="text-2xl font-bold text-brand-800">{{ t('mon.title') }}</h1>

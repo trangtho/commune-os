@@ -314,3 +314,16 @@ event-bus-test: ## Kiểm thử SQL Event Bus trên bản demo độc lập (ROL
 
 developer-docs: ## Dựng cổng tài liệu (cài docs/requirements-docs.txt trước)
 	python3 -m mkdocs build --strict -f docs/mkdocs.yml
+
+.PHONY: test-advantages analysis-test quality-report
+test-advantages: ## Kiểm thử các năng lực phân tích và minh chứng module, không cần Docker
+	python3 core/analytics/module_probe.py
+	python3 -m unittest discover -s core/analytics -p 'test_*.py' -v
+	node --experimental-strip-types --test core/tests/workload.test.mjs
+
+analysis-test: ## Kiểm thử SQL phân tích trên DB demo độc lập (ROLLBACK)
+	$(COMPOSE) exec -T db sh -c 'psql -v ON_ERROR_STOP=1 -U "$$POSTGRES_USER" -d "$$POSTGRES_DB"' < core/tests/analysis.sql
+	$(COMPOSE) exec -T db sh -c 'psql -v ON_ERROR_STOP=1 -U "$$POSTGRES_USER" -d "$$POSTGRES_DB"' < modules/quan-ly-thiet-bi/tests/risk.sql
+
+quality-report: ## Thu thập kết quả kiểm thử thật, không ghi đè báo cáo đã có
+	python3 core/analytics/quality.py --output "data/quality-report-$$(date +%Y%m%d-%H%M%S).json"
