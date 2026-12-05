@@ -1,0 +1,14 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!-- SPDX-FileCopyrightText: 2026 CommuneOS Contributors
+     SPDX-License-Identifier: Apache-2.0 -->
+<definitions xmlns="https://www.omg.org/spec/DMN/20191111/MODEL/" id="tam-vang-decisions" name="Quyết định mẫu" namespace="https://github.com/trangtho/commune-os">
+  <decision id="result-approval" name="Quyền hoàn thành hồ sơ mẫu">
+    <decisionTable id="approval-table" hitPolicy="FIRST">
+      <input id="i1"><inputExpression id="e1" typeRef="string"><text>action</text></inputExpression></input>
+      <input id="i2"><inputExpression id="e2" typeRef="string"><text>role</text></inputExpression></input>
+      <output id="o1" name="allow" typeRef="boolean"/>
+      <rule id="r1"><inputEntry id="r1i1"><text>"completed"</text></inputEntry><inputEntry id="r1i2"><text>"leader"</text></inputEntry><outputEntry id="r1o"><text>true</text></outputEntry></rule>
+      <rule id="r2"><inputEntry id="r2i1"><text>"completed"</text></inputEntry><inputEntry id="r2i2"><text>"officer"</text></inputEntry><outputEntry id="r2o"><text>false</text></outputEntry></rule>
+    </decisionTable>
+  </decision>
+</definitions>

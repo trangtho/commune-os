@@ -25,6 +25,7 @@ import { createServer } from 'node:http'
 import { createHash, createPrivateKey, createPublicKey, generateKeyPairSync, sign, verify } from 'node:crypto'
 import { existsSync, mkdirSync, readdirSync, readFileSync, writeFileSync } from 'node:fs'
 import { join } from 'node:path'
+import { loadVariants, selectProcess, filterActions } from './variants.mjs'
 
 const PORT = Number(process.env.PORT || 3000)
 const FLOWABLE = (process.env.FLOWABLE_URL || 'http://workflow-engine:8080/flowable-rest/service').replace(/\/$/, '')
@@ -75,7 +76,13 @@ for (const m of MODULES) {
   const file = join(MODULES_DIR, m, 'module.json')
   if (!existsSync(file)) throw new Error(`Không có gói ${m} (${file})`)
   const manifest = JSON.parse(readFileSync(file, 'utf8'))
-  for (const r of manifest.workflows || []) register(r, `${m}/module.json`)
+  const modelDir = join(MODULES_DIR, m, 'bpmn')
+  const models = existsSync(modelDir)
+    ? readdirSync(modelDir).filter((f) => f.endsWith('.bpmn20.xml')).map((f) => readFileSync(join(modelDir, f), 'utf8'))
+    : []
+  for (const r of manifest.workflows || []) {
+    register({ ...r, variants: loadVariants(r, join(MODULES_DIR, m), models) }, `${m}/module.json`)
+  }
   for (const j of manifest.jobs || []) {
     if (!j.name || !NAME.test(j.rpc || '') || !(j.everyMinutes > 0) || !/^[A-Z][A-Z0-9_]*$/.test(j.enabledBy || '')) {
       throw new Error(`${m}/module.json: việc định kỳ "${j.name}" khai báo sai`)
@@ -146,11 +153,16 @@ async function allowedByTask(processDefinitionId) {
 }
 
 async function currentTask(resource, id) {
-  const tasks = await flowable(
-    `/runtime/tasks?processInstanceBusinessKey=${encodeURIComponent(id)}` +
-      `&processDefinitionKey=${encodeURIComponent(resource.processKey)}&tenantId=${TENANT}`,
-  )
-  return tasks.data[0] || null
+  const matches = []
+  for (const key of [resource.processKey, ...(resource.variants || []).map((v) => v.processKey)]) {
+    const tasks = await flowable(
+      `/runtime/tasks?processInstanceBusinessKey=${encodeURIComponent(id)}` +
+        `&processDefinitionKey=${encodeURIComponent(key)}&tenantId=${TENANT}`,
+    )
+    matches.push(...tasks.data.map((task) => ({ ...task, variantKey: key })))
+  }
+  if (matches.length > 1) throw new HttpError(409, 'Có nhiều bước quy trình đang mở; cần kiểm tra trước khi tiếp tục')
+  return matches[0] || null
 }
 
 async function completeTask(taskId, action, actor) {
@@ -175,7 +187,7 @@ async function syncInstance(resource, item, actor) {
     await flowable('/runtime/process-instances', {
       method: 'POST',
       body: JSON.stringify({
-        processDefinitionKey: resource.processKey,
+        processDefinitionKey: selectProcess(resource, item),
         tenantId: TENANT,
         businessKey: item.id,
         variables: Object.entries(resource.variables).map(([name, col]) => ({ name, value: item[col] ?? null })),
@@ -258,6 +270,12 @@ async function handle(req) {
     return { signed: await signLedgerHeads(), key_id: SIGNING.keyId }
   }
 
+  if (url.pathname === '/variants' && req.method === 'GET') {
+    if (!claimsOf(req.headers.authorization).realm_access?.roles?.includes('sys_admin'))
+      throw new HttpError(403, 'Chỉ quản trị hệ thống được xem cấu hình quy trình')
+    return [...RESOURCES.values()].map((r) => ({ name: r.name, defaultKey: r.processKey, variants: r.variants || [] }))
+  }
+
   const match = /^\/([a-z][a-z0-9_-]*)\/([^/]+)\/actions$/.exec(url.pathname)
   const resource = match && RESOURCES.get(match[1])
   if (!resource) throw new HttpError(404, 'Không có đường dẫn này')
@@ -266,7 +284,9 @@ async function handle(req) {
   const id = decodeURIComponent(match[2])
   const actor = actorName(auth)
   const item = await loadItem(resource, id, auth)
-  const { task, allowed } = await syncInstance(resource, item, actor)
+  const { task, allowed: transitions } = await syncInstance(resource, item, actor)
+  const roles = claimsOf(auth).realm_access?.roles || []
+  const allowed = filterActions(resource, task?.variantKey, transitions, Array.isArray(roles) ? roles : [])
 
   if (req.method === 'GET') {
     return { id, status: item.status, step: task?.name || null, actions: allowed }
@@ -368,6 +388,25 @@ for (const j of JOBS) {
   setTimeout(job, Math.min(ms, 30000)).unref()
   setInterval(job, ms).unref()
   console.log(`Việc định kỳ ${j.module}: ${j.name} mỗi ${j.everyMinutes} phút`)
+}
+
+// ---------- Hàng đợi sự kiện dùng chung: xử lý transaction, không gọi dịch vụ ngoài ----------
+let eventBusy = false
+async function eventTick() {
+  if (eventBusy) return
+  eventBusy = true
+  try {
+    const report = await systemRpc('system_dispatch_events', { p_limit: 20 })
+    if (report.done || report.failed || report.cancelled) console.log('[events]', JSON.stringify(report))
+  } catch {
+    console.error('[events] Chưa xử lý được hàng đợi sự kiện')
+  } finally {
+    eventBusy = false
+  }
+}
+if (process.env.EVENT_BUS_ENABLED !== 'false') {
+  setTimeout(eventTick, 5000).unref()
+  setInterval(eventTick, 5000).unref()
 }
 
 // ---------- Tác tử AI có người duyệt (bật mặc định; tắt: AGENTS_ENABLED=false) ----------

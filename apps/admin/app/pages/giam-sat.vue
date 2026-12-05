@@ -3,6 +3,18 @@
 <script setup lang="ts">
 import { Activity, ExternalLink, RefreshCw } from 'lucide-vue-next'
 const config = useRuntimeConfig()
+const eventStats = ref<Record<string, number> | null>(null)
+const eventStatsError = ref(false)
+const { api } = useApi()
+async function loadEventStats() {
+  try {
+    eventStats.value = await api<Record<string, number>>('/rpc/event_bus_overview')
+    eventStatsError.value = false
+  } catch {
+    eventStats.value = null
+    eventStatsError.value = true
+  }
+}
 const grafana = computed(() => {
   try {
     const u = new URL(config.public.grafanaUrl)
@@ -40,8 +52,10 @@ const tiles = computed(() => [
 ])
 let timer: ReturnType<typeof setInterval> | undefined
 onMounted(() => {
+  void loadEventStats()
   timer = setInterval(() => {
     void refresh()
+    void loadEventStats()
   }, 15000)
 })
 onBeforeUnmount(() => {
@@ -61,6 +75,17 @@ onBeforeUnmount(() => {
         <RefreshCw class="inline h-4 w-4" /> Làm mới
       </button>
     </header>
+    <section class="rounded-xl border bg-white p-4 space-y-2">
+      <h2 class="font-bold">Hàng đợi sự kiện nghiệp vụ</h2>
+      <p v-if="eventStatsError" class="text-sm text-slate-600">Chưa tải được số liệu hàng đợi.</p>
+      <dl v-else-if="eventStats" class="grid grid-cols-2 gap-3 sm:grid-cols-5">
+        <div v-for="metric in [{ key: 'events', label: 'Sự kiện' }, { key: 'pending', label: 'Đang chờ' }, { key: 'done', label: 'Đã xử lý' }, { key: 'dead', label: 'Hết lượt thử' }, { key: 'cancelled', label: 'Đã hủy' }]" :key="metric.key">
+          <dt class="text-sm text-slate-600">{{ metric.label }}</dt>
+          <dd class="text-xl font-bold">{{ eventStats[metric.key] ?? '—' }}</dd>
+        </div>
+      </dl>
+      <p v-else class="text-sm text-slate-600">Đang đọc số liệu…</p>
+    </section>
     <p v-if="error" role="alert" class="rounded-lg bg-red-50 p-3 text-sm text-red-700">
       Không tải được dữ liệu giám sát.
     </p>

@@ -8,6 +8,8 @@ version = 1
 [[annotations]]
 path = [
   "**/package.json",
+  "apps/citizen/public/manifest.webmanifest",
+  "modules/*/packs/*/decision.json",
   "core/monitoring/grafana/dashboards/*.json",
   "**/package-lock.json",
   "**/tsconfig.json",

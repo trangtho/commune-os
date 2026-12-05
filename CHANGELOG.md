@@ -11,6 +11,16 @@ Mọi thay đổi đáng chú ý của dự án được ghi tại đây.
 
 ## [Chưa phát hành]
 
+### Bổ sung khả năng mở rộng (2026-12-05)
+
+- Khai báo biến thể BPMN theo gói thủ tục và bảng quyết định DMN FIRST giới hạn; một mẫu đăng ký tạm vắng.
+- Profile `signed-results`: bộ ký PDF PAdES thử nghiệm, phát hành từ màn hình lãnh đạo, xác minh qua CA demo; không có giá trị pháp lý.
+- Pilot OpenBao KV v2/AppRole cho bí mật bộ ký, luân chuyển token có CAS và overlay riêng.
+- Event Bus giao dịch PostgreSQL với retry, chống trùng, số liệu giám sát và ví dụ sự cố IT/OT gửi thông báo.
+- OCR vùng chữ và benchmark tổng hợp tiếng Việt; Citizen PWA chỉ cache tài nguyên công khai.
+- Danh mục thủ tục công khai JSON/CSV/JSON Schema; chưa cấp giấy phép dữ liệu thay cơ quan sở hữu.
+- Developer Portal MkDocs và workflow kiểm thử bổ sung. Xem `docs/COMPETITIVE_FEATURES.md` để nghiệm thu.
+
 ### Sửa và chuẩn hóa (đa nền tảng, 2026-12-02)
 
 - Đồng nhất Node.js 22.22.3/Alpine 3.22 trong Dockerfile, Compose và công cụ kiểm thử; khai báo `engines` và `core/ops/.nvmrc`.

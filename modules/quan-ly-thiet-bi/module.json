@@ -5,7 +5,8 @@
   "db": [
     "db/01-quan-ly-thiet-bi.sql",
     "db/02-telemetry.sql",
-    "db/03-lifecycle.sql"
+    "db/03-lifecycle.sql",
+    "db/04-events.sql"
   ],
   "knowledge": [
     {

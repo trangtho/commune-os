@@ -20,6 +20,7 @@ import { pathToFileURL } from 'node:url'
 const PORT = Number(process.env.PORT || 3000)
 const LANGS = process.env.OCR_LANGS || 'vie+eng'
 const MAX_BYTES = 5 * 1024 * 1024
+const PSM = ['3', '6', '11'].includes(process.env.OCR_PSM) ? process.env.OCR_PSM : '3'
 const TIMEOUT_MS = Number(process.env.OCR_TIMEOUT_MS || 30000)
 const MAX_PARALLEL = Number(process.env.OCR_MAX_PARALLEL || 2)
 let running = 0
@@ -50,7 +51,7 @@ async function readBody(req) {
 // Chạy tesseract, đầu ra TSV: mỗi từ một dòng kèm độ tin cậy và vị trí (khối, đoạn, dòng).
 function tesseract(file) {
   return new Promise((resolve, reject) => {
-    const p = spawn('tesseract', [file, 'stdout', '-l', LANGS, '--psm', '3', 'tsv'], {
+    const p = spawn('tesseract', [file, 'stdout', '-l', LANGS, '--psm', PSM, 'tsv'], {
       stdio: ['ignore', 'pipe', 'pipe'],
     })
     const out = []
@@ -72,7 +73,7 @@ function tesseract(file) {
 }
 
 // Gộp các từ (level 5) theo dòng; độ tin cậy của dòng là trung bình độ tin cậy các từ.
-export function parseTsv(tsv) {
+export function parseTsv(tsv, includeBoxes = false) {
   const lines = new Map()
   for (const row of tsv.split('\n').slice(1)) {
     const c = row.split('\t')
@@ -81,7 +82,10 @@ export function parseTsv(tsv) {
     const conf = Number(c[10])
     if (!word || !(conf >= 0)) continue
     const key = `${c[2]}.${c[3]}.${c[4]}`
-    const line = lines.get(key) || { words: [], conf: [] }
+    const line = lines.get(key) || { words: [], conf: [], boxes: [] }
+    const [x, y, width, height] = c.slice(6, 10).map(Number)
+    if ([x, y, width, height].every(Number.isFinite) && x >= 0 && y >= 0 && width > 0 && height > 0)
+      line.boxes.push({ x, y, width, height })
     line.words.push(word)
     line.conf.push(conf)
     lines.set(key, line)
@@ -89,6 +93,7 @@ export function parseTsv(tsv) {
   const out = [...lines.values()].map((l) => ({
     text: l.words.join(' '),
     confidence: Math.round(l.conf.reduce((a, b) => a + b, 0) / l.conf.length) / 100,
+    ...(includeBoxes && l.boxes.length ? { box: unionBox(l.boxes) } : {}),
   }))
   const all = [...lines.values()].flatMap((l) => l.conf)
   return {
@@ -96,6 +101,12 @@ export function parseTsv(tsv) {
     lines: out,
     confidence: all.length ? Math.round(all.reduce((a, b) => a + b, 0) / all.length) / 100 : 0,
   }
+}
+
+function unionBox(boxes) {
+  const x = Math.min(...boxes.map((b) => b.x))
+  const y = Math.min(...boxes.map((b) => b.y))
+  return { x, y, width: Math.max(...boxes.map((b) => b.x + b.width)) - x, height: Math.max(...boxes.map((b) => b.y + b.height)) - y }
 }
 
 async function ocr(req) {
@@ -112,7 +123,7 @@ async function ocr(req) {
   try {
     const file = join(dir, type === 'image/png' ? 'anh.png' : 'anh.jpg')
     await writeFile(file, body, { mode: 0o600 })
-    return { ...parseTsv(await tesseract(file)), ms: Date.now() - t }
+    return { ...parseTsv(await tesseract(file), true), ms: Date.now() - t }
   } finally {
     running -= 1
     await rm(dir, { recursive: true, force: true })

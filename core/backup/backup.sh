@@ -22,6 +22,18 @@ BACKUP_QUIESCE_SERVICES=${BACKUP_QUIESCE_SERVICES:-}
 PROJECT=$($COMPOSE config --format json | python3 -c 'import json,sys; print(json.load(sys.stdin)["name"])')
 REQUIRED=$(docker volume ls -q --filter "label=com.docker.compose.project=$PROJECT" --filter label=communeos.backup.required=true)
 if [ -n "$REQUIRED" ] && [ -z "$EXTRA_BACKUP_VOLUMES" ]; then echo 'Optional storage detected: use the extension backup target.' >&2; exit 1; fi
+COVERED=""
+for entry in $EXTRA_BACKUP_VOLUMES; do
+  svc=${entry%%:*}; rest=${entry#*:}; mount=${rest%%:*}
+  id=$($COMPOSE ps -aq "$svc")
+  [ -n "$id" ] || { echo "Missing extension service $svc" >&2; exit 1; }
+  vol=$(docker inspect -f "{{range .Mounts}}{{if eq .Destination \"$mount\"}}{{.Name}}{{end}}{{end}}" "$id")
+  [ -n "$vol" ] || { echo "Missing extension volume $svc:$mount" >&2; exit 1; }
+  COVERED="$COVERED $vol"
+done
+for required in $REQUIRED; do
+  case " $COVERED " in *" $required "*) ;; *) echo "Uncovered extension volume: $required" >&2; exit 1;; esac
+done
 BACKUP_RUNNING=""
 if [ -n "$BACKUP_QUIESCE_SERVICES" ]; then
   RUNNING=$($COMPOSE ps --status running --services)

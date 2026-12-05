@@ -9,7 +9,9 @@ export function resultConfig() {
   try {
     const url = new URL(endpoint)
     configured =
-      url.protocol === 'https:' || (url.protocol === 'http:' && ['localhost', '127.0.0.1'].includes(url.hostname))
+      !url.username && !url.password &&
+      (url.protocol === 'https:' || (url.protocol === 'http:' && ['localhost', '127.0.0.1'].includes(url.hostname)) ||
+        (url.href === 'http://results-signer:3000/' && String(config.resultToken || '').length >= 32))
   } catch {
     /* Not configured */
   }
@@ -26,6 +28,7 @@ export async function requestResult(id: string, suffix = '') {
     throw createError({ statusCode: 503, statusMessage: 'Kho kết quả có chữ ký số chưa được kết nối' })
   const response = await fetch(`${config.endpoint}/results/${encodeURIComponent(id)}${suffix}`, {
     headers: config.token ? { authorization: `Bearer ${config.token}` } : {},
+    redirect: 'error',
     signal: AbortSignal.timeout(10000),
   })
   if (response.status === 404) return null

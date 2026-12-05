@@ -31,8 +31,13 @@ export default defineNuxtConfig({
           content: 'Kênh công dân CommuneOS - nộp và theo dõi hồ sơ hành chính số (bản mô phỏng)',
         },
         { name: 'viewport', content: 'width=device-width, initial-scale=1' },
+        { name: 'theme-color', content: '#1d4ed8' },
       ],
-      link: [{ rel: 'icon', type: 'image/svg+xml', href: '/images/logo-communeos.svg' }],
+      link: [
+        { rel: 'icon', type: 'image/svg+xml', href: '/images/logo-communeos.svg' },
+        { rel: 'manifest', href: '/manifest.webmanifest' },
+        { rel: 'apple-touch-icon', href: '/images/pwa-192.png' },
+      ],
     },
   },
   runtimeConfig: {

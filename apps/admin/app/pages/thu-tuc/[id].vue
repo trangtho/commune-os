@@ -14,6 +14,18 @@ const docs = ref<ProcedureDocument[]>([])
 const message = ref<string | null>(null)
 const busy = ref(false)
 const query = ref('')
+const { api } = useApi()
+const workflow = ref<{ defaultKey: string; variants: { value: string; processKey: string; decisions: { action: string; role: string; allow: boolean }[] }[] } | null>(null)
+const workflowUnavailable = ref(false)
+onMounted(async () => {
+  try {
+    const rows = await api<{ name: string; defaultKey: string; variants: { value: string; processKey: string; decisions: { action: string; role: string; allow: boolean }[] }[] }[]>('/workflow/variants')
+    workflow.value = rows.find((r) => r.name === 'dossiers') || null
+  } catch {
+    workflowUnavailable.value = true
+  }
+})
+const selectedVariant = computed(() => workflow.value?.variants.find((v) => v.value === id))
 
 onMounted(async () => {
   await load()
@@ -65,6 +77,19 @@ async function setTenants(list: Tenant[], enabled: boolean) {
         {{ message || loadError }}
       </p>
 
+      <section class="mt-4 rounded-lg border border-slate-200 bg-white p-4" aria-label="Quy trình xử lý">
+        <h2 class="font-semibold">Quy trình theo gói</h2>
+        <p v-if="workflowUnavailable" class="text-sm text-slate-600">Chưa đọc được cấu hình động cơ quy trình.</p>
+        <template v-else-if="workflow">
+          <p class="text-sm">{{ selectedVariant?.processKey || workflow.defaultKey }}</p>
+          <p class="text-xs text-slate-600">Cấu hình từ gói đã cài; hồ sơ đang xử lý giữ quy trình cũ.</p>
+          <ul v-if="selectedVariant?.decisions.length" class="mt-2 list-disc pl-5 text-sm">
+            <li v-for="(rule, i) in selectedVariant.decisions" :key="i">
+              {{ rule.action }} · {{ rule.role }}: {{ rule.allow ? 'Cho phép' : 'Từ chối' }}
+            </li>
+          </ul>
+        </template>
+      </section>
       <div class="mt-6 grid gap-6 lg:grid-cols-2">
         <div class="rounded-lg border border-slate-200 bg-white p-5">
           <h2 class="text-lg font-semibold">Giấy tờ cần nộp</h2>

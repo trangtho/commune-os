@@ -15,6 +15,7 @@ interface SignedResult {
   signer?: string
   signedAt?: string
   reference?: string
+  trustScope?: string
   message?: string
 }
 const {
@@ -98,6 +99,7 @@ function printInfo() {
           <p v-if="resultError" class="text-sm text-rose-700" role="alert">Không thể kết nối kho kết quả điện tử.</p>
           <div v-else-if="document?.available" class="space-y-2">
             <b>{{ document.title }}</b>
+            <p v-if="document.trustScope === 'demo-ca'" class="rounded bg-amber-50 p-2 text-sm text-amber-900">Chữ ký CA thử nghiệm, chỉ minh họa tính toàn vẹn; không có giá trị pháp lý.</p>
             <p class="text-xs text-muted">
               Cơ quan/người ký theo dịch vụ: {{ document.signer || 'Chưa cung cấp' }} · Thời gian:
               {{ dateTime(document.signedAt) }}
