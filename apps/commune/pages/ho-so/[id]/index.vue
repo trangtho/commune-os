@@ -205,8 +205,8 @@ async function sendMessage() {
           <h3 class="section-label"><Edit3 :size="20" class="text-brand-600" />Cập nhật trạng thái & xử lý</h3>
           <div class="space-y-3">
             <div>
-              <label class="field-label">Trạng thái mới</label
-              ><select v-model="newStatus" class="field">
+              <label class="field-label" for="new-status">Trạng thái mới</label
+              ><select id="new-status" v-model="newStatus" class="field">
                 <option value="">Giữ nguyên</option>
                 <option value="processing">Đang xử lý</option>
                 <option value="completed">Hoàn thành</option>
@@ -215,8 +215,14 @@ async function sendMessage() {
               </select>
             </div>
             <div>
-              <label class="field-label">Ghi chú xử lý (tùy chọn)</label
-              ><textarea v-model="note" class="field" rows="3" placeholder="Lý do duyệt/từ chối / yêu cầu bổ sung..." />
+              <label class="field-label" for="status-note">Ghi chú xử lý (tùy chọn)</label
+              ><textarea
+                id="status-note"
+                v-model="note"
+                class="field"
+                rows="3"
+                placeholder="Lý do duyệt/từ chối / yêu cầu bổ sung..."
+              />
             </div>
             <p v-if="result" class="rounded-lg bg-brand-50 p-3 text-sm text-brand-800">
               {{ result }}
