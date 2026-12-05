@@ -7,6 +7,7 @@ import { ChevronRight, Lock, Plus, Search, Unlock, X } from 'lucide-vue-next'
 import type { IssuedPassword, Tenant } from '~/types'
 
 const { tenants, loading, loadError, load, addTenant, toggleLock } = useTenants()
+const { t } = useLang()
 
 // Gói nghiệp vụ đã cài và gói bật cho từng đơn vị.
 const { load: loadModules, modulesOf, has, kinds, kindTitle, modulesForKind } = useModules()
@@ -83,9 +84,10 @@ async function submit() {
 }
 
 async function confirmToggle(tenant: Tenant) {
-  const action = tenant.status === 'active' ? 'khóa' : 'mở khóa'
-  const note = tenant.status === 'active' ? ' Người của đơn vị sẽ không xem được dữ liệu nào.' : ''
-  if (window.confirm(`Bạn chắc chắn muốn ${action} ${tenant.name}?${note}`)) {
+  const question = t(tenant.status === 'active' ? 'tenants.confirmLock' : 'tenants.confirmUnlock', {
+    name: tenant.name,
+  })
+  if (window.confirm(question)) {
     const message = await toggleLock(tenant)
     if (message) window.alert(message)
   }
@@ -96,10 +98,9 @@ async function confirmToggle(tenant: Tenant) {
   <section>
     <div class="flex flex-wrap items-center justify-between gap-3">
       <div>
-        <h1 class="text-2xl font-bold">Đơn vị</h1>
+        <h1 class="text-2xl font-bold">{{ t('tenants.title') }}</h1>
         <p class="mt-1 text-slate-600">
-          Mỗi đơn vị (xã, công ty...) có dữ liệu riêng, không xem được dữ liệu của đơn vị khác, và chỉ dùng các gói
-          nghiệp vụ được bật cho mình.
+          {{ t('tenants.lead') }}
         </p>
       </div>
       <button
@@ -108,7 +109,7 @@ async function confirmToggle(tenant: Tenant) {
         @click="openForm"
       >
         <Plus class="h-4 w-4" aria-hidden="true" />
-        Thêm đơn vị
+        {{ t('tenants.add') }}
       </button>
     </div>
 
@@ -119,11 +120,11 @@ async function confirmToggle(tenant: Tenant) {
       @submit.prevent="submit"
     >
       <div class="flex items-center justify-between">
-        <h2 class="text-lg font-semibold">Thêm đơn vị mới</h2>
+        <h2 class="text-lg font-semibold">{{ t('tenants.addNew') }}</h2>
         <button
           type="button"
           class="rounded p-1 text-slate-500 hover:bg-slate-100"
-          aria-label="Đóng"
+          :aria-label="t('common.close')"
           @click="showForm = false"
         >
           <X class="h-5 w-5" aria-hidden="true" />
@@ -132,7 +133,7 @@ async function confirmToggle(tenant: Tenant) {
 
       <div class="mt-4 grid gap-4 md:grid-cols-2">
         <div>
-          <label for="tenant-code" class="block text-sm font-medium">Mã đơn vị</label>
+          <label for="tenant-code" class="block text-sm font-medium">{{ t('tenants.code') }}</label>
           <input
             id="tenant-code"
             v-model.trim="form.code"
@@ -142,11 +143,11 @@ async function confirmToggle(tenant: Tenant) {
             aria-describedby="tenant-code-hint"
           />
           <p id="tenant-code-hint" class="mt-1 text-sm text-slate-500">
-            Chữ thường không dấu, số và gạch ngang. Ví dụ: xa-c
+            {{ t('tenants.codeHint') }}
           </p>
         </div>
         <div>
-          <label for="tenant-name" class="block text-sm font-medium">Tên đơn vị</label>
+          <label for="tenant-name" class="block text-sm font-medium">{{ t('tenants.name') }}</label>
           <input
             id="tenant-name"
             v-model="form.name"
@@ -158,9 +159,9 @@ async function confirmToggle(tenant: Tenant) {
       </div>
 
       <fieldset class="mt-5 border-t border-slate-200 pt-4">
-        <legend class="pr-2 text-base font-semibold">Loại đơn vị và gói nghiệp vụ</legend>
+        <legend class="pr-2 text-base font-semibold">{{ t('tenants.kindAndModules') }}</legend>
         <div v-if="kinds.length" class="mt-2 max-w-sm">
-          <label for="tenant-kind" class="block text-sm font-medium">Loại đơn vị</label>
+          <label for="tenant-kind" class="block text-sm font-medium">{{ t('tenants.kind') }}</label>
           <select
             id="tenant-kind"
             v-model="form.kind"
@@ -170,28 +171,27 @@ async function confirmToggle(tenant: Tenant) {
           </select>
         </div>
         <p class="mt-3 text-sm text-slate-500">
-          Chỉ hiện gói dùng được cho loại đơn vị đã chọn. Đổi được sau ở trang chi tiết đơn vị.
+          {{ t('tenants.kindHint') }}
         </p>
         <div class="mt-3 flex flex-wrap gap-x-6 gap-y-2">
           <label v-for="m in formModules" :key="m.name" class="flex items-center gap-2 text-sm">
             <input v-model="form.modules" type="checkbox" :value="m.name" class="h-4 w-4" />
             <b>{{ m.title }}</b>
           </label>
-          <span v-if="formModules.length === 0" class="text-sm text-slate-500"
-            >Chưa có gói nghiệp vụ nào cho loại đơn vị này.</span
-          >
+          <span v-if="formModules.length === 0" class="text-sm text-slate-500">{{
+            t('tenants.noModulesForKind')
+          }}</span>
         </div>
       </fieldset>
 
       <fieldset class="mt-5 border-t border-slate-200 pt-4">
-        <legend class="pr-2 text-base font-semibold">Tài khoản lãnh đạo</legend>
+        <legend class="pr-2 text-base font-semibold">{{ t('tenants.leaderAccount') }}</legend>
         <p class="text-sm text-slate-500">
-          Hệ thống tạo tài khoản lãnh đạo cùng lúc với đơn vị và cấp mật khẩu tạm. Lãnh đạo tự tạo tài khoản cán bộ của
-          đơn vị.
+          {{ t('tenants.leaderHint') }}
         </p>
         <div class="mt-3 grid gap-4 md:grid-cols-3">
           <div>
-            <label for="leader-username" class="block text-sm font-medium">Tên đăng nhập</label>
+            <label for="leader-username" class="block text-sm font-medium">{{ t('tenants.username') }}</label>
             <input
               id="leader-username"
               v-model.trim="form.leaderUsername"
@@ -202,10 +202,10 @@ async function confirmToggle(tenant: Tenant) {
               class="mt-1 h-11 w-full rounded-md border border-slate-300 px-3"
               aria-describedby="leader-username-hint"
             />
-            <p id="leader-username-hint" class="mt-1 text-sm text-slate-500">Ví dụ: lanhdao.xa-c</p>
+            <p id="leader-username-hint" class="mt-1 text-sm text-slate-500">{{ t('tenants.usernameHint') }}</p>
           </div>
           <div>
-            <label for="leader-name" class="block text-sm font-medium">Họ và tên</label>
+            <label for="leader-name" class="block text-sm font-medium">{{ t('tenants.fullName') }}</label>
             <input
               id="leader-name"
               v-model="form.leaderFullName"
@@ -216,7 +216,7 @@ async function confirmToggle(tenant: Tenant) {
           </div>
           <div>
             <label for="leader-email" class="block text-sm font-medium">
-              Email <span class="font-normal text-slate-500">(không bắt buộc)</span>
+              Email <span class="font-normal text-slate-500">{{ t('tenants.optional') }}</span>
             </label>
             <input
               id="leader-email"
@@ -239,14 +239,14 @@ async function confirmToggle(tenant: Tenant) {
           :disabled="saving"
           class="h-11 rounded-md bg-brand-700 px-5 font-semibold text-white hover:bg-brand-800 disabled:opacity-60"
         >
-          {{ saving ? 'Đang tạo...' : 'Tạo đơn vị và tài khoản lãnh đạo' }}
+          {{ saving ? t('tenants.creating') : t('tenants.create') }}
         </button>
         <button
           type="button"
           class="h-11 rounded-md border border-slate-300 px-5 font-semibold hover:bg-slate-100"
           @click="showForm = false"
         >
-          Hủy
+          {{ t('common.cancel') }}
         </button>
       </div>
     </form>
@@ -255,24 +255,26 @@ async function confirmToggle(tenant: Tenant) {
 
     <div class="mt-6 flex flex-wrap items-center gap-3">
       <label class="relative block w-full max-w-sm">
-        <span class="sr-only">Tìm đơn vị theo mã hoặc tên</span>
+        <span class="sr-only">{{ t('tenants.search') }}</span>
         <Search class="pointer-events-none absolute left-3 top-3 h-5 w-5 text-slate-400" aria-hidden="true" />
         <input
           v-model="query"
           type="search"
-          placeholder="Tìm theo mã hoặc tên đơn vị"
+          :placeholder="t('tenants.searchPlaceholder')"
           class="h-11 w-full rounded-md border border-slate-300 pl-10 pr-3"
         />
       </label>
       <label class="flex items-center gap-2 text-sm">
-        Trạng thái
+        {{ t('tenants.status') }}
         <select v-model="statusFilter" class="h-11 rounded-md border border-slate-300 px-3">
-          <option value="all">Tất cả</option>
-          <option value="active">Đang hoạt động</option>
-          <option value="locked">Đã khóa</option>
+          <option value="all">{{ t('tenants.all') }}</option>
+          <option value="active">{{ t('common.active') }}</option>
+          <option value="locked">{{ t('common.locked') }}</option>
         </select>
       </label>
-      <span class="text-sm text-slate-500">{{ visible.length }} / {{ tenants.length }} đơn vị</span>
+      <span class="text-sm text-slate-500">{{
+        t('tenants.count', { shown: visible.length, total: tenants.length })
+      }}</span>
     </div>
 
     <p v-if="loadError" role="alert" class="mt-6 rounded-md bg-red-50 px-3 py-2 text-sm font-medium text-red-700">
@@ -283,15 +285,17 @@ async function confirmToggle(tenant: Tenant) {
       <table class="w-full min-w-[1100px] text-left text-sm">
         <thead class="bg-slate-100 text-slate-700">
           <tr>
-            <th scope="col" class="whitespace-nowrap px-4 py-3 font-semibold">Mã</th>
-            <th scope="col" class="whitespace-nowrap px-4 py-3 font-semibold">Tên đơn vị</th>
-            <th scope="col" class="whitespace-nowrap px-4 py-3 font-semibold">Loại</th>
-            <th scope="col" class="whitespace-nowrap px-4 py-3 font-semibold">Gói nghiệp vụ</th>
-            <th scope="col" class="whitespace-nowrap px-4 py-3 font-semibold">Số hồ sơ</th>
-            <th scope="col" class="whitespace-nowrap px-4 py-3 font-semibold">Thủ tục đang mở</th>
-            <th scope="col" class="whitespace-nowrap px-4 py-3 font-semibold">Trạng thái</th>
-            <th scope="col" class="whitespace-nowrap px-4 py-3 font-semibold">Ngày tạo</th>
-            <th scope="col" class="whitespace-nowrap px-4 py-3 text-right font-semibold">Thao tác</th>
+            <th scope="col" class="whitespace-nowrap px-4 py-3 font-semibold">{{ t('tenants.colCode') }}</th>
+            <th scope="col" class="whitespace-nowrap px-4 py-3 font-semibold">{{ t('tenants.colName') }}</th>
+            <th scope="col" class="whitespace-nowrap px-4 py-3 font-semibold">{{ t('tenants.colKind') }}</th>
+            <th scope="col" class="whitespace-nowrap px-4 py-3 font-semibold">{{ t('tenants.colModules') }}</th>
+            <th scope="col" class="whitespace-nowrap px-4 py-3 font-semibold">{{ t('tenants.colDossiers') }}</th>
+            <th scope="col" class="whitespace-nowrap px-4 py-3 font-semibold">{{ t('tenants.colOpen') }}</th>
+            <th scope="col" class="whitespace-nowrap px-4 py-3 font-semibold">{{ t('tenants.colStatus') }}</th>
+            <th scope="col" class="whitespace-nowrap px-4 py-3 font-semibold">{{ t('tenants.colCreated') }}</th>
+            <th scope="col" class="whitespace-nowrap px-4 py-3 text-right font-semibold">
+              {{ t('tenants.colActions') }}
+            </th>
           </tr>
         </thead>
         <tbody>
@@ -311,7 +315,9 @@ async function confirmToggle(tenant: Tenant) {
                 :title="m.title"
                 >{{ m.module }}</span
               >
-              <span v-if="modulesOf(tenant.code).length === 0" class="text-slate-400">Chưa bật</span>
+              <span v-if="modulesOf(tenant.code).length === 0" class="text-slate-400">{{
+                t('tenants.notEnabled')
+              }}</span>
             </td>
             <td class="whitespace-nowrap px-4 py-3">
               {{ has(tenant.code, 'xa') ? (tenant.dossier_count ?? 0) : '—' }}
@@ -326,7 +332,7 @@ async function confirmToggle(tenant: Tenant) {
                 :class="tenant.status === 'active' ? 'bg-green-100 text-green-800' : 'bg-slate-200 text-slate-700'"
               >
                 <Lock v-if="tenant.status === 'locked'" class="h-3 w-3" aria-hidden="true" />
-                {{ tenant.status === 'active' ? 'Đang hoạt động' : 'Đã khóa' }}
+                {{ tenant.status === 'active' ? t('common.active') : t('common.locked') }}
               </span>
             </td>
             <td class="px-4 py-3 whitespace-nowrap">
@@ -337,7 +343,7 @@ async function confirmToggle(tenant: Tenant) {
                 :to="`/xa/${tenant.code}`"
                 class="mr-2 inline-flex h-9 items-center gap-1 rounded-md border border-slate-300 px-3 font-medium hover:bg-slate-100"
               >
-                Chi tiết <ChevronRight class="h-4 w-4" aria-hidden="true" />
+                {{ t('tenants.details') }} <ChevronRight class="h-4 w-4" aria-hidden="true" />
               </NuxtLink>
               <button
                 type="button"
@@ -345,19 +351,19 @@ async function confirmToggle(tenant: Tenant) {
                 @click="confirmToggle(tenant)"
               >
                 <component :is="tenant.status === 'active' ? Lock : Unlock" class="h-4 w-4" aria-hidden="true" />
-                {{ tenant.status === 'active' ? 'Khóa' : 'Mở khóa' }}
+                {{ tenant.status === 'active' ? t('tenants.lock') : t('tenants.unlock') }}
               </button>
             </td>
           </tr>
           <tr v-if="loading && tenants.length === 0">
-            <td colspan="9" class="px-4 py-8 text-center text-slate-500">Đang tải...</td>
+            <td colspan="9" class="px-4 py-8 text-center text-slate-500">{{ t('tenants.loading') }}</td>
           </tr>
           <tr v-else-if="tenants.length > 0 && visible.length === 0">
-            <td colspan="9" class="px-4 py-8 text-center text-slate-500">Không có đơn vị nào khớp điều kiện tìm.</td>
+            <td colspan="9" class="px-4 py-8 text-center text-slate-500">{{ t('tenants.noMatch') }}</td>
           </tr>
           <tr v-else-if="tenants.length === 0">
             <td colspan="9" class="px-4 py-8 text-center text-slate-500">
-              Chưa có đơn vị nào. Bấm "Thêm đơn vị" để tạo đơn vị đầu tiên.
+              {{ t('tenants.empty') }}
             </td>
           </tr>
         </tbody>
@@ -365,8 +371,7 @@ async function confirmToggle(tenant: Tenant) {
     </div>
 
     <p class="mt-4 text-sm text-slate-500">
-      Bấm vào tên đơn vị để bật, tắt gói nghiệp vụ, mở thủ tục (đơn vị dùng gói xã) và xem tình trạng. Đơn vị bị khóa
-      thì người của đơn vị đó không xem được dữ liệu nào.
+      {{ t('tenants.footer') }}
     </p>
   </section>
 </template>

@@ -17,9 +17,13 @@ const props = withDefaults(
     finishedLabel?: string
     newColor?: string
     finishedColor?: string
+    // Chữ cho ứng dụng nhiều ngôn ngữ; mặc định tiếng Việt.
+    dayLabel?: string
+    caption?: string
   }>(),
-  { newLabel: 'Mới', finishedLabel: 'Đã xong', newColor: '#2563eb', finishedColor: '#16a34a' },
+  { newLabel: 'Mới', finishedLabel: 'Đã xong', newColor: '#2563eb', finishedColor: '#16a34a', dayLabel: 'Ngày' },
 )
+const captionText = computed(() => props.caption || `${props.newLabel} và ${props.finishedLabel} theo ngày`)
 
 // Vẽ đúng bằng bề rộng khung (đo bằng ResizeObserver) để chữ trên trục luôn cỡ thật, kể cả trên điện thoại.
 const box = ref<HTMLElement | null>(null)
@@ -61,7 +65,7 @@ const tipLeft = computed(() => (point.value ? `${(point.value.x / trend.value.wi
       :viewBox="`0 0 ${trend.width} ${trend.height}`"
       class="h-auto w-full touch-none select-none"
       role="img"
-      :aria-label="`${newLabel} và ${finishedLabel} theo ngày`"
+      :aria-label="captionText"
       @mouseleave="active = null"
     >
       <defs>
@@ -140,7 +144,7 @@ const tipLeft = computed(() => (point.value ? `${(point.value.x / trend.value.wi
       :style="{ left: tipLeft }"
       role="status"
     >
-      <p class="font-bold text-slate-800">Ngày {{ formatDay(point.day) }}</p>
+      <p class="font-bold text-slate-800">{{ dayLabel }} {{ formatDay(point.day) }}</p>
       <p :style="{ color: newColor }">
         {{ newLabel }}: <b>{{ formatNumber(point.new) }}</b>
       </p>
@@ -151,17 +155,12 @@ const tipLeft = computed(() => (point.value ? `${(point.value.x / trend.value.wi
     <table class="sr-only">
       <caption>
         {{
-          newLabel
+          captionText
         }}
-        và
-        {{
-          finishedLabel
-        }}
-        theo ngày
       </caption>
       <thead>
         <tr>
-          <th>Ngày</th>
+          <th>{{ dayLabel }}</th>
           <th>{{ newLabel }}</th>
           <th>{{ finishedLabel }}</th>
         </tr>

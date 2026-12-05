@@ -22,6 +22,8 @@ import type { IssuedPassword, LedgerCheck, Leader, Procedure } from '~/types'
 // Quản trị hệ thống cấu hình đơn vị nhưng KHÔNG xem nội dung hồ sơ của dân (chỉ số liệu tổng hợp).
 const code = String(useRoute().params.code)
 const { tenants, load: loadTenants, toggleLock } = useTenants()
+const { t } = useLang()
+const tr = t
 const { modules, load: loadModules, has, setModule, xaInstalled, kindTitle, modulesForKind } = useModules()
 const usesXa = computed(() => has(code, 'xa'))
 const { procedures, load: loadProcedures, setForTenant, loadError } = useProcedures()
@@ -131,26 +133,20 @@ async function addLeader() {
 }
 
 async function resetLeader(l: Leader) {
-  if (!window.confirm(`Cấp mật khẩu tạm mới cho ${l.username}? Mật khẩu cũ sẽ không dùng được nữa.`)) return
+  if (!window.confirm(t('tenant.confirmReset', { name: l.username }))) return
   issued.value = (await leadersApi.resetPassword(l)) ?? null
 }
 
 async function toggleLeader(l: Leader) {
-  const action = l.enabled ? 'khóa' : 'mở khóa'
-  if (!window.confirm(`Bạn chắc chắn muốn ${action} tài khoản ${l.username}?`)) return
+  if (!window.confirm(t(l.enabled ? 'tenant.confirmLockAccount' : 'tenant.confirmUnlockAccount', { name: l.username })))
+    return
   await leadersApi.setEnabled(l, !l.enabled)
 }
 
 // ----- Gói nghiệp vụ: bật / tắt cho đơn vị (tắt không xóa dữ liệu của gói, bật lại là thấy lại) -----
 async function toggleModule(name: string, title: string) {
   const on = has(code, name)
-  if (
-    on &&
-    !window.confirm(
-      `Tắt gói "${title}" cho ${tenant.value?.name}? Người của đơn vị sẽ không dùng được chức năng của gói này; dữ liệu vẫn giữ, bật lại là thấy lại.`,
-    )
-  )
-    return
+  if (on && !window.confirm(t('tenant.confirmModuleOff', { title, name: tenant.value?.name ?? '' }))) return
   busy.value = true
   message.value = await setModule(code, name, !on)
   busy.value = false
@@ -159,8 +155,8 @@ async function toggleModule(name: string, title: string) {
 
 async function toggleTenant() {
   if (!tenant.value) return
-  const action = tenant.value.status === 'active' ? 'khóa' : 'mở khóa'
-  if (!window.confirm(`Bạn chắc chắn muốn ${action} ${tenant.value.name}?`)) return
+  const key = tenant.value.status === 'active' ? 'tenants.confirmLock' : 'tenants.confirmUnlock'
+  if (!window.confirm(t(key, { name: tenant.value.name }))) return
   message.value = await toggleLock(tenant.value)
 }
 </script>
@@ -168,11 +164,11 @@ async function toggleTenant() {
 <template>
   <section>
     <NuxtLink to="/xa" class="inline-flex items-center gap-1 text-sm font-semibold text-brand-700 hover:underline">
-      <ArrowLeft class="h-4 w-4" aria-hidden="true" /> Đơn vị
+      <ArrowLeft class="h-4 w-4" aria-hidden="true" /> {{ t('tenants.title') }}
     </NuxtLink>
 
     <p v-if="!tenant && tenants.length" class="mt-6 rounded-md bg-red-50 px-3 py-2 text-red-700">
-      Không tìm thấy đơn vị có mã "{{ code }}".
+      {{ t('tenant.notFound', { code }) }}
     </p>
 
     <template v-if="tenant">
@@ -180,9 +176,9 @@ async function toggleTenant() {
         <div>
           <h1 class="text-2xl font-bold">{{ tenant.name }}</h1>
           <p class="mt-1 text-slate-600">
-            Mã đơn vị {{ tenant.code }} · {{ kindTitle(tenant.kind) }} ·
+            {{ t('tenant.code', { code: tenant.code }) }} · {{ kindTitle(tenant.kind) }} ·
             <span :class="tenant.status === 'active' ? 'text-green-700' : 'text-slate-600'">
-              {{ tenant.status === 'active' ? 'Đang hoạt động' : 'Đã khóa' }}
+              {{ tenant.status === 'active' ? t('common.active') : t('common.locked') }}
             </span>
           </p>
         </div>
@@ -192,17 +188,19 @@ async function toggleTenant() {
           @click="toggleTenant"
         >
           <component :is="tenant.status === 'active' ? Lock : Unlock" class="h-4 w-4" aria-hidden="true" />
-          {{ tenant.status === 'active' ? 'Khóa đơn vị' : 'Mở khóa đơn vị' }}
+          {{ tenant.status === 'active' ? t('tenant.lock') : t('tenant.unlock') }}
         </button>
       </div>
 
-      <div role="tablist" aria-label="Thông tin đơn vị" class="mt-6 flex gap-1 border-b border-slate-200">
+      <div role="tablist" :aria-label="t('tenant.tabs')" class="mt-6 flex gap-1 border-b border-slate-200">
         <button
           v-for="t in [
-            { id: 'tong-quan', label: 'Tổng quan' },
-            ...(usesXa ? [{ id: 'thu-tuc', label: `Thủ tục (${openTotal}/${procedures.length})` }] : []),
+            { id: 'tong-quan', label: tr('tenant.tabOverview') },
+            ...(usesXa
+              ? [{ id: 'thu-tuc', label: tr('tenant.tabProcedures', { open: openTotal, total: procedures.length }) }]
+              : []),
             ...tenantCatalogs.map((c) => ({ id: `dm:${c.module}/${c.name}`, label: c.title })),
-            { id: 'tai-khoan', label: 'Tài khoản quản lý' },
+            { id: 'tai-khoan', label: tr('tenant.tabAccounts') },
           ]"
           :key="t.id"
           type="button"
@@ -230,11 +228,10 @@ async function toggleTenant() {
       <div v-if="tab === 'tong-quan'" class="mt-6 space-y-6">
         <div class="rounded-lg border border-slate-200 bg-white p-5">
           <h2 class="flex items-center gap-2 text-lg font-semibold">
-            <Package class="h-5 w-5 text-brand-700" aria-hidden="true" /> Gói nghiệp vụ
+            <Package class="h-5 w-5 text-brand-700" aria-hidden="true" /> {{ t('tenant.modules') }}
           </h2>
           <p class="mt-1 text-sm text-slate-600">
-            Đơn vị chỉ dùng được chức năng của các gói đang bật; chỉ hiện gói dùng được cho loại đơn vị
-            {{ kindTitle(tenant.kind).toLowerCase() }}. Tắt gói không xóa dữ liệu của gói.
+            {{ t('tenant.modulesHint', { kind: kindTitle(tenant.kind).toLowerCase() }) }}
           </p>
           <ul class="mt-3 divide-y divide-slate-200">
             <li v-for="m in tenantModules" :key="m.name" class="flex flex-wrap items-center justify-between gap-3 py-2">
@@ -251,56 +248,57 @@ async function toggleTenant() {
                 "
                 @click="toggleModule(m.name, m.title)"
               >
-                {{ has(code, m.name) ? 'Đang bật · Tắt' : 'Bật' }}
+                {{ has(code, m.name) ? t('tenant.moduleOn') : t('tenant.moduleOff') }}
               </button>
             </li>
-            <li v-if="modules.length === 0" class="py-2 text-sm text-slate-500">Lõi chưa cài gói nghiệp vụ nào.</li>
+            <li v-if="modules.length === 0" class="py-2 text-sm text-slate-500">{{ t('tenant.noModules') }}</li>
           </ul>
         </div>
 
         <dl class="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
           <div v-if="usesXa" class="rounded-lg border border-slate-200 bg-white p-4">
-            <dt class="text-sm text-slate-500">Hồ sơ của xã</dt>
+            <dt class="text-sm text-slate-500">{{ t('tenant.dossiers') }}</dt>
             <dd class="mt-1 text-2xl font-bold">{{ tenant.dossier_count ?? 0 }}</dd>
           </div>
           <div v-if="usesXa" class="rounded-lg border border-slate-200 bg-white p-4">
-            <dt class="text-sm text-slate-500">Thủ tục đang mở</dt>
+            <dt class="text-sm text-slate-500">{{ t('tenant.openProcedures') }}</dt>
             <dd class="mt-1 text-2xl font-bold">{{ openTotal }} / {{ procedures.length }}</dd>
           </div>
           <div class="rounded-lg border border-slate-200 bg-white p-4">
-            <dt class="text-sm text-slate-500">Sổ ghi nhận</dt>
+            <dt class="text-sm text-slate-500">{{ t('tenant.ledger') }}</dt>
             <dd class="mt-1 text-lg font-bold" :class="ledger?.ok === false ? 'text-red-700' : 'text-green-700'">
               <template v-if="ledger">
-                {{ ledger.ok ? 'Nguyên vẹn' : `Bị sửa ở dòng ${ledger.broken_seq}` }}
-                <span class="block text-sm font-normal text-slate-500">{{ ledger.entries }} mục</span>
+                {{ ledger.ok ? t('tenant.ledgerIntact') : t('tenant.ledgerBroken', { seq: ledger.broken_seq ?? '' }) }}
+                <span class="block text-sm font-normal text-slate-500">{{
+                  t('tenant.ledgerEntries', { n: ledger.entries })
+                }}</span>
               </template>
-              <template v-else>Chưa có mục nào</template>
+              <template v-else>{{ t('tenant.ledgerEmpty') }}</template>
             </dd>
           </div>
           <div class="rounded-lg border border-slate-200 bg-white p-4">
-            <dt class="text-sm text-slate-500">Ngày tạo</dt>
+            <dt class="text-sm text-slate-500">{{ t('tenant.created') }}</dt>
             <dd class="mt-1 text-lg font-bold">{{ formatDateTime(tenant.created_at) }}</dd>
           </div>
         </dl>
 
         <div class="rounded-lg border border-slate-200 bg-white p-5">
           <h2 class="flex items-center gap-2 text-lg font-semibold">
-            <Users class="h-5 w-5 text-brand-700" aria-hidden="true" /> Tài khoản cán bộ
+            <Users class="h-5 w-5 text-brand-700" aria-hidden="true" /> {{ t('tenant.staff') }}
           </h2>
           <ul class="mt-2 list-disc space-y-1 pl-5 text-sm text-slate-700">
             <li>
-              Quản trị hệ thống chỉ cấp tài khoản <b>lãnh đạo</b> của đơn vị, ở tab
+              {{ t('tenant.staffAdminOnly') }} <b>{{ t('tenant.staffLeader') }}</b> {{ t('tenant.staffAdminTab') }}
               <button type="button" class="font-semibold text-brand-700 hover:underline" @click="tab = 'tai-khoan'">
-                Tài khoản quản lý</button
+                {{ t('tenant.tabAccounts') }}</button
               >.
             </li>
             <li v-if="usesXa">
-              Lãnh đạo xã tự tạo, khóa và cấp lại mật khẩu cho cán bộ xử lý ở màn hình cán bộ xã (mục Nhân viên).
+              {{ t('tenant.staffXa') }}
             </li>
-            <li v-else>Lãnh đạo tự tạo, khóa và cấp lại mật khẩu cho nhân viên trong màn hình cán bộ.</li>
+            <li v-else>{{ t('tenant.staffOther') }}</li>
             <li>
-              Quản trị hệ thống không đăng nhập thay cán bộ và không xem nội dung hồ sơ của dân; cách ly dữ liệu giữa
-              các đơn vị được giữ ở cơ sở dữ liệu.
+              {{ t('tenant.staffPrivacy') }}
             </li>
           </ul>
           <div class="mt-4 flex flex-wrap gap-2">
@@ -311,7 +309,7 @@ async function toggleTenant() {
               rel="noopener"
               class="inline-flex h-10 items-center gap-2 rounded-md bg-brand-700 px-4 text-sm font-semibold text-white hover:bg-brand-800"
             >
-              Mở màn hình cán bộ xã <ExternalLink class="h-4 w-4" aria-hidden="true" />
+              {{ t('tenant.openCommune') }} <ExternalLink class="h-4 w-4" aria-hidden="true" />
             </a>
             <a
               :href="`${config.keycloakPublicUrl}/admin/master/console/#/communeos/users`"
@@ -319,15 +317,14 @@ async function toggleTenant() {
               rel="noopener"
               class="inline-flex h-10 items-center gap-2 rounded-md border border-slate-300 px-4 text-sm font-semibold hover:bg-slate-100"
             >
-              Quản lý tài khoản trong Keycloak <ExternalLink class="h-4 w-4" aria-hidden="true" />
+              {{ t('tenant.keycloak') }} <ExternalLink class="h-4 w-4" aria-hidden="true" />
             </a>
           </div>
         </div>
 
         <p class="flex items-center gap-2 text-sm text-slate-500">
           <ShieldCheck class="h-4 w-4" aria-hidden="true" />
-          Đơn vị bị khóa thì người của đơn vị đó không xem được dữ liệu nào<template v-if="usesXa"
-            >; người dân vẫn tra cứu được hồ sơ đã nộp</template
+          {{ t('tenant.lockedNote') }}<template v-if="usesXa">{{ t('tenant.lockedNoteXa') }}</template
           >.
         </p>
       </div>
@@ -336,15 +333,14 @@ async function toggleTenant() {
       <div v-else-if="tab === 'tai-khoan'" class="mt-6 space-y-4">
         <div class="flex flex-wrap items-center justify-between gap-3">
           <p class="text-sm text-slate-600">
-            Lãnh đạo xã đăng nhập Cổng cán bộ xã, tự tạo và quản lý tài khoản cán bộ xử lý của xã. Tài khoản mới hoặc
-            vừa cấp lại mật khẩu phải đổi mật khẩu khi đăng nhập lần đầu.
+            {{ t('tenant.leadersHint') }}
           </p>
           <button
             type="button"
             class="inline-flex h-10 items-center gap-2 rounded-md bg-brand-700 px-4 text-sm font-semibold text-white hover:bg-brand-800"
             @click="showLeaderForm = !showLeaderForm"
           >
-            <Plus class="h-4 w-4" aria-hidden="true" /> Thêm lãnh đạo
+            <Plus class="h-4 w-4" aria-hidden="true" /> {{ t('tenant.addLeader') }}
           </button>
         </div>
 
@@ -356,7 +352,7 @@ async function toggleTenant() {
         >
           <div class="grid gap-4 md:grid-cols-3">
             <div>
-              <label for="new-leader-username" class="block text-sm font-medium">Tên đăng nhập</label>
+              <label for="new-leader-username" class="block text-sm font-medium">{{ t('tenants.username') }}</label>
               <input
                 id="new-leader-username"
                 v-model.trim="leaderForm.username"
@@ -368,7 +364,7 @@ async function toggleTenant() {
               />
             </div>
             <div>
-              <label for="new-leader-name" class="block text-sm font-medium">Họ và tên</label>
+              <label for="new-leader-name" class="block text-sm font-medium">{{ t('tenants.fullName') }}</label>
               <input
                 id="new-leader-name"
                 v-model="leaderForm.fullName"
@@ -379,7 +375,7 @@ async function toggleTenant() {
             </div>
             <div>
               <label for="new-leader-email" class="block text-sm font-medium"
-                >Email <span class="font-normal text-slate-500">(không bắt buộc)</span></label
+                >Email <span class="font-normal text-slate-500">{{ t('tenants.optional') }}</span></label
               >
               <input
                 id="new-leader-email"
@@ -395,14 +391,14 @@ async function toggleTenant() {
               type="submit"
               class="h-10 rounded-md bg-brand-700 px-4 text-sm font-semibold text-white hover:bg-brand-800"
             >
-              Tạo tài khoản
+              {{ t('tenant.createAccount') }}
             </button>
             <button
               type="button"
               class="h-10 rounded-md border border-slate-300 px-4 text-sm font-semibold hover:bg-slate-100"
               @click="showLeaderForm = false"
             >
-              Hủy
+              {{ t('common.cancel') }}
             </button>
           </div>
         </form>
@@ -416,11 +412,11 @@ async function toggleTenant() {
           <table class="w-full min-w-[640px] text-left text-sm">
             <thead class="bg-slate-100 text-slate-700">
               <tr>
-                <th scope="col" class="px-4 py-3 font-semibold">Lãnh đạo xã</th>
+                <th scope="col" class="px-4 py-3 font-semibold">{{ t('tenant.colLeader') }}</th>
                 <th scope="col" class="px-4 py-3 font-semibold">Email</th>
-                <th scope="col" class="px-4 py-3 font-semibold">Trạng thái</th>
-                <th scope="col" class="px-4 py-3 font-semibold">Ngày tạo</th>
-                <th scope="col" class="px-4 py-3 text-right font-semibold">Thao tác</th>
+                <th scope="col" class="px-4 py-3 font-semibold">{{ t('tenants.colStatus') }}</th>
+                <th scope="col" class="px-4 py-3 font-semibold">{{ t('tenants.colCreated') }}</th>
+                <th scope="col" class="px-4 py-3 text-right font-semibold">{{ t('tenants.colActions') }}</th>
               </tr>
             </thead>
             <tbody>
@@ -443,7 +439,13 @@ async function toggleTenant() {
                           : 'bg-green-100 text-green-800'
                     "
                   >
-                    {{ !l.enabled ? 'Đã khóa' : l.mustChangePassword ? 'Chờ đổi mật khẩu tạm' : 'Đang hoạt động' }}
+                    {{
+                      !l.enabled
+                        ? t('common.locked')
+                        : l.mustChangePassword
+                          ? t('tenant.leaderPending')
+                          : t('common.active')
+                    }}
                   </span>
                 </td>
                 <td class="px-4 py-3 whitespace-nowrap">{{ formatDateTime(l.createdAt) }}</td>
@@ -453,7 +455,7 @@ async function toggleTenant() {
                     class="mr-2 inline-flex h-9 items-center gap-1 rounded-md border border-slate-300 px-3 font-medium hover:bg-slate-100"
                     @click="resetLeader(l)"
                   >
-                    <KeyRound class="h-4 w-4" aria-hidden="true" /> Cấp lại mật khẩu
+                    <KeyRound class="h-4 w-4" aria-hidden="true" /> {{ t('tenant.resetPassword') }}
                   </button>
                   <button
                     type="button"
@@ -461,16 +463,16 @@ async function toggleTenant() {
                     @click="toggleLeader(l)"
                   >
                     <component :is="l.enabled ? Lock : Unlock" class="h-4 w-4" aria-hidden="true" />
-                    {{ l.enabled ? 'Khóa' : 'Mở khóa' }}
+                    {{ l.enabled ? t('tenants.lock') : t('tenants.unlock') }}
                   </button>
                 </td>
               </tr>
               <tr v-if="leadersLoading && leaders.length === 0">
-                <td colspan="5" class="px-4 py-8 text-center text-slate-500">Đang tải...</td>
+                <td colspan="5" class="px-4 py-8 text-center text-slate-500">{{ t('tenants.loading') }}</td>
               </tr>
               <tr v-else-if="leaders.length === 0">
                 <td colspan="5" class="px-4 py-8 text-center text-slate-500">
-                  Xã chưa có lãnh đạo nào. Bấm "Thêm lãnh đạo".
+                  {{ t('tenant.noLeaders') }}
                 </td>
               </tr>
             </tbody>
@@ -493,7 +495,9 @@ async function toggleTenant() {
                 >
                   {{ f.label }}
                 </th>
-                <th scope="col" class="whitespace-nowrap px-4 py-3 text-right font-semibold">Dùng ở đơn vị này</th>
+                <th scope="col" class="whitespace-nowrap px-4 py-3 text-right font-semibold">
+                  {{ t('tenant.catalogUse') }}
+                </th>
               </tr>
             </thead>
             <tbody>
@@ -509,13 +513,13 @@ async function toggleTenant() {
                   <ToggleSwitch
                     :model-value="((r.enabled_tenants as string[]) ?? []).includes(code)"
                     :disabled="busy"
-                    :label="`Dùng ${r[catalogTab.key]} ở ${tenant.name}`"
+                    :label="t('tenant.catalogToggle', { item: String(r[catalogTab.key]), name: tenant.name })"
                     @update:model-value="setCatalogItem(String(r[catalogTab.key]), $event)"
                   />
                 </td>
               </tr>
               <tr v-if="!catalogRows.length">
-                <td colspan="4" class="px-4 py-8 text-center text-slate-500">Danh mục chưa có mục nào.</td>
+                <td colspan="4" class="px-4 py-8 text-center text-slate-500">{{ t('tenant.catalogEmpty') }}</td>
               </tr>
             </tbody>
           </table>
@@ -526,28 +530,28 @@ async function toggleTenant() {
       <div v-else class="mt-6">
         <div class="flex flex-wrap items-center gap-3">
           <label class="relative block w-full max-w-xs">
-            <span class="sr-only">Tìm thủ tục</span>
+            <span class="sr-only">{{ t('tenant.searchProcedure') }}</span>
             <Search class="pointer-events-none absolute left-3 top-3 h-5 w-5 text-slate-400" aria-hidden="true" />
             <input
               v-model="query"
               type="search"
-              placeholder="Tìm theo mã hoặc tên"
+              :placeholder="t('tenant.searchPlaceholder')"
               class="h-11 w-full rounded-md border border-slate-300 pl-10 pr-3"
             />
           </label>
           <label class="flex items-center gap-2 text-sm">
-            Lĩnh vực
+            {{ t('tenant.field') }}
             <select v-model="category" class="h-11 rounded-md border border-slate-300 px-3">
-              <option value="">Tất cả</option>
+              <option value="">{{ t('tenants.all') }}</option>
               <option v-for="c in categories" :key="c" :value="c">{{ c }}</option>
             </select>
           </label>
           <label class="flex items-center gap-2 text-sm">
-            Hiển thị
+            {{ t('tenant.show') }}
             <select v-model="show" class="h-11 rounded-md border border-slate-300 px-3">
-              <option value="all">Tất cả</option>
-              <option value="open">Đang mở</option>
-              <option value="closed">Chưa mở</option>
+              <option value="all">{{ t('tenants.all') }}</option>
+              <option value="open">{{ t('tenant.showOpen') }}</option>
+              <option value="closed">{{ t('tenant.showClosed') }}</option>
             </select>
           </label>
           <div class="ml-auto flex gap-2">
@@ -557,7 +561,7 @@ async function toggleTenant() {
               class="h-11 rounded-md border border-slate-300 px-4 text-sm font-semibold hover:bg-slate-100 disabled:opacity-50"
               @click="setProcedures(visible, true)"
             >
-              Mở tất cả ({{ visible.filter((p) => !isOpen(p)).length }})
+              {{ t('tenant.openAll', { n: visible.filter((p) => !isOpen(p)).length }) }}
             </button>
             <button
               type="button"
@@ -565,23 +569,23 @@ async function toggleTenant() {
               class="h-11 rounded-md border border-slate-300 px-4 text-sm font-semibold hover:bg-slate-100 disabled:opacity-50"
               @click="setProcedures(visible, false)"
             >
-              Tắt tất cả ({{ visible.filter(isOpen).length }})
+              {{ t('tenant.closeAll', { n: visible.filter(isOpen).length }) }}
             </button>
           </div>
         </div>
         <p class="mt-2 text-sm text-slate-500">
-          "Mở tất cả" và "Tắt tất cả" chỉ áp dụng cho các thủ tục đang hiện theo bộ lọc.
+          {{ t('tenant.bulkHint') }}
         </p>
 
         <div class="mt-4 overflow-x-auto rounded-lg border border-slate-200 bg-white">
           <table class="w-full min-w-[640px] text-left text-sm">
             <thead class="bg-slate-100 text-slate-700">
               <tr>
-                <th scope="col" class="px-4 py-3 font-semibold">Thủ tục</th>
-                <th scope="col" class="px-4 py-3 font-semibold">Lĩnh vực</th>
-                <th scope="col" class="px-4 py-3 font-semibold">Hạn xử lý</th>
-                <th scope="col" class="px-4 py-3 font-semibold">Phiên bản</th>
-                <th scope="col" class="px-4 py-3 text-right font-semibold">Mở ở xã này</th>
+                <th scope="col" class="px-4 py-3 font-semibold">{{ t('tenant.colProcedure') }}</th>
+                <th scope="col" class="px-4 py-3 font-semibold">{{ t('tenant.field') }}</th>
+                <th scope="col" class="px-4 py-3 font-semibold">{{ t('tenant.colDeadline') }}</th>
+                <th scope="col" class="px-4 py-3 font-semibold">{{ t('tenant.colVersion') }}</th>
+                <th scope="col" class="px-4 py-3 text-right font-semibold">{{ t('tenant.colOpenHere') }}</th>
               </tr>
             </thead>
             <tbody>
@@ -592,26 +596,26 @@ async function toggleTenant() {
                   }}</NuxtLink>
                 </td>
                 <td class="px-4 py-3">{{ p.category }}</td>
-                <td class="px-4 py-3 whitespace-nowrap">{{ p.sla_days }} ngày</td>
+                <td class="px-4 py-3 whitespace-nowrap">{{ t('tenant.days', { n: p.sla_days }) }}</td>
                 <td class="px-4 py-3">{{ p.version }}</td>
                 <td class="px-4 py-3 text-right">
                   <ToggleSwitch
                     :model-value="isOpen(p)"
                     :disabled="busy"
-                    :label="`Mở thủ tục ${p.title} ở ${tenant.name}`"
+                    :label="t('tenant.procedureToggle', { title: p.title, name: tenant.name })"
                     @update:model-value="setProcedures([p], $event)"
                   />
                 </td>
               </tr>
               <tr v-if="visible.length === 0">
-                <td colspan="5" class="px-4 py-8 text-center text-slate-500">Không có thủ tục nào khớp bộ lọc.</td>
+                <td colspan="5" class="px-4 py-8 text-center text-slate-500">{{ t('tenant.noProcedureMatch') }}</td>
               </tr>
             </tbody>
           </table>
         </div>
         <p class="mt-3 flex items-center gap-2 text-sm text-slate-500">
           <FileText class="h-4 w-4" aria-hidden="true" />
-          Tắt một thủ tục chỉ chặn hồ sơ nộp mới; hồ sơ đã nộp vẫn được xử lý tiếp.
+          {{ t('tenant.closeNote') }}
         </p>
       </div>
     </template>

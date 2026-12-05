@@ -31,6 +31,8 @@ interface Agent {
 }
 
 const { api } = useApi()
+const { t } = useLang()
+const { tm } = useCoreI18n()
 const { modules, tenantModules, load: loadModules } = useModules()
 const agents = ref<Agent[]>([])
 const loading = ref(false)
@@ -47,12 +49,19 @@ const groups = computed(() => {
     const tenants = tenantModules.value.filter((m) => m.module === name).length
     return {
       name,
-      title: name === 'core' ? 'Có sẵn trong lõi' : `Gói ${modules.value.find((m) => m.name === name)?.title ?? name}`,
-      note:
+      title:
         name === 'core'
-          ? 'Chạy cho mọi đơn vị, với mọi gói có quy trình; gói không phải khai báo.'
-          : `Chạy cho ${tenants} đơn vị đang dùng gói này.`,
-      agents: agents.value.filter((a) => a.module === name),
+          ? t('agents.core')
+          : t('gov.module', { name: modules.value.find((m) => m.name === name)?.title ?? name }),
+      note: name === 'core' ? t('agents.coreNote') : t('agents.moduleNote', { n: tenants }),
+      // Tên, mô tả tác tử theo ngôn ngữ đang chọn (bản dịch của gói, hoặc của lõi với tác tử có sẵn).
+      agents: agents.value
+        .filter((a) => a.module === name)
+        .map((a) => ({
+          ...a,
+          title: tm(a.module, `agents.${a.name}.title`, a.title),
+          description: a.description ? tm(a.module, `agents.${a.name}.description`, a.description) : a.description,
+        })),
     }
   })
 })
@@ -96,7 +105,7 @@ async function runNow() {
   notice.value = null
   try {
     const r = await api<{ agents: number; created: number }>('/rpc/agent_run_now', { method: 'POST', body: {} })
-    notice.value = `Đã chạy ${r.agents} tác tử, tạo ${r.created} đề xuất mới.`
+    notice.value = t('agents.ran', { agents: r.agents, created: r.created })
     await load()
   } catch (e) {
     error.value = (e as Error).message
@@ -115,11 +124,9 @@ onMounted(() => {
   <section>
     <div class="flex flex-wrap items-start justify-between gap-4">
       <div>
-        <h1 class="text-2xl font-bold">Tác tử AI</h1>
+        <h1 class="text-2xl font-bold">{{ t('agents.title') }}</h1>
         <p class="mt-2 max-w-2xl text-slate-600">
-          Tác tử đọc dữ liệu và đề xuất việc cần làm cho cán bộ đơn vị. Lõi có sẵn tác tử theo dõi tiến độ cho mọi gói;
-          gói có thể thêm tác tử nghiệp vụ riêng. Tác tử không tự thực hiện: cán bộ duyệt thì lõi mới làm bằng quyền của
-          cán bộ đó, mọi quyết định ghi vào sổ ghi nhận. Mô hình AI chạy trên máy chủ tóm tắt lý do.
+          {{ t('agents.lead') }}
         </p>
       </div>
       <button
@@ -129,7 +136,7 @@ onMounted(() => {
         @click="runNow"
       >
         <Play class="h-4 w-4" aria-hidden="true" />
-        {{ busy === 'run' ? 'Đang chạy...' : 'Chạy ngay' }}
+        {{ busy === 'run' ? t('agents.running') : t('agents.runNow') }}
       </button>
     </div>
 
@@ -141,7 +148,7 @@ onMounted(() => {
     </p>
 
     <p v-if="!loading && !agents.length && !error" class="mt-6 text-slate-600">
-      Chưa có gói nào khai báo tác tử (mục "agents" trong module.json).
+      {{ t('agents.none') }}
     </p>
 
     <section v-for="g in groups" :key="g.name" class="mt-8">
@@ -163,7 +170,7 @@ onMounted(() => {
               type="button"
               role="switch"
               :aria-checked="a.enabled"
-              :aria-label="`${a.enabled ? 'Tắt' : 'Bật'} tác tử ${a.title}`"
+              :aria-label="t(a.enabled ? 'agents.turnOff' : 'agents.turnOn', { title: a.title })"
               class="inline-flex h-9 items-center rounded-md border px-3 text-sm font-semibold disabled:opacity-60"
               :class="
                 a.enabled
@@ -173,50 +180,50 @@ onMounted(() => {
               :disabled="busy !== null"
               @click="toggle(a)"
             >
-              {{ a.enabled ? 'Đang bật' : 'Đã tắt' }}
+              {{ a.enabled ? t('agents.enabled') : t('agents.disabled') }}
             </button>
           </div>
           <p class="mt-2 text-sm text-slate-700">{{ a.description }}</p>
           <dl class="mt-3 grid grid-cols-2 gap-x-4 gap-y-1 text-sm sm:grid-cols-3">
             <div>
-              <dt class="text-slate-500">Người duyệt</dt>
-              <dd>{{ a.approver === 'leader' ? 'Lãnh đạo' : 'Cán bộ' }}</dd>
+              <dt class="text-slate-500">{{ t('agents.approver') }}</dt>
+              <dd>{{ a.approver === 'leader' ? t('agents.leader') : t('agents.staff') }}</dd>
             </div>
             <div>
-              <dt class="text-slate-500">Lịch chạy</dt>
-              <dd>mỗi {{ a.everyMinutes }} phút</dd>
+              <dt class="text-slate-500">{{ t('agents.schedule') }}</dt>
+              <dd>{{ t('agents.every', { n: a.everyMinutes }) }}</dd>
             </div>
             <div>
-              <dt class="text-slate-500">Lần chạy gần nhất</dt>
-              <dd>{{ a.lastRunAt ? formatDateTime(a.lastRunAt) : 'Chưa chạy' }}</dd>
+              <dt class="text-slate-500">{{ t('agents.lastRun') }}</dt>
+              <dd>{{ a.lastRunAt ? formatDateTime(a.lastRunAt) : t('agents.never') }}</dd>
             </div>
             <div>
-              <dt class="text-slate-500">Chờ duyệt</dt>
+              <dt class="text-slate-500">{{ t('agents.pending') }}</dt>
               <dd>{{ a.pending }}</dd>
             </div>
             <div>
-              <dt class="text-slate-500">Đã duyệt / từ chối</dt>
+              <dt class="text-slate-500">{{ t('agents.decided') }}</dt>
               <dd>{{ a.approved }} / {{ a.rejected }}</dd>
             </div>
             <div>
-              <dt class="text-slate-500">Tỷ lệ được duyệt</dt>
+              <dt class="text-slate-500">{{ t('agents.rate') }}</dt>
               <dd>{{ approvalRate(a) }}</dd>
             </div>
             <div>
-              <dt class="text-slate-500">Thực hiện lỗi</dt>
+              <dt class="text-slate-500">{{ t('agents.failed') }}</dt>
               <dd>{{ a.failed }}</dd>
             </div>
             <div>
-              <dt class="text-slate-500">Hết hạn</dt>
+              <dt class="text-slate-500">{{ t('agents.expired') }}</dt>
               <dd>{{ a.expired }}</dd>
             </div>
             <div>
-              <dt class="text-slate-500">Số lần chạy / lỗi</dt>
+              <dt class="text-slate-500">{{ t('agents.runs') }}</dt>
               <dd>{{ a.runs }} / {{ a.failures }}</dd>
             </div>
           </dl>
           <p v-if="a.lastError" class="mt-3 rounded-md bg-red-50 px-3 py-2 text-sm text-red-700">
-            Lỗi lần chạy gần nhất: {{ a.lastError }}
+            {{ t('agents.lastError', { error: a.lastError }) }}
           </p>
         </article>
       </div>

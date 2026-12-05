@@ -36,6 +36,8 @@ interface OpsSummary {
 }
 
 const { api } = useApi()
+const { t } = useLang()
+const tr = t
 const { modules, load: loadModules, modulesOf, has, xaInstalled } = useModules()
 const tenants = ref<Tenant[]>([])
 const procedureCount = ref<number | null>(null)
@@ -84,8 +86,8 @@ onMounted(async () => {
 <template>
   <section class="space-y-6">
     <div>
-      <h1 class="text-2xl font-bold">Tổng quan</h1>
-      <p class="mt-1 text-slate-600">Tình hình chung của các đơn vị dùng CommuneOS và các gói nghiệp vụ đã cài.</p>
+      <h1 class="text-2xl font-bold">{{ t('overview.title') }}</h1>
+      <p class="mt-1 text-slate-600">{{ t('overview.lead') }}</p>
     </div>
 
     <p v-if="error" role="alert" class="rounded-lg bg-red-50 px-3 py-2 text-sm font-medium text-red-700">{{ error }}</p>
@@ -102,7 +104,7 @@ onMounted(async () => {
           ><span class="block text-2xl font-bold"
             >{{ loading ? '…' : activeCount
             }}<small class="text-base font-medium text-slate-600"> / {{ tenants.length }}</small></span
-          ><span class="block text-sm text-slate-600">Đơn vị đang hoạt động</span></span
+          ><span class="block text-sm text-slate-600">{{ t('overview.activeTenants') }}</span></span
         >
       </NuxtLink>
       <NuxtLink
@@ -115,7 +117,7 @@ onMounted(async () => {
         /></span>
         <span
           ><span class="block text-2xl font-bold">{{ procedureCount ?? '…' }}</span
-          ><span class="block text-sm text-slate-600">Thủ tục trong danh mục (gói xã)</span></span
+          ><span class="block text-sm text-slate-600">{{ t('overview.procedures') }}</span></span
         >
       </NuxtLink>
       <NuxtLink
@@ -128,7 +130,7 @@ onMounted(async () => {
         /></span>
         <span
           ><span class="block text-2xl font-bold">{{ modules.length }}</span
-          ><span class="block text-sm text-slate-600">Gói nghiệp vụ đã cài</span></span
+          ><span class="block text-sm text-slate-600">{{ t('overview.installedModules') }}</span></span
         >
       </NuxtLink>
       <NuxtLink
@@ -148,10 +150,14 @@ onMounted(async () => {
         </span>
         <span
           ><span class="block text-2xl font-bold">{{
-            loading ? '…' : broken.length ? `${broken.length} đơn vị` : 'Nguyên vẹn'
+            loading
+              ? '…'
+              : broken.length
+                ? t('overview.ledgerBrokenCount', { n: broken.length })
+                : t('overview.ledgerIntact')
           }}</span
           ><span class="block text-sm text-slate-600">{{
-            broken.length ? 'Sổ ghi nhận bị sửa' : `Sổ ghi nhận, ${entryCount} dòng`
+            broken.length ? t('overview.ledgerBroken') : t('overview.ledgerRows', { n: entryCount })
           }}</span></span
         >
       </NuxtLink>
@@ -159,32 +165,45 @@ onMounted(async () => {
 
     <section class="rounded-xl border border-slate-200 bg-white p-4" aria-labelledby="ops-title">
       <div class="mb-3 flex flex-wrap items-baseline justify-between gap-2">
-        <h2 id="ops-title" class="font-bold">Hoạt động toàn hệ thống, 30 ngày gần nhất</h2>
+        <h2 id="ops-title" class="font-bold">{{ t('overview.activity') }}</h2>
         <p v-if="ops" class="text-sm text-slate-600">
-          {{ formatNumber(ops.totals.new) }} mới · {{ formatNumber(ops.totals.finished) }} đã xong ·
-          {{ formatNumber(ops.totals.events) }} bước ghi sổ
+          {{
+            t('overview.activityTotals', {
+              new: formatNumber(ops.totals.new),
+              finished: formatNumber(ops.totals.finished),
+              events: formatNumber(ops.totals.events),
+            })
+          }}
         </p>
       </div>
-      <p v-if="opsError" role="alert" class="text-sm text-red-700">Không tải được số liệu hoạt động: {{ opsError }}</p>
+      <p v-if="opsError" role="alert" class="text-sm text-red-700">
+        {{ t('overview.activityError', { error: opsError }) }}
+      </p>
       <div v-else-if="ops" class="grid gap-6 lg:grid-cols-3">
         <div class="lg:col-span-2">
-          <OpsTrendChart :daily="ops.daily" new-label="Mới gửi" finished-label="Đã xong" />
+          <OpsTrendChart
+            :daily="ops.daily"
+            :new-label="t('chart.new')"
+            :finished-label="t('chart.finished')"
+            :day-label="t('chart.day')"
+            :caption="t('chart.caption')"
+          />
         </div>
         <div>
-          <h3 class="mb-2 text-sm font-semibold text-slate-700">Đơn vị hoạt động nhiều nhất (số bước ghi sổ)</h3>
-          <OpsBarList :items="opsTenants.slice(0, 8)" color="#0f766e" empty="Chưa đơn vị nào có hoạt động." />
+          <h3 class="mb-2 text-sm font-semibold text-slate-700">{{ t('overview.topTenants') }}</h3>
+          <OpsBarList :items="opsTenants.slice(0, 8)" color="#0f766e" :empty="t('overview.noActivity')" />
         </div>
       </div>
-      <p v-else class="text-sm text-slate-500">Đang tải…</p>
+      <p v-else class="text-sm text-slate-500">{{ t('common.loading') }}</p>
     </section>
 
     <DataGovernance :governance="ops?.governance" />
 
     <div class="overflow-hidden rounded-xl border border-slate-200 bg-white">
       <div class="flex items-center justify-between border-b border-slate-100 px-4 py-3">
-        <h2 class="font-bold">Các đơn vị</h2>
+        <h2 class="font-bold">{{ t('overview.tenants') }}</h2>
         <NuxtLink to="/xa" class="inline-flex items-center gap-1 text-sm font-semibold text-brand-700 hover:underline"
-          >Quản lý đơn vị <ArrowRight class="h-4 w-4" aria-hidden="true"
+          >{{ t('overview.manageTenants') }} <ArrowRight class="h-4 w-4" aria-hidden="true"
         /></NuxtLink>
       </div>
       <ul class="divide-y divide-slate-100">
@@ -196,40 +215,45 @@ onMounted(async () => {
             <span class="min-w-0 flex-1"
               ><span class="block font-semibold">{{ t.name }}</span
               ><span class="block text-sm text-slate-600"
-                >Mã {{ t.code }} · gói
+                >{{ tr('common.code') }} {{ t.code }} · {{ tr('common.modules') }}
                 {{
                   modulesOf(t.code)
                     .map((m) => m.module)
-                    .join(', ') || 'chưa bật'
-                }}<template v-if="has(t.code, 'xa')"> · {{ t.dossier_count ?? 0 }} hồ sơ</template></span
+                    .join(', ') || tr('common.none')
+                }}<template v-if="has(t.code, 'xa')">
+                  · {{ tr('overview.dossiers', { n: t.dossier_count ?? 0 }) }}</template
+                ></span
               ></span
             >
             <span
               class="rounded-full px-2.5 py-0.5 text-xs font-semibold"
               :class="t.status === 'active' ? 'bg-green-100 text-green-800' : 'bg-slate-200 text-slate-700'"
-              >{{ t.status === 'active' ? 'Đang hoạt động' : 'Đã khóa' }}</span
+              >{{ t.status === 'active' ? tr('common.active') : tr('common.locked') }}</span
             >
             <span
               v-if="ledger.find((r) => r.tenant_code === t.code && !r.ok)"
               class="rounded-full bg-red-100 px-2.5 py-0.5 text-xs font-semibold text-red-700"
-              >Sổ bị sửa</span
+              >{{ tr('overview.ledgerAltered') }}</span
             >
           </NuxtLink>
         </li>
-        <li v-if="!loading && !tenants.length" class="px-4 py-6 text-center text-slate-600">Chưa có đơn vị nào.</li>
+        <li v-if="!loading && !tenants.length" class="px-4 py-6 text-center text-slate-600">
+          {{ t('overview.noTenants') }}
+        </li>
       </ul>
     </div>
 
     <p v-if="broken.length" class="rounded-lg border border-red-200 bg-red-50 px-4 py-3 text-sm text-red-800">
-      Sổ ghi nhận của {{ broken.map((r) => tenantName(r.tenant_code)).join(', ') }} không khớp. Mở
-      <NuxtLink to="/so-cai" class="font-semibold underline">Sổ ghi nhận</NuxtLink> để xem dòng bị sửa.
+      {{ t('overview.brokenNote', { names: broken.map((r) => tenantName(r.tenant_code)).join(', ') }) }}
+      <NuxtLink to="/so-cai" class="font-semibold underline">{{ t('overview.brokenNoteLink') }}</NuxtLink>
+      {{ t('overview.brokenNoteEnd') }}
     </p>
 
     <NuxtLink
       to="/tinh-trang"
       class="inline-flex items-center gap-2 text-sm font-semibold text-brand-700 hover:underline"
     >
-      <Activity class="h-4 w-4" aria-hidden="true" /> Xem tình trạng các dịch vụ lõi
+      <Activity class="h-4 w-4" aria-hidden="true" /> {{ t('overview.serviceStatus') }}
     </NuxtLink>
   </section>
 </template>

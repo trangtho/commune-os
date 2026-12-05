@@ -13,6 +13,7 @@ type Row = Record<string, unknown> & { enabled_tenants?: string[] }
 
 const route = useRoute()
 const { api } = useApi()
+const { t } = useLang()
 const { catalogs, load: loadCatalogs } = useCatalogs()
 const catalog = computed<Catalog | undefined>(() =>
   catalogs.value.find((c) => c.module === route.params.module && c.name === route.params.name),
@@ -49,7 +50,13 @@ function startEdit(r: Row) {
 }
 
 const show = (f: CatalogField, v: unknown) =>
-  f.type === 'boolean' ? (v ? 'Có' : 'Không') : v === null || v === undefined || v === '' ? '—' : String(v)
+  f.type === 'boolean'
+    ? v
+      ? t('common.yes')
+      : t('common.no')
+    : v === null || v === undefined || v === ''
+      ? '—'
+      : String(v)
 
 async function save() {
   if (!catalog.value?.save || !editing.value) return
@@ -59,7 +66,7 @@ async function save() {
       (editing.value![f.name] === '' || editing.value![f.name] === null || editing.value![f.name] === undefined),
   )
   if (missing) {
-    error.value = `Vui lòng nhập ${missing.label.toLowerCase()}.`
+    error.value = t('catalog.required', { field: missing.label.toLowerCase() })
     return
   }
   saving.value = true
@@ -94,9 +101,11 @@ onMounted(async () => {
       to="/goi-nghiep-vu"
       class="inline-flex items-center gap-1 text-sm font-semibold text-brand-700 hover:underline"
     >
-      <ArrowLeft class="h-4 w-4" aria-hidden="true" /> Gói nghiệp vụ
+      <ArrowLeft class="h-4 w-4" aria-hidden="true" /> {{ t('procs.back') }}
     </NuxtLink>
-    <p v-if="catalogs.length && !catalog" class="rounded-md bg-red-50 px-3 py-2 text-red-700">Không có danh mục này.</p>
+    <p v-if="catalogs.length && !catalog" class="rounded-md bg-red-50 px-3 py-2 text-red-700">
+      {{ t('catalog.notFound') }}
+    </p>
 
     <template v-if="catalog">
       <div class="mt-3 flex flex-wrap items-start justify-between gap-4">
@@ -112,7 +121,7 @@ onMounted(async () => {
           @click="startNew"
         >
           <Plus class="h-4 w-4" aria-hidden="true" />
-          Thêm
+          {{ t('catalog.add') }}
         </button>
       </div>
 
@@ -122,11 +131,11 @@ onMounted(async () => {
 
       <form v-if="editing" class="mt-6 rounded-lg border border-slate-200 bg-white p-5" @submit.prevent="save">
         <div class="flex items-center justify-between">
-          <h2 class="text-lg font-semibold">{{ isNew ? 'Thêm mục mới' : 'Sửa mục' }}</h2>
+          <h2 class="text-lg font-semibold">{{ isNew ? t('catalog.addTitle') : t('catalog.editTitle') }}</h2>
           <button
             type="button"
             class="rounded-md p-1 text-slate-600 hover:bg-slate-100"
-            aria-label="Đóng"
+            :aria-label="t('common.close')"
             @click="editing = null"
           >
             <X class="h-5 w-5" aria-hidden="true" />
@@ -166,14 +175,14 @@ onMounted(async () => {
             class="h-11 rounded-md bg-brand-700 px-5 font-semibold text-white hover:bg-brand-800 disabled:opacity-60"
             :disabled="saving"
           >
-            {{ saving ? 'Đang lưu...' : 'Lưu' }}
+            {{ saving ? t('catalog.saving') : t('common.save') }}
           </button>
           <button
             type="button"
             class="h-11 rounded-md border border-slate-300 px-5 font-semibold hover:bg-slate-100"
             @click="editing = null"
           >
-            Hủy
+            {{ t('common.cancel') }}
           </button>
         </div>
       </form>
@@ -191,9 +200,11 @@ onMounted(async () => {
                 {{ f.label }}
               </th>
               <th v-if="catalog.tenant_toggle" scope="col" class="whitespace-nowrap px-4 py-3 font-semibold">
-                Đơn vị đang dùng
+                {{ t('catalog.tenants') }}
               </th>
-              <th v-if="catalog.save" scope="col" class="px-4 py-3"><span class="sr-only">Thao tác</span></th>
+              <th v-if="catalog.save" scope="col" class="px-4 py-3">
+                <span class="sr-only">{{ t('catalog.actions') }}</span>
+              </th>
             </tr>
           </thead>
           <tbody>
@@ -216,20 +227,20 @@ onMounted(async () => {
                   @click="startEdit(r)"
                 >
                   <Pencil class="h-4 w-4" aria-hidden="true" />
-                  Sửa
+                  {{ t('catalog.edit') }}
                 </button>
               </td>
             </tr>
             <tr v-if="!loading && !rows.length">
               <td :colspan="catalog.fields.length + 2" class="px-4 py-8 text-center text-slate-500">
-                Chưa có mục nào.
+                {{ t('catalog.empty') }}
               </td>
             </tr>
           </tbody>
         </table>
       </div>
       <p v-if="catalog.tenant_toggle" class="mt-3 text-sm text-slate-500">
-        Bật, tắt từng mục cho một đơn vị ở trang chi tiết đơn vị (Đơn vị → chọn đơn vị).
+        {{ t('catalog.toggleHint') }}
       </p>
     </template>
   </section>
