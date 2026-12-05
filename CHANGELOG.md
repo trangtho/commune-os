@@ -31,6 +31,12 @@ Mọi thay đổi đáng chú ý của dự án được ghi tại đây.
 - Nhãn ô nhập gắn với ô (`for`/`id`) ở trang đăng nhập của Màn hình cán bộ, trang đổi trạng thái hồ sơ và trang bảo mật
   của Kênh người dân: trình đọc màn hình đọc đúng tên ô, bấm vào nhãn thì con trỏ vào ô.
 
+### Sửa (bảng quản trị báo "Không kết nối được API lõi", 2026-12-05)
+
+- Khi chưa bật giám sát, trang Giám sát gửi 9 truy vấn tới máy `prometheus` không tồn tại mỗi 15 giây; mỗi lần tra tên
+  treo vài giây, làm nghẽn DNS của máy chủ bảng quản trị nên các trang khác báo "Không kết nối được API lõi". Nay thử
+  bằng một truy vấn, không có thì nhớ "chưa bật" trong 60 giây. Proxy API lõi ghi nguyên nhân lỗi kết nối vào log.
+
 ### Sửa và chuẩn hóa (đa nền tảng, 2026-12-02)
 
 - Đồng nhất Node.js 22.22.3/Alpine 3.22 trong Dockerfile, Compose và công cụ kiểm thử; khai báo `engines` và `core/ops/.nvmrc`.
