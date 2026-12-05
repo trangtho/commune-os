@@ -22,14 +22,14 @@ các gói, bật bằng biến `COMMUNEOS_MODULES`, không cần sửa mã của
 
 | Gói | Nội dung |
 | --- | --- |
-| [`xa`](modules/xa/README.md) | Dịch vụ hành chính cấp xã: Kênh người dân, màn hình cán bộ, danh mục thủ tục, hồ sơ, trợ lý AI |
+| [`xa`](modules/xa/README.md) | Dịch vụ hành chính cấp xã: Kênh người dân, màn hình cán bộ, danh mục thủ tục, hồ sơ, trợ lý AI, dữ liệu địa giới hành chính |
 | [`doanh-nghiep`](modules/doanh-nghiep/README.md) | Ví dụ doanh nghiệp: "Công ty A" duyệt đơn nghỉ phép trên cùng lõi |
 | [`quan-ly-thiet-bi`](modules/quan-ly-thiet-bi/README.md) | Hội tụ IT/OT mô phỏng: thiết bị ảo gửi MQTT, bản sao số, dữ liệu nóng/ấm/lạnh (PostgreSQL → Parquet, DuckDB) |
 
-Bài dự thi Phần mềm nguồn mở, Olympic Tin học Sinh viên Việt Nam (OLP) 2026, chủ đề "Xây dựng Hệ điều hành Chuyển
-đổi số bằng Công nghệ Lõi nguồn mở (DX-OS Open-Core)".
+Bài dự thi khối Phần mềm nguồn mở, Kỳ thi Olympic Tin học sinh viên Việt Nam lần thứ 35 (OLP'26), chủ đề "Xây dựng
+Hệ điều hành Chuyển đổi số bằng Công nghệ Lõi nguồn mở (DX-OS Open-Core)".
 
-**Nhóm dự thi:** T07_WARRIORS_3, Học viện Kỹ thuật và Công nghệ an ninh.
+**Nhóm dự thi:** ASET_1, Học viện Kỹ thuật và Công nghệ an ninh.
 
 ### Dành cho ban giám khảo
 
@@ -83,6 +83,10 @@ Xem thêm [sáu năng lực phân tích và kiểm định](docs/ADVANTAGE_FEATU
   công cụ viết gói báo khóa còn thiếu. Bảng quản trị chuyển Tiếng Việt / English.
 - **Vận hành tự động.** Một lệnh `make up` dựng toàn bộ; GitOps tự cập nhật theo tag phát hành, sao lưu trước khi cập
   nhật, tự quay về khi lỗi; tệp tải lên luôn qua kiểm dịch mã độc.
+- **Dữ liệu mở và địa giới mới.** Gói xã có sẵn 34 tỉnh/thành, 3.321 xã/phường/đặc khu, đối chiếu địa chỉ cũ sang mới
+  và mã bưu chính (Địa Chỉ Việt, CC BY 4.0); danh mục thủ tục công khai dạng JSON/CSV.
+- **Phân tích và kiểm định.** Trung tâm kiểm định trong bảng quản trị: phân tích quy trình thực tế từ sổ ghi nhận,
+  mô phỏng tải công việc, điều phối đề xuất của tác tử AI, ưu tiên kiểm tra thiết bị, minh chứng kiểm thử.
 
 ## Giao diện
 
@@ -101,6 +105,13 @@ Xem thêm [sáu năng lực phân tích và kiểm định](docs/ADVANTAGE_FEATU
 | Đơn vị, hoạt động toàn hệ thống, nguồn và chất lượng dữ liệu | Tình trạng từng dịch vụ của lõi, tự kiểm tra mỗi 30 giây |
 | ![Gói nghiệp vụ bằng tiếng Anh: tên gói, loại đơn vị, danh mục lấy từ bản dịch của lõi](docs/images/admin-goi-en.jpg) | ![Tác tử AI bằng tiếng Anh: tác tử của lõi và của từng gói](docs/images/admin-tac-tu-en.jpg) |
 | Gói nghiệp vụ (English): chữ của gói lấy từ bản dịch của lõi | Tác tử AI có người duyệt, của lõi và của từng gói |
+| ![Trung tâm kiểm định: phân tích quy trình thực tế từ sổ ghi nhận, thời gian trung bình và P90](docs/images/admin-kiem-dinh.jpg) | ![Danh mục địa giới hành chính: 34 tỉnh/thành, 3.321 đơn vị cấp xã, tra cứu và đối chiếu](docs/images/admin-dia-gioi.jpg) |
+| Trung tâm kiểm định: quy trình thực tế, mô phỏng tải, tác tử, thiết bị, minh chứng kiểm thử | Danh mục địa giới: tra cứu, đối chiếu địa chỉ cũ, liên kết đơn vị |
+
+| Dữ liệu mở và thông tin phần mềm (Kênh người dân) | |
+| --- | --- |
+| ![Tra cứu địa giới và mã bưu chính trên Kênh người dân, ghi nguồn dữ liệu](docs/images/citizen-dia-gioi.jpg) | ![Chân trang: phiên bản, giấy phép Apache-2.0, mã nguồn, nhóm, nguồn dữ liệu](docs/images/citizen-chan-trang.jpg) |
+| Tra cứu địa giới mới, mã bưu chính, đối chiếu địa chỉ cũ sang mới | Chân trang: phiên bản, giấy phép, liên kết mã nguồn, nhóm ASET_1 |
 
 ## Kiến trúc
 
@@ -287,6 +298,8 @@ chỉ dùng trên máy phát triển:
 | `make test-citizen`, `make test-commune` | Kiểm thử đơn vị hai ứng dụng |
 | `make e2e-citizen` | Kiểm thử giao diện bằng Playwright, chạy trong Docker |
 | `make test-architecture` | Hợp đồng kiến trúc: ứng dụng chỉ gọi lõi qua cổng, mã dùng chung đồng bộ |
+| `make test-competitive`, `make test-advantages` | Các năng lực mở rộng, phân tích và kiểm định (không cần Docker) |
+| `make test-administrative-data` | Dữ liệu địa giới: nguồn, mã nhất quán, sinh lại SQL giống hệt |
 | `make test-sdk`, `make module-validate` | Bộ công cụ viết gói, khai báo `module.json` của mọi gói |
 | `make monitoring-test`, `make iot-test`, `make iot-sql-test` | Cấu hình giám sát; gói IT/OT |
 | `make gitops-test` | GitOps: cập nhật theo tag, quay về khi lỗi, phát hiện sửa tay (repo Git giả lập) |
