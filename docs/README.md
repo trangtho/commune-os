@@ -9,7 +9,7 @@ Tài liệu của dự án.
 
 | Tệp | Nội dung |
 | --- | --- |
-| [Danh mục địa giới hành chính](../modules/dia-gioi-hanh-chinh/README.md) | Dữ liệu mở, đối chiếu địa chỉ, nguồn và giấy phép |
+| [Danh mục địa giới hành chính](../modules/xa/dia-gioi/README.md) | Dữ liệu mở, đối chiếu địa chỉ, nguồn và giấy phép |
 | [LOI_DUNG_CHUNG.md](LOI_DUNG_CHUNG.md) | Lõi dùng chung và gói nghiệp vụ: ánh xạ H-P-D-I, ranh giới, thêm nghiệp vụ mới |
 | [CITIZEN_SETUP.md](CITIZEN_SETUP.md) | Chạy, kiểm thử và giới hạn của Kênh người dân |
 | [REALTIME_CITIZEN.md](REALTIME_CITIZEN.md) | Cập nhật thời gian thực trên Kênh người dân |

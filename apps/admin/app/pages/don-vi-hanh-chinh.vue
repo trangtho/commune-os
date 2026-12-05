@@ -51,8 +51,8 @@ const labels = {
   reload: ['Tải lại', 'Reload'],
   loading: ['Đang tải…', 'Loading…'],
   unavailable: [
-    'Không tải được danh mục. Kiểm tra module đã cài đặt.',
-    'Unable to load catalog. Check that the module is installed.',
+    'Không tải được danh mục. Kiểm tra gói xã và kết nối hệ thống.',
+    'Unable to load catalog. Check the commune package and system connection.',
   ],
   snapshot: ['Phiên bản dữ liệu', 'Dataset version'],
   active: ['Phiên bản đang dùng', 'Active version'],

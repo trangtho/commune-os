@@ -77,3 +77,7 @@ Khách chưa đăng nhập gọi `procedure_catalog`, `procedure_detail`... qua 
 PostgREST dùng vai trò `web_anon`, chỉ gọi được các hàm khai báo ở mục `publicRpc` của `module.json`).
 
 Hồ sơ thuộc về xã tiếp nhận: `tenant_code` là xã xử lý hồ sơ, `home_tenant_code` là xã của người nộp.
+
+## Dữ liệu địa giới hành chính
+
+Tích hợp danh mục 34 tỉnh/thành, 3.321 đơn vị cấp xã, đối chiếu địa chỉ cũ – mới và mã bưu chính. Nạp tự động khi cài gói xã; xem [nguồn, giấy phép và hướng dẫn](dia-gioi/README.md).

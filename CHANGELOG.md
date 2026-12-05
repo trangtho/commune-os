@@ -13,9 +13,9 @@ Mọi thay đổi đáng chú ý của dự án được ghi tại đây.
 
 ### Thêm (dữ liệu mở địa giới hành chính)
 
-- Gói tùy chọn `dia-gioi-hanh-chinh`: danh mục 34 tỉnh/thành, 3.321 đơn vị cấp xã, 10.618 dòng đối chiếu và mã bưu chính (snapshot Địa Chỉ Việt dựng ngày 02/11/2026).
+- Dữ liệu địa giới tích hợp trong gói `xa`: danh mục 34 tỉnh/thành, 3.321 đơn vị cấp xã, 10.618 dòng đối chiếu và mã bưu chính (snapshot Địa Chỉ Việt dựng ngày 02/11/2026).
 - API công khai qua hợp đồng module; tra cứu tiếng Việt có/không dấu, phân trang, đối chiếu một-nhiều và phiên bản dữ liệu theo SHA-256.
-- Kênh người dân tra cứu và soạn địa chỉ; quản trị viên liên kết địa giới với tenant hiện có, không tự đổi quyền hoặc nơi tiếp nhận hồ sơ. Xem `modules/dia-gioi-hanh-chinh/README.md`.
+- Kênh người dân tra cứu và soạn địa chỉ; quản trị viên liên kết địa giới với tenant hiện có, không tự đổi quyền hoặc nơi tiếp nhận hồ sơ. Xem `modules/xa/dia-gioi/README.md`.
 
 ### Thêm (phân tích vận hành và kiểm định, 2026-12-05)
 

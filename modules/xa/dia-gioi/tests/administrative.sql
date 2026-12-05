@@ -2,6 +2,19 @@
 -- SPDX-License-Identifier: Apache-2.0
 -- Run after db-setup, in an isolated demo database. No committed fixture data.
 BEGIN;
+DO $$ BEGIN
+  IF NOT EXISTS (SELECT 1 FROM public.core_modules WHERE name='xa') OR
+     EXISTS (SELECT 1 FROM public.core_modules WHERE name='dia-gioi-hanh-chinh') THEN
+    RAISE EXCEPTION 'Administrative data must belong to xa only';
+  END IF;
+  IF (SELECT count(*) FROM public.core_public_rpc WHERE module='xa' AND name IN (
+    'administrative_dataset_info','administrative_provinces','administrative_wards','administrative_resolve_address')) <> 4 THEN
+    RAISE EXCEPTION 'Public RPC ownership';
+  END IF;
+  IF NOT EXISTS (SELECT 1 FROM public.core_catalogs WHERE module='xa' AND name='dia-gioi' AND page='/don-vi-hanh-chinh') THEN
+    RAISE EXCEPTION 'Administrative catalog registration';
+  END IF;
+END $$;
 SET LOCAL ROLE web_anon;
 DO $$
 DECLARE d jsonb; r jsonb; v text;

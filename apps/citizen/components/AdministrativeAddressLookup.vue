@@ -61,7 +61,7 @@ async function initialize() {
     data.value = info
     provinces.value = list.items
   } catch {
-    error.value = 'Chưa tải được danh mục địa giới. Có thể module chưa được cài đặt.'
+    error.value = 'Chưa tải được danh mục địa giới. Kiểm tra gói xã và kết nối hệ thống.'
   } finally {
     busy.value = false
   }

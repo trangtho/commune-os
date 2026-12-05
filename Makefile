@@ -109,11 +109,11 @@ test-sdk: ## Kiểm thử bộ công cụ viết gói (Node 22, không cần d�
 
 .PHONY: test-administrative-data administrative-test
 test-administrative-data: ## Kiểm tra dữ liệu địa giới và khả năng tái tạo snapshot (không cần Docker)
-	python3 modules/dia-gioi-hanh-chinh/scripts/snapshot.py --check
-	python3 -m unittest discover -s modules/dia-gioi-hanh-chinh/tests -p 'test_*.py' -v
+	python3 modules/xa/dia-gioi/scripts/snapshot.py --check
+	python3 -m unittest discover -s modules/xa/dia-gioi/tests -p 'test_*.py' -v
 
-administrative-test: ## Kiểm thử PostgreSQL của gói địa giới (đã cài gói, chỉ trên môi trường demo)
-	$(COMPOSE) exec -T db sh -c 'psql -v ON_ERROR_STOP=1 -U "$$POSTGRES_USER" -d "$$POSTGRES_DB"' < modules/dia-gioi-hanh-chinh/tests/administrative.sql
+administrative-test: ## Kiểm thử PostgreSQL địa giới trong gói xa (chỉ trên môi trường demo)
+	$(COMPOSE) exec -T db sh -c 'psql -v ON_ERROR_STOP=1 -U "$$POSTGRES_USER" -d "$$POSTGRES_DB"' < modules/xa/dia-gioi/tests/administrative.sql
 
 portal-smoke: ## Kiểm thử đăng nhập demo ba kênh (Node 22 trên máy chủ, make demo trước)
 	node modules/xa/tests/portal-smoke.mjs

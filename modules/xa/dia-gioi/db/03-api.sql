@@ -1,6 +1,15 @@
 -- SPDX-FileCopyrightText: 2026 CommuneOS Contributors
 -- SPDX-License-Identifier: Apache-2.0
 BEGIN;
+
+-- Chuyển quyền khai báo RPC từ gói địa giới cũ trước khi db-setup đồng bộ gói xa.
+UPDATE public.core_public_rpc SET module = 'xa'
+WHERE module = 'dia-gioi-hanh-chinh' AND name IN (
+  'administrative_dataset_info',
+  'administrative_provinces',
+  'administrative_wards',
+  'administrative_resolve_address'
+);
 -- Explicit Vietnamese folding, no extra PostgreSQL extension or locale dependency.
 CREATE OR REPLACE FUNCTION dia_gioi.fold(p_value text) RETURNS text
 LANGUAGE sql IMMUTABLE SET search_path = pg_catalog AS $$
@@ -12,7 +21,7 @@ CREATE OR REPLACE FUNCTION dia_gioi.version(p_version text DEFAULT NULL) RETURNS
 LANGUAGE plpgsql STABLE SECURITY DEFINER SET search_path = pg_catalog, pg_temp AS $$
 DECLARE v text;
 BEGIN
-  IF NOT EXISTS (SELECT 1 FROM public.core_modules WHERE name='dia-gioi-hanh-chinh') THEN
+  IF NOT EXISTS (SELECT 1 FROM public.core_modules WHERE name='xa') THEN
     RAISE EXCEPTION 'Administrative dataset module is not installed' USING ERRCODE='PT404';
   END IF;
   SELECT dataset_id INTO v FROM dia_gioi.active_dataset WHERE singleton;
