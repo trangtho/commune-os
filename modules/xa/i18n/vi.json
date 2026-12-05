@@ -18,5 +18,6 @@
   "status.supplement": "Chờ bổ sung",
   "status.completed": "Hoàn thành",
   "status.rejected": "Không đồng ý",
-  "status.withdrawn": "Đã rút"
+  "status.withdrawn": "Đã rút",
+  "ledger.administrative_link": "Thay đổi liên kết địa giới"
 }

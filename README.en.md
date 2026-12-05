@@ -40,6 +40,7 @@ system administration portal can switch to English, and the core serves translat
 | What | Where |
 | --- | --- |
 | Install and try it (first run about 20 minutes, mostly downloading AI models) | `make secrets && make up && make demo`, details in [Quick start](#quick-start) |
+| Administrative data (included in the default xa package) | [Citizen lookup](http://localhost:3000/dia-gioi-hanh-chinh) · [Admin portal](http://localhost:3001/don-vi-hanh-chinh) |
 | Which source code meets each requirement, and the command that checks it | [Requirements mapping](#requirements-mapping), including the four technical principles |
 | Sample accounts for each role | [Accounts](#accounts) |
 | All tests (CI runs them on every pull request) | `make test`, `make test-platform`, `make example-enterprise`, see [Tests](#tests) |
@@ -56,6 +57,10 @@ system administration portal can switch to English, and the core serves translat
 
 The signing and OpenBao integrations are pilots. Workload simulation and risk scores are not guarantees;
 check the documented limitations and the CI results for the relevant commit before deployment.
+
+### Administrative reference data
+
+Administrative reference data integrated into [`xa`](modules/xa/dia-gioi/README.md): national administrative units, postal codes, old-to-new address candidates and versioned data, with citizen lookup and admin reference linking. Data from Địa Chỉ Việt (CC BY 4.0; legacy data attribution MIT). Existing organizations and verified addresses are not automatically changed.
 
 ## Contents
 

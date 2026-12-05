@@ -32,5 +32,8 @@
   "status.supplement": "Awaiting supplement",
   "status.completed": "Completed",
   "status.rejected": "Rejected",
-  "status.withdrawn": "Withdrawn"
+  "status.withdrawn": "Withdrawn",
+  "catalogs.dia-gioi.title": "Administrative units",
+  "catalogs.dia-gioi.description": "Look up administrative units, compare addresses and link existing organizations.",
+  "ledger.administrative_link": "Change administrative reference link"
 }

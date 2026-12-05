@@ -51,6 +51,9 @@
     "db/41-open-catalog.sql",
     "db/42-event-consumer.sql",
     "db/43-demo-result-signing.sql",
+    "db/44-dia-gioi.sql",
+    "db/45-dia-gioi-du-lieu.sql",
+    "db/46-dia-gioi-api.sql",
     "db/25-api-comments.sql"
   ],
   "identity": "identity/realm.json",
@@ -86,7 +89,11 @@
     "public_counter_session_end",
     "public_result_verification",
     "public_registration_tenants",
-    "public_open_catalog"
+    "public_open_catalog",
+    "administrative_dataset_info",
+    "administrative_provinces",
+    "administrative_wards",
+    "administrative_resolve_address"
   ],
   "files": [
     {
@@ -118,6 +125,12 @@
       "title": "Thủ tục hành chính",
       "description": "Danh mục thủ tục, gói thủ tục, phiên bản; mở thủ tục cho từng xã ở trang chi tiết đơn vị.",
       "page": "/thu-tuc"
+    },
+    {
+      "name": "dia-gioi",
+      "title": "Địa giới hành chính",
+      "description": "Tra cứu địa giới, đối chiếu địa chỉ và liên kết đơn vị đang vận hành.",
+      "page": "/don-vi-hanh-chinh"
     }
   ],
   "lake": [

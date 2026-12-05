@@ -36,6 +36,7 @@ Bài dự thi Phần mềm nguồn mở, Olympic Tin học Sinh viên Việt Nam
 | Muốn xem | Ở đâu |
 | --- | --- |
 | Cài và chạy thử (lần đầu khoảng 20 phút, phần lớn là tải mô hình AI) | `make secrets && make up && make demo`, chi tiết ở [Bắt đầu nhanh](#bắt-đầu-nhanh) |
+| Tra cứu địa giới hành chính (tích hợp trong gói xã mặc định) | [Kênh người dân](http://localhost:3000/dia-gioi-hanh-chinh) · [Bảng quản trị](http://localhost:3001/don-vi-hanh-chinh) |
 | Mỗi yêu cầu của đề nằm ở mã nguồn nào, kiểm tra bằng lệnh nào | [Đối chiếu yêu cầu đề thi](#đối-chiếu-yêu-cầu-đề-thi), gồm bốn nguyên lý kỹ thuật |
 | Tài khoản mẫu cho từng vai trò | [Tài khoản](#tài-khoản) |
 | Toàn bộ kiểm thử (CI chạy ở mỗi pull request) | `make test`, `make test-platform`, `make example-enterprise`, xem [Kiểm thử](#kiểm-thử) |
@@ -341,6 +342,7 @@ dữ liệu giả lập) không được đưa ra Internet; triển khai thật 
 | Tài liệu | Nội dung |
 | --- | --- |
 | [docs/](docs/README.md) | Mục lục tài liệu |
+| [Danh mục địa giới hành chính](modules/xa/dia-gioi/README.md) | Dữ liệu địa giới tích hợp trong gói xã, mã bưu chính, đối chiếu địa chỉ và liên kết đơn vị |
 | [docs/LOI_DUNG_CHUNG.md](docs/LOI_DUNG_CHUNG.md) | Ranh giới lõi và gói, hợp đồng `module.json` |
 | [docs/PORTAL_ARCHITECTURE.md](docs/PORTAL_ARCHITECTURE.md) | Kiến trúc ba ứng dụng: phiên đăng nhập, gọi lõi qua cổng |
 | [core/README.md](core/README.md) | Các dịch vụ của lõi |

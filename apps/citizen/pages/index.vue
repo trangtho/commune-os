@@ -120,6 +120,7 @@ const suggestionReasons = (id: string) =>
         <NuxtLink to="/tim-theo-tinh-huong" class="citizen-home-text-link">
           Chưa biết tên thủ tục? Tìm theo tình huống
         </NuxtLink>
+        <NuxtLink to="/dia-gioi-hanh-chinh" class="citizen-home-text-link"> Tra cứu địa giới và mã bưu chính </NuxtLink>
       </div>
     </section>
 

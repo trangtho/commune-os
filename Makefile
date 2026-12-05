@@ -107,6 +107,14 @@ module-validate: ## Kiểm tra module.json của mọi gói (hoặc NAME=ten-goi
 test-sdk: ## Kiểm thử bộ công cụ viết gói (Node 22, không cần dựng hệ thống)
 	docker run --rm -v "$(CURDIR)":/w -w /w node:22.22.3-alpine3.22 node --test core/tests/module-sdk.test.mjs
 
+.PHONY: test-administrative-data administrative-test
+test-administrative-data: ## Kiểm tra dữ liệu địa giới và khả năng tái tạo snapshot (không cần Docker)
+	python3 modules/xa/dia-gioi/scripts/snapshot.py --check
+	python3 -m unittest discover -s modules/xa/dia-gioi/tests -p 'test_*.py' -v
+
+administrative-test: ## Kiểm thử PostgreSQL địa giới trong gói xa (chỉ trên môi trường demo)
+	$(COMPOSE) exec -T db sh -c 'psql -v ON_ERROR_STOP=1 -U "$$POSTGRES_USER" -d "$$POSTGRES_DB"' < modules/xa/db/tests/dia-gioi.sql
+
 portal-smoke: ## Kiểm thử đăng nhập demo ba kênh (Node 22 trên máy chủ, make demo trước)
 	node modules/xa/tests/portal-smoke.mjs
 
@@ -122,7 +130,7 @@ test-citizen: ## Kiểm thử đơn vị Kênh người dân (chạy trong Node 
 e2e-citizen: demo ## Kiểm thử Playwright (Linux/WSL2: Docker, macOS: local; E2E_MODE=local để chọn local; chỉ dữ liệu mẫu)
 	sh apps/citizen/e2e/run.sh
 
-test-sql: workflow-expected-status-test rls-test rag-test chat-history-test personalization-test representation-test citizen-experience-test handoff-support-test guidance-batches-test preflight-counter-test case-actions-test vault-autofill-test procedure-privacy-test life-journey-test intelligent-services-test citizen-api-test ## Chạy mọi bài kiểm thử SQL (RLS, phân quyền; ROLLBACK)
+test-sql: workflow-expected-status-test rls-test rag-test chat-history-test personalization-test representation-test citizen-experience-test handoff-support-test guidance-batches-test preflight-counter-test case-actions-test vault-autofill-test procedure-privacy-test life-journey-test intelligent-services-test citizen-api-test administrative-test ## Chạy mọi bài kiểm thử SQL (RLS, phân quyền; ROLLBACK)
 
 citizen-dev: ## Chạy Nuxt dev; cần export PG*, SESSION_SECRET theo tài liệu
 	cd apps/citizen && npm run dev
