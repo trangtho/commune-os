@@ -28,12 +28,6 @@ jobs:
           docker compose up -d --wait db
           grep '^COMMUNEOS_MODULES=' .env | grep -Eq '(^COMMUNEOS_MODULES=|,)xa(,|$)'
           docker compose run --rm db-setup
-          # Emulate the retired package's RPC registration before upgrading.
-          docker compose exec -T db sh -c 'psql -v ON_ERROR_STOP=1 -U "$POSTGRES_USER" -d "$POSTGRES_DB"' <<'SQL'
-          INSERT INTO public.core_modules(name,title,version) VALUES ('dia-gioi-hanh-chinh','Legacy administrative catalog','0.1.0') ON CONFLICT (name) DO NOTHING;
-          UPDATE public.core_public_rpc SET module='dia-gioi-hanh-chinh'
-          WHERE module='xa' AND name IN ('administrative_dataset_info','administrative_provinces','administrative_wards','administrative_resolve_address');
-          SQL
           docker compose run --rm db-setup
       - run: make administrative-test
       - name: Migration diagnostics

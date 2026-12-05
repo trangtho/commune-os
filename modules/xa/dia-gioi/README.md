@@ -8,11 +8,11 @@ Dữ liệu tham chiếu tích hợp trong gói `xa`, tách biệt với danh s�
 
 Nguồn: [Địa Chỉ Việt (diachiviet.com), dữ liệu mở đơn vị hành chính, CC BY 4.0](https://diachiviet.com/du-lieu-mo/). Snapshot dựng 02/11/2026, phản ánh các văn bản có hiệu lực đến 20/09/2026 **theo metadata của nguồn** (không phải xác nhận độc lập văn bản pháp luật). Dữ liệu cũ sử dụng [Thang Le Quoc, MIT](https://github.com/thanglequoc/vietnamese-provinces-database). Giữ thông báo [UPSTREAM-NOTICE](data/UPSTREAM-NOTICE), giấy phép [CC BY 4.0](../../../LICENSES/CC-BY-4.0.txt) và [MIT](../../../LICENSES/MIT.txt). Mã tích hợp Apache-2.0, dữ liệu giữ giấy phép nguồn.
 
-Các tệp CSV và metadata nguyên gốc trong `data/`; `db/02-snapshot.sql` được sinh xác định từ chúng, chuyển mã hóa BOM/CSV thành lệnh COPY và thêm ID phiên bản. 34 tỉnh/thành, 3.321 đơn vị cấp xã, 10.618 dòng đối chiếu. 32 dòng thiếu mã xã cũ; 463 mã có nhiều đích. Giữ tất cả dòng, không tự suy diễn dữ liệu thiếu. Dữ liệu dân số là số liệu đề án sắp xếp, không phải điều tra dân số. Không dùng như chứng nhận pháp lý hoặc địa chỉ đã xác minh.
+Các tệp CSV và metadata nguyên gốc trong `data/`; `../db/45-dia-gioi-du-lieu.sql` được sinh xác định từ chúng, chuyển mã hóa BOM/CSV thành lệnh COPY và thêm ID phiên bản. 34 tỉnh/thành, 3.321 đơn vị cấp xã, 10.618 dòng đối chiếu. 32 dòng thiếu mã xã cũ; 463 mã có nhiều đích. Giữ tất cả dòng, không tự suy diễn dữ liệu thiếu. Dữ liệu dân số là số liệu đề án sắp xếp, không phải điều tra dân số. Không dùng như chứng nhận pháp lý hoặc địa chỉ đã xác minh.
 
 ## Cài đặt
 
-Gói `xa` có sẵn trong cấu hình mặc định. Cài mới bằng `make secrets && make up && make demo`; không cần bật thêm module địa giới. Với bản cài cũ, bỏ tên `dia-gioi-hanh-chinh` khỏi `COMMUNEOS_MODULES` trong `.env`, giữ `xa` và các gói khác đang dùng. Không ghi đè bí mật. `make up` giữ nguyên schema `dia_gioi`, snapshot và liên kết tenant; chuyển đăng ký RPC về gói xã.
+Gói `xa` có sẵn trong cấu hình mặc định. Cài mới bằng `make secrets && make up && make demo`; không cần bật thêm module địa giới.
 
 - `make module-validate NAME=xa`, `make test-administrative-data`.
 - Kênh người dân: `/dia-gioi-hanh-chinh` (trang chủ, Dữ liệu mở, Hồ sơ cá nhân).
@@ -50,7 +50,7 @@ Thay CSV và metadata bằng phiên bản đã xem xét, giữ nguồn/giấy ph
 
 - `make test-administrative-data`: kiểm tra nguồn, tính nhất quán mã, trường hợp một-nhiều, tạo SQL xác định.
 - `make administrative-test`: trên môi trường demo đã cài gói; kiểm tra PostgreSQL bằng ROLLBACK, API công khai, quyền sys_admin, khóa phiên bản và sổ ghi nhận.
-- `.github/workflows/administrative-data-tests.yml`: nạp các gói mặc định, thử chuyển đăng ký RPC cũ và chạy migration lần hai, kiểm thử SQL.
+- `.github/workflows/administrative-data-tests.yml`: nạp các gói mặc định và chạy migration hai lần, kiểm thử SQL.
 - Kiểm tra `make format-check`, Nuxt build và chuyển ngôn ngữ thực tế trên trình duyệt.
 
 Chưa tích hợp tự động định tuyến hồ sơ, đăng ký địa chỉ đã xác minh, OCR hay sửa dữ liệu hồ sơ lịch sử. Admin chỉ thấy ứng viên tenant liên kết cùng địa giới; nghiệp vụ tiếp nhận vẫn tuân theo quy tắc hiện có. Không dùng thống kê dân số để tự động ra quyết định. Chỉ sử dụng theo mục đích tham khảo; nếu địa giới bị chia, dữ liệu không xác định được số nhà thuộc phần nào.

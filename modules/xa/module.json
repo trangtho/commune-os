@@ -2,10 +2,7 @@
   "name": "xa",
   "title": "Chính quyền cấp xã: một cửa, Kênh người dân, cán bộ xã",
   "version": "0.2.0",
-  "tenantKind": {
-    "code": "xa",
-    "title": "Xã, phường"
-  },
+  "tenantKind": {"code": "xa", "title": "Xã, phường"},
   "db": [
     "db/01-schema.sql",
     "db/03-api.sql",
@@ -54,10 +51,10 @@
     "db/41-open-catalog.sql",
     "db/42-event-consumer.sql",
     "db/43-demo-result-signing.sql",
-    "db/25-api-comments.sql",
-    "dia-gioi/db/01-schema.sql",
-    "dia-gioi/db/02-snapshot.sql",
-    "dia-gioi/db/03-api.sql"
+    "db/44-dia-gioi.sql",
+    "db/45-dia-gioi-du-lieu.sql",
+    "db/46-dia-gioi-api.sql",
+    "db/25-api-comments.sql"
   ],
   "identity": "identity/realm.json",
   "registration": {
@@ -68,10 +65,7 @@
     "undoRpc": "system_unregister_citizen",
     "undoArg": "p_citizen_id",
     "idField": "citizen_id",
-    "attributes": {
-      "citizen_id": "citizen_id",
-      "citizen_tenant": "tenant_code"
-    },
+    "attributes": { "citizen_id": "citizen_id", "citizen_tenant": "tenant_code" },
     "idClaim": "citizen_id",
     "tenantClaim": "citizen_tenant",
     "notice": "Đã tạo tài khoản. Bạn có thể đăng nhập Kênh người dân bằng tên đăng nhập và mật khẩu vừa đặt."
@@ -103,72 +97,20 @@
   ],
   "files": [
     {
-      "method": "POST",
-      "path": "dossiers/{id}/documents",
-      "rpc": "register_document",
-      "query": {
-        "code": {
-          "pattern": "^[a-z0-9-]{1,100}$",
-          "required": true
-        },
-        "name": {
-          "max": 180,
-          "default": "tep-dinh-kem"
-        }
-      },
-      "args": {
-        "dossier_id": "{id}",
-        "document_code": "{code}",
-        "original_name": "{name}"
-      }
+      "method": "POST", "path": "dossiers/{id}/documents", "rpc": "register_document",
+      "query": { "code": { "pattern": "^[a-z0-9-]{1,100}$", "required": true }, "name": { "max": 180, "default": "tep-dinh-kem" } },
+      "args": { "dossier_id": "{id}", "document_code": "{code}", "original_name": "{name}" }
     },
+    { "method": "GET", "path": "documents/{id:uuid}", "rpc": "document_object", "args": { "document_id": "{id}" } },
     {
-      "method": "GET",
-      "path": "documents/{id:uuid}",
-      "rpc": "document_object",
-      "args": {
-        "document_id": "{id}"
-      }
+      "method": "POST", "path": "staff-documents", "rpc": "request_document_add",
+      "query": { "doc_type": { "pattern": "^[a-z-]{2,30}$", "required": true }, "title": { "max": 160, "default": "" }, "note": { "max": 1000 } },
+      "args": { "doc_type": "{doc_type}", "title": "{title}", "note": "{note}" }
     },
+    { "method": "GET", "path": "staff-documents/{id:uuid}", "rpc": "staff_document_object", "args": { "document_id": "{id}" } },
     {
-      "method": "POST",
-      "path": "staff-documents",
-      "rpc": "request_document_add",
-      "query": {
-        "doc_type": {
-          "pattern": "^[a-z-]{2,30}$",
-          "required": true
-        },
-        "title": {
-          "max": 160,
-          "default": ""
-        },
-        "note": {
-          "max": 1000
-        }
-      },
-      "args": {
-        "doc_type": "{doc_type}",
-        "title": "{title}",
-        "note": "{note}"
-      }
-    },
-    {
-      "method": "GET",
-      "path": "staff-documents/{id:uuid}",
-      "rpc": "staff_document_object",
-      "args": {
-        "document_id": "{id}"
-      }
-    },
-    {
-      "method": "GET",
-      "path": "handoffs/{handoffId:uuid}/documents/{documentId:uuid}",
-      "rpc": "citizen_handoff_document",
-      "args": {
-        "p_handoff_id": "{handoffId}",
-        "p_document_id": "{documentId}"
-      }
+      "method": "GET", "path": "handoffs/{handoffId:uuid}/documents/{documentId:uuid}", "rpc": "citizen_handoff_document",
+      "args": { "p_handoff_id": "{handoffId}", "p_document_id": "{documentId}" }
     }
   ],
   "knowledgeProvider": {
@@ -200,23 +142,10 @@
     }
   ],
   "stats": [
-    {
-      "rpc": "xa_stats_by_category",
-      "title": "Hồ sơ nộp theo lĩnh vực"
-    },
-    {
-      "rpc": "xa_stats_top_procedures",
-      "title": "Thủ tục nhiều hồ sơ nhất"
-    },
-    {
-      "rpc": "xa_stats_supplement_rate",
-      "title": "Tỷ lệ phải bổ sung giấy tờ theo lĩnh vực",
-      "unit": "%"
-    },
-    {
-      "rpc": "xa_stats_overdue_by_category",
-      "title": "Hồ sơ đang quá hạn theo lĩnh vực"
-    }
+    { "rpc": "xa_stats_by_category", "title": "Hồ sơ nộp theo lĩnh vực" },
+    { "rpc": "xa_stats_top_procedures", "title": "Thủ tục nhiều hồ sơ nhất" },
+    { "rpc": "xa_stats_supplement_rate", "title": "Tỷ lệ phải bổ sung giấy tờ theo lĩnh vực", "unit": "%" },
+    { "rpc": "xa_stats_overdue_by_category", "title": "Hồ sơ đang quá hạn theo lĩnh vực" }
   ],
   "agents": [
     {
@@ -246,46 +175,19 @@
       "view": "dossiers",
       "statusRpc": "set_dossier_status",
       "idParam": "dossier_id",
-      "final": [
-        "completed",
-        "rejected"
-      ],
-      "variables": {
-        "tenant": "tenant_code",
-        "procedure": "procedure_id"
-      },
+      "final": ["completed", "rejected"],
+      "variables": { "tenant": "tenant_code", "procedure": "procedure_id" },
       "variants": [
-        {
-          "variable": "procedure",
-          "value": "dang-ky-tam-vang",
-          "processKey": "xu-ly-tam-vang-v1",
-          "decision": "packs/dang-ky-tam-vang/decision.json"
-        }
+        { "variable": "procedure", "value": "dang-ky-tam-vang", "processKey": "xu-ly-tam-vang-v1", "decision": "packs/dang-ky-tam-vang/decision.json" }
       ]
     }
   ],
   "eventSubscriptions": [
-    {
-      "topic": "equipment.incident.opened",
-      "handler": "xa_on_equipment_incident"
-    }
+    { "topic": "equipment.incident.opened", "handler": "xa_on_equipment_incident" }
   ],
   "jobs": [
-    {
-      "name": "nhắc việc",
-      "rpc": "system_dispatch_citizen_reminders",
-      "everyMinutes": 60,
-      "enabledBy": "CITIZEN_REMINDERS_ENABLED"
-    },
-    {
-      "name": "rà soát lưu trữ",
-      "rpc": "system_scan_citizen_retention",
-      "everyMinutes": 1440,
-      "enabledBy": "CITIZEN_RETENTION_SCAN_ENABLED"
-    }
+    { "name": "nhắc việc", "rpc": "system_dispatch_citizen_reminders", "everyMinutes": 60, "enabledBy": "CITIZEN_REMINDERS_ENABLED" },
+    { "name": "rà soát lưu trữ", "rpc": "system_scan_citizen_retention", "everyMinutes": 1440, "enabledBy": "CITIZEN_RETENTION_SCAN_ENABLED" }
   ],
-  "i18n": {
-    "vi": "i18n/vi.json",
-    "en": "i18n/en.json"
-  }
+  "i18n": { "vi": "i18n/vi.json", "en": "i18n/en.json" }
 }

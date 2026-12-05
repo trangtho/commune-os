@@ -96,7 +96,7 @@ def main():
     parser.add_argument("--check", action="store_true")
     args = parser.parse_args()
     sql = render()
-    path = ROOT / "db/02-snapshot.sql"
+    path = ROOT.parent / "db/45-dia-gioi-du-lieu.sql"
     if args.check:
         require(path.read_bytes() == sql.encode("utf-8"), "Generated SQL differs: run snapshot.py")
     else:

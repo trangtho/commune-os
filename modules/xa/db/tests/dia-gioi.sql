@@ -3,8 +3,7 @@
 -- Run after db-setup, in an isolated demo database. No committed fixture data.
 BEGIN;
 DO $$ BEGIN
-  IF NOT EXISTS (SELECT 1 FROM public.core_modules WHERE name='xa') OR
-     EXISTS (SELECT 1 FROM public.core_modules WHERE name='dia-gioi-hanh-chinh') THEN
+  IF NOT EXISTS (SELECT 1 FROM public.core_modules WHERE name='xa') THEN
     RAISE EXCEPTION 'Administrative data must belong to xa only';
   END IF;
   IF (SELECT count(*) FROM public.core_public_rpc WHERE module='xa' AND name IN (

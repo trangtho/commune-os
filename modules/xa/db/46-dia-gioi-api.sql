@@ -2,14 +2,6 @@
 -- SPDX-License-Identifier: Apache-2.0
 BEGIN;
 
--- Chuyển quyền khai báo RPC từ gói địa giới cũ trước khi db-setup đồng bộ gói xa.
-UPDATE public.core_public_rpc SET module = 'xa'
-WHERE module = 'dia-gioi-hanh-chinh' AND name IN (
-  'administrative_dataset_info',
-  'administrative_provinces',
-  'administrative_wards',
-  'administrative_resolve_address'
-);
 -- Explicit Vietnamese folding, no extra PostgreSQL extension or locale dependency.
 CREATE OR REPLACE FUNCTION dia_gioi.fold(p_value text) RETURNS text
 LANGUAGE sql IMMUTABLE SET search_path = pg_catalog AS $$

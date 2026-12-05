@@ -38,7 +38,7 @@ class SnapshotTests(unittest.TestCase):
         self.assertEqual(sum(len(v) > 1 for v in targets.values()), 463)
 
     def test_snapshot_reproducible(self):
-        self.assertEqual((ROOT / "db/02-snapshot.sql").read_bytes(), snapshot.render().encode("utf-8"))
+        self.assertEqual((ROOT.parent / "db/45-dia-gioi-du-lieu.sql").read_bytes(), snapshot.render().encode("utf-8"))
 
     def test_invalid_reference_rejected(self):
         with tempfile.TemporaryDirectory() as folder:
