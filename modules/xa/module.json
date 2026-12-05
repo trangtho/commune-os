@@ -165,5 +165,6 @@
   "jobs": [
     { "name": "nhắc việc", "rpc": "system_dispatch_citizen_reminders", "everyMinutes": 60, "enabledBy": "CITIZEN_REMINDERS_ENABLED" },
     { "name": "rà soát lưu trữ", "rpc": "system_scan_citizen_retention", "everyMinutes": 1440, "enabledBy": "CITIZEN_RETENTION_SCAN_ENABLED" }
-  ]
+  ],
+  "i18n": { "vi": "i18n/vi.json", "en": "i18n/en.json" }
 }

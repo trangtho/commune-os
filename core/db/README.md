@@ -26,6 +26,8 @@ PostgreSQL 17. `init/` chỉ chứa phần **lõi dùng chung**, không có bả
 | `14-tac-tu.sql` | Tác tử AI có người duyệt: sổ đăng ký (`core_agents`, `agents_sync` đồng bộ mục `agents` của gói), đề xuất (`api.agent_proposals`, `api.agent_decide` gọi hàm hành động bằng quyền người duyệt, ghi sổ), quản trị (`api.agent_overview`, `api.agent_set_enabled`, `api.agent_run_now`); tác tử có sẵn "Theo dõi tiến độ" cho mọi loại đối tượng có quy trình |
 | `15-ky-so-so-ghi-nhan.sql` | Mốc đầu chuỗi sổ ghi nhận đã ký số Ed25519 (`api.ledger_checkpoints`, không sửa, xóa được); khóa ký nằm ngoài cơ sở dữ liệu, dịch vụ điều phối ký và kiểm |
 | `16-danh-muc.sql` | Danh mục cấu hình do gói khai báo (`core_catalogs`, `api.catalogs`, `catalogs_sync` đồng bộ mục `catalogs`): bảng quản trị dựng trang "Gói nghiệp vụ", trang danh mục, tab bật/tắt theo đơn vị |
+| `17-ho-du-lieu.sql` | Hồ dữ liệu: tập dữ liệu chép sang Parquet (`core_lake_datasets`, `lake_registry_sync` đồng bộ mục `lake` của gói), danh mục phân vùng đã chép ([core/lake](../lake/README.md)) |
+| `18-ban-dia-hoa.sql` | Dịch thuật, bản địa hóa dùng chung: ngôn ngữ hỗ trợ (`core_locales`, mặc định `vi`), bản dịch theo gói (`core_messages`, `i18n_sync` nạp mục `i18n` của gói và `core/db/i18n/*.json` của lõi), `api.i18n_bundle(p_lang)` công khai cho mọi ứng dụng, `public.i18n_text` cho SQL |
 | `90-mo-ta-api.sql` | Mô tả tiếng Việt cho schema `api` và API của lõi (chạy sau mọi gói) |
 
 Bảng, API, dữ liệu mẫu và kiểm thử SQL của từng nghiệp vụ nằm trong gói: [`modules/xa/db/`](../../modules/xa/db/)
@@ -38,7 +40,7 @@ Bảng, API, dữ liệu mẫu và kiểm thử SQL của từng nghiệp vụ n
 
 1. Các tệp `init/0*` đến `init/8*` theo thứ tự tên tệp.
 2. Từng gói trong `COMMUNEOS_MODULES` (tệp mẫu: `xa,doanh-nghiep`; rỗng thì không có gói nào): các tệp trong mục `db` của
-   `modules/<gói>/module.json`, đúng thứ tự khai báo; tài liệu trong mục `knowledge` vào kho tri thức; vai trò trong mục `roles`; hàm công khai trong mục `publicRpc`; xong thì ghi
+   `modules/<gói>/module.json`, đúng thứ tự khai báo; tài liệu trong mục `knowledge` vào kho tri thức; bản dịch trong mục `i18n`; vai trò trong mục `roles`; hàm công khai trong mục `publicRpc`; xong thì ghi
    tên, phiên bản vào `core_modules`.
 3. Các tệp `init/9*`.
 

@@ -8,7 +8,7 @@ import assert from 'node:assert/strict'
 import { cpSync, mkdtempSync, readFileSync, writeFileSync, rmSync, existsSync, statSync } from 'node:fs'
 import { join, resolve } from 'node:path'
 import { tmpdir } from 'node:os'
-import { validateModule, validateAll, createModule } from '../sdk/module-sdk.mjs'
+import { validateModule, validateAll, createModule, i18nKeys } from '../sdk/module-sdk.mjs'
 
 const MODULES = resolve(import.meta.dirname, '../../modules')
 const tmp = () => mkdtempSync(join(tmpdir(), 'communeos-sdk-'))
@@ -45,6 +45,7 @@ test('Khung gói vừa sinh qua kiểm tra, đủ tệp, không trùng với gó
     'db/01-mua-sam.sql',
     'bpmn/mua-sam.bpmn20.xml',
     'kb/huong-dan.md',
+    'i18n/en.json',
     'test.sh',
     'demo.sh',
     'README.md',
@@ -286,4 +287,65 @@ test('Hai gói khai báo trùng loại đối tượng, hàm công khai bị b�
     cross.join('\n'),
   )
   rmSync(dir, { recursive: true, force: true })
+})
+
+test('Bản dịch (mục "i18n"): gói có sẵn dịch đủ tiếng Anh; khung sinh sẵn bản dịch; khóa sai, tệp sai bị bắt', () => {
+  // Gói có sẵn: đủ mọi khóa suy từ module.json, không có lưu ý thiếu bản dịch.
+  for (const name of ['xa', 'doanh-nghiep', 'quan-ly-thiet-bi']) {
+    const { errors, warnings } = validateModule(MODULES, name)
+    assert.deepEqual(errors, [], name)
+    assert.deepEqual(
+      warnings.filter((w) => /i18n|bản dịch/.test(w)),
+      [],
+      name,
+    )
+  }
+  const keys = i18nKeys(readJson(join(MODULES, 'doanh-nghiep', 'module.json')))
+  assert.equal(keys.get('catalogs.loai-don.fields.max_days.label'), 'Số ngày tối đa')
+  assert.ok(keys.has('agents.uu-tien-don-sap-nghi.title') && keys.has('tenantKind.title'))
+
+  // Khung vừa sinh: tệp tiếng Anh có đủ khóa.
+  const dir = tmp()
+  createModule(dir, 'mua-sam', 'Đề nghị mua sắm')
+  const r = validateModule(dir, 'mua-sam')
+  assert.deepEqual(r.errors, [])
+  assert.deepEqual(
+    r.warnings.filter((w) => /i18n/.test(w)),
+    [],
+  )
+  assert.equal(readJson(join(dir, 'mua-sam', 'i18n', 'en.json'))['catalogs.loai-de-nghi.title'], 'Request types')
+  rmSync(dir, { recursive: true, force: true })
+
+  assert.match(
+    broken((m) => delete m.i18n),
+    /^$/,
+  )
+  assert.match(
+    broken((m) => (m.i18n = ['en'])),
+    /"i18n" phải là/,
+  )
+  assert.match(
+    broken((m) => (m.i18n = { english: 'i18n/en.json' })),
+    /mã ngôn ngữ "english"/,
+  )
+  assert.match(
+    broken((m) => (m.i18n = { en: 'i18n/khong-co.json' })),
+    /không có tệp i18n\/khong-co.json/,
+  )
+  assert.match(
+    broken((m, root) => writeJson(join(root, 'i18n', 'en.json'), { 'catalogs.loai-donn.title': 'Typo' })),
+    /khóa "catalogs.loai-donn.title" không khớp/,
+  )
+  assert.match(
+    broken((m, root) => writeJson(join(root, 'i18n', 'en.json'), { title: '' })),
+    /giá trị của "title"/,
+  )
+  // Thiếu khóa chỉ là lưu ý (giao diện hiện chữ gốc), không chặn cài gói.
+  const d2 = tmp()
+  cpSync(join(MODULES, 'doanh-nghiep'), join(d2, 'doanh-nghiep'), { recursive: true })
+  writeJson(join(d2, 'doanh-nghiep', 'i18n', 'en.json'), { title: 'Enterprise example' })
+  const partial = validateModule(d2, 'doanh-nghiep')
+  assert.deepEqual(partial.errors, [])
+  assert.ok(partial.warnings.some((w) => /"i18n" en: thiếu \d+ khóa/.test(w)))
+  rmSync(d2, { recursive: true, force: true })
 })

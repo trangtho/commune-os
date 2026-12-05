@@ -265,3 +265,22 @@ test('Bản sao bộ so khớp mã nguồn trong các ứng dụng giống hệt
     assert.equal(readFileSync(resolve(root, `apps/${app}/tests/source-match.mjs`), 'utf8'), source, app)
   }
 })
+test('Dịch thuật, bản địa hóa là dịch vụ của lõi; bảng quản trị không giữ chữ của gói', () => {
+  const sql = read('core/db/init/18-ban-dia-hoa.sql')
+  assert.match(sql, /FUNCTION api\.i18n_bundle\(p_lang text/)
+  assert.match(sql, /INSERT INTO core_public_rpc \(module, name\) VALUES \('core', 'i18n_bundle'\)/)
+  assert.match(read('core/db/migrate.sh'), /i18n_sync[\s\S]*-> 'i18n'[\s\S]*DELETE FROM core_messages/)
+  // Mọi gói có sẵn khai báo bản dịch; tệp nằm trong gói.
+  for (const m of readdirSync(resolve(root, 'modules')).filter((d) =>
+    existsSync(resolve(root, `modules/${d}/module.json`)),
+  )) {
+    const manifest = JSON.parse(read(`modules/${m}/module.json`))
+    assert.ok(manifest.i18n?.en, `${m}: thiếu mục "i18n" tiếng Anh`)
+    for (const f of Object.values(manifest.i18n)) assert.ok(existsSync(resolve(root, `modules/${m}/${f}`)), `${m}/${f}`)
+  }
+  // Bảng quản trị tra chữ của gói qua lõi (useCoreI18n), không có từ điển thao tác sổ, tên gói riêng.
+  for (const f of ['vi.ts', 'en.ts']) assert.doesNotMatch(read(`apps/admin/app/locales/${f}`), /'ledger\.action\./)
+  assert.match(read('apps/admin/app/composables/useCoreI18n.ts'), /\/rpc\/i18n_bundle/)
+  for (const f of ['composables/useModules.ts', 'composables/useCatalogs.ts', 'pages/tac-tu.vue', 'pages/so-cai.vue'])
+    assert.match(read(`apps/admin/app/${f}`), /useCoreI18n\(\)/, f)
+})
