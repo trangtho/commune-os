@@ -15,6 +15,39 @@ const message = ref<string | null>(null)
 const busy = ref(false)
 const query = ref('')
 const { t: tr } = useLang()
+const { api } = useApi()
+
+type WorkflowDecision = {
+  action: string
+  role: string
+  allow: boolean
+}
+
+type WorkflowVariant = {
+  value: string
+  processKey: string
+  decisions: WorkflowDecision[]
+}
+
+type WorkflowConfig = {
+  defaultKey: string
+  variants: WorkflowVariant[]
+}
+
+const workflow = ref<WorkflowConfig | null>(null)
+const workflowUnavailable = ref(false)
+
+onMounted(async () => {
+  try {
+    const rows = await api<(WorkflowConfig & { name: string })[]>('/workflow/variants')
+    workflow.value = rows.find((r) => r.name === 'dossiers') || null
+    workflowUnavailable.value = workflow.value === null
+  } catch {
+    workflowUnavailable.value = true
+  }
+})
+
+const selectedVariant = computed(() => workflow.value?.variants.find((v) => v.value === id))
 
 onMounted(async () => {
   await load()
@@ -66,6 +99,21 @@ async function setTenants(list: Tenant[], enabled: boolean) {
         {{ message || loadError }}
       </p>
 
+      <section class="mt-4 rounded-lg border border-slate-200 bg-white p-4" :aria-label="tr('proc.workflow.aria')">
+        <h2 class="font-semibold">{{ tr('proc.workflow.title') }}</h2>
+        <p v-if="workflowUnavailable" class="text-sm text-slate-600">{{ tr('proc.workflow.unavailable') }}</p>
+        <template v-else-if="workflow">
+          <p class="text-sm">{{ selectedVariant?.processKey || workflow.defaultKey }}</p>
+          <p class="text-xs text-slate-600">{{ tr('proc.workflow.note') }}</p>
+          <ul v-if="selectedVariant?.decisions.length" class="mt-2 list-disc pl-5 text-sm">
+            <li v-for="(rule, i) in selectedVariant.decisions" :key="i">
+              {{ rule.action }} · {{ rule.role }}:
+              {{ rule.allow ? tr('proc.workflow.allow') : tr('proc.workflow.deny') }}
+            </li>
+          </ul>
+        </template>
+        <p v-else class="text-sm text-slate-600">{{ tr('proc.workflow.loading') }}</p>
+      </section>
       <div class="mt-6 grid gap-6 lg:grid-cols-2">
         <div class="rounded-lg border border-slate-200 bg-white p-5">
           <h2 class="text-lg font-semibold">{{ tr('proc.documents') }}</h2>

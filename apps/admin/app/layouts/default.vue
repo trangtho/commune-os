@@ -23,6 +23,7 @@ const menu = [
   { to: '/tac-tu', label: 'nav.agents', icon: Bot },
   { to: '/tinh-trang', label: 'nav.status', icon: Activity },
   { to: '/giam-sat', label: 'nav.monitoring', icon: BarChart3 },
+  { to: '/kiem-dinh-he-thong', label: 'quality.title', icon: BarChart3 },
 ] as const
 const under = (to: string) => route.path === to || route.path.startsWith(`${to}/`)
 const isActive = (item: (typeof menu)[number]) =>

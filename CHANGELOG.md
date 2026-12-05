@@ -11,6 +11,25 @@ Mọi thay đổi đáng chú ý của dự án được ghi tại đây.
 
 ## [Chưa phát hành]
 
+### Thêm (phân tích vận hành và kiểm định, 2026-12-05)
+
+- Kiểm chứng sinh gói nghiệp vụ bằng Module SDK, đối chiếu SHA-256 của mã nguồn lõi trước/sau; chưa thay thế kiểm thử cài gói thực tế.
+- Chấm điểm ưu tiên thiết bị IT/OT từ telemetry, ngưỡng, kết nối và sự cố; tác tử đề xuất, lãnh đạo duyệt và kiểm tra lại rủi ro.
+- Phân tích quy trình từ sổ ghi nhận (Process Mining): số lượt chuyển tiếp, thời gian trung bình, P90 và sàng lọc đường đi BPMN.
+- Rà soát đề xuất chồng lấn giữa các tác tử AI theo đơn vị và đối tượng, không tự động duyệt hoặc hủy.
+- Mô phỏng tải công việc 7 ngày theo lịch sử lượt gửi và năng lực xử lý giả định.
+- Quality Center tại `/kiem-dinh-he-thong`: giao diện song ngữ, mục điều hướng quản trị, phân tích vận hành và nhập báo cáo kiểm thử JSON.
+
+### Bổ sung khả năng mở rộng (2026-12-05)
+
+- Khai báo biến thể BPMN theo gói thủ tục và bảng quyết định DMN FIRST giới hạn; một mẫu đăng ký tạm vắng.
+- Profile `signed-results`: bộ ký PDF PAdES thử nghiệm, phát hành từ màn hình lãnh đạo, xác minh qua CA demo; không có giá trị pháp lý.
+- Pilot OpenBao KV v2/AppRole cho bí mật bộ ký, luân chuyển token có CAS và overlay riêng.
+- Event Bus giao dịch PostgreSQL với retry, chống trùng, số liệu giám sát và ví dụ sự cố IT/OT gửi thông báo.
+- OCR vùng chữ và benchmark tổng hợp tiếng Việt; Citizen PWA chỉ cache tài nguyên công khai.
+- Danh mục thủ tục công khai JSON/CSV/JSON Schema; chưa cấp giấy phép dữ liệu thay cơ quan sở hữu.
+- Developer Portal MkDocs và workflow kiểm thử bổ sung. Xem `docs/COMPETITIVE_FEATURES.md` để nghiệm thu.
+
 ## [0.2.0] - 2026-12-05
 
 Bản dự thi OLP 2026 của nhóm T07_WARRIORS_3 (Học viện Kỹ thuật và Công nghệ an ninh). So với 0.1.0: lõi dùng

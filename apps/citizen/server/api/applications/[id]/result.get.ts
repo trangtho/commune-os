@@ -20,6 +20,7 @@ export default defineEventHandler(async (event) => {
     signer?: unknown
     signedAt?: unknown
     reference?: unknown
+    trustScope?: unknown
   }
   const verification = ['verified', 'unverified', 'unknown'].includes(String(data.verification))
     ? String(data.verification)
@@ -28,6 +29,7 @@ export default defineEventHandler(async (event) => {
     available: true,
     configured: true,
     verification,
+    trustScope: data.trustScope === 'demo-ca' ? 'demo-ca' : 'provider',
     title: typeof data.title === 'string' ? data.title.slice(0, 200) : 'Văn bản kết quả',
     signer: typeof data.signer === 'string' ? data.signer.slice(0, 100) : '',
     signedAt: typeof data.signedAt === 'string' ? data.signedAt : '',

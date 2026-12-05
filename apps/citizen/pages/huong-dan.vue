@@ -29,6 +29,9 @@ const steps = [
     <div>
       <h2 class="text-xl font-black">Hướng dẫn sử dụng cổng Công dân</h2>
       <p class="text-sm text-muted">Các thao tác cơ bản để nộp và theo dõi hồ sơ.</p>
+      <NuxtLink to="/du-lieu-mo" class="mt-2 inline-block text-sm font-bold text-brand-700"
+        >Tải danh mục dữ liệu công khai</NuxtLink
+      >
     </div>
     <div class="panel flex flex-wrap items-center justify-between gap-3 p-4">
       <div>

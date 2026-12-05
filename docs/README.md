@@ -16,6 +16,8 @@ Tài liệu của dự án.
 | [LOCAL_BRANDING.md](LOCAL_BRANDING.md) | Logo, ảnh nền theo địa phương |
 | [PORTAL_ARCHITECTURE.md](PORTAL_ARCHITECTURE.md) | Kiến trúc ba ứng dụng: phiên đăng nhập, gọi lõi qua cổng API |
 | [CROSS_PLATFORM.md](CROSS_PLATFORM.md) | Build, kiểm thử và vận hành trên Linux, macOS, Windows/WSL2; AMD64/ARM64 |
+| [COMPETITIVE_FEATURES.md](COMPETITIVE_FEATURES.md) | Tám năng lực mở rộng: BPMN/DMN, PAdES, OpenBao, Event Bus, OCR, PWA, dữ liệu mở và Developer Portal |
+| [ADVANTAGE_FEATURES.md](ADVANTAGE_FEATURES.md) | Sáu năng lực phân tích và kiểm định: module, IT/OT, Process Mining, tác tử AI, mô phỏng tải và Quality Center |
 
 Tài liệu từng thành phần của lõi nằm cạnh mã nguồn: [core/](../core/README.md).
 Gói nghiệp vụ: [modules/xa](../modules/xa/README.md) (chính quyền cấp xã, gói thủ tục trong `packs/`), [modules/doanh-nghiep](../modules/doanh-nghiep/README.md),

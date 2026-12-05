@@ -1,0 +1,4 @@
+# SPDX-FileCopyrightText: 2026 CommuneOS Contributors
+# SPDX-License-Identifier: Apache-2.0
+pyHanko==0.25.3
+reportlab==4.4.0

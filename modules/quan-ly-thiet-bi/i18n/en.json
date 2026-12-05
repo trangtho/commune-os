@@ -16,5 +16,7 @@
   "status.assigned": "Assigned",
   "status.resolved": "Awaiting confirmation",
   "status.approved": "Fixed",
-  "status.rejected": "Not confirmed"
+  "status.rejected": "Not confirmed",
+  "agents.uu-tien-thiet-bi.title": "Equipment inspection priority",
+  "agents.uu-tien-thiet-bi.description": "Assess equipment risks using telemetry, threshold violations, connectivity status, trends and open incidents to recommend prioritized inspections for human approval."
 }

@@ -54,11 +54,19 @@ const { dateTime } = useFormat()
 const { data: staffAuth } = useNuxtData<{ role?: string }>('staff-auth')
 const isLeader = computed(() => staffAuth.value?.role === 'admin')
 const agentFilter = ref('')
+const reviewRef = ref('')
+function reviewObject(refId: string) {
+  agentFilter.value = ''
+  reviewRef.value = refId
+  limit.value = PAGE
+}
 // Lọc theo tác tử (kèm số đề xuất đang chờ), mỗi lần hiện 20 đề xuất để danh sách không quá dài.
 const PAGE = 20
 const limit = ref(PAGE)
 const filtered = computed(() =>
-  (data.value?.pending || []).filter((p) => !agentFilter.value || p.agent === agentFilter.value),
+  (data.value?.pending || []).filter(
+    (p) => (!agentFilter.value || p.agent === agentFilter.value) && (!reviewRef.value || p.ref_id === reviewRef.value),
+  ),
 )
 const shown = computed(() => filtered.value.slice(0, limit.value))
 const pendingOf = (agent: string) => (data.value?.pending || []).filter((p) => p.agent === agent).length
@@ -103,6 +111,8 @@ async function decide(p: Proposal, approve: boolean) {
 
 <template>
   <div class="space-y-4">
+    <AgentCoordination v-if="isLeader" @review="reviewObject" />
+    <p v-if="reviewRef" class="text-sm text-slate-600">Đang lọc đề xuất đã tải của {{ reviewRef }}.</p>
     <section class="panel p-4">
       <div class="flex flex-wrap items-start gap-3">
         <span class="grid h-10 w-10 shrink-0 place-items-center rounded-full bg-brand-100 text-brand-700"

@@ -6,6 +6,26 @@ import type { Application } from '~/types/models'
 const id = String(useRoute().params.id)
 const { data: c, error } = await useFetch<Application>(`/api/applications/${id}`, { key: `staff-application:${id}` })
 const { date } = useFormat()
+const { data: actor } = await useFetch<{ authenticated: boolean; role?: string }>('/api/auth/me')
+const issuing = ref(false)
+const issueMessage = ref('')
+const config = useRuntimeConfig()
+async function issueResult() {
+  if (issuing.value || !window.confirm('Phát hành phiếu kết quả PAdES mô phỏng? Không có giá trị pháp lý.')) return
+  issuing.value = true
+  issueMessage.value = ''
+  try {
+    await $fetch(`/api/applications/${encodeURIComponent(id)}/issue-result`, {
+      method: 'POST',
+      body: { confirmed: true },
+    })
+    issueMessage.value = 'Đã phát hành phiếu ký thử nghiệm. Công dân có thể tải từ trang kết quả.'
+  } catch (e: any) {
+    issueMessage.value = e?.data?.statusMessage || 'Chưa thể phát hành; kiểm tra cấu hình dịch vụ.'
+  } finally {
+    issuing.value = false
+  }
+}
 function printDemo() {
   if (import.meta.client) window.print()
 }
@@ -51,6 +71,17 @@ function printDemo() {
           <p class="mt-2 text-sm text-muted">
             Không có chữ ký số, con dấu hoặc văn bản hành chính thật. Không được dùng làm giấy tờ pháp lý.
           </p>
+        </div>
+        <div
+          v-if="
+            actor?.role === 'admin' && config.public.demoMode && String(config.public.resultIssueEnabled) === 'true'
+          "
+          class="space-y-2 print:hidden"
+        >
+          <button class="btn-outline" :disabled="issuing" @click="issueResult">
+            {{ issuing ? 'Đang phát hành…' : 'Phát hành phiếu PDF ký thử nghiệm' }}
+          </button>
+          <p v-if="issueMessage" role="status" class="text-sm">{{ issueMessage }}</p>
         </div>
         <button class="btn-outline print:hidden" @click="printDemo">
           <Printer :size="16" /> In thông tin mô phỏng

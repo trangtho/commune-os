@@ -3,6 +3,7 @@
 export default defineNuxtRouteMiddleware(async (to) => {
   // Public information and login pages; account / case routes require a signed citizen session.
   const isPublic =
+    to.path === '/du-lieu-mo' ||
     to.path === '/kiem-chung-ket-qua' ||
     to.path === '/tim-theo-tinh-huong' ||
     to.path === '/goi-y-thu-tuc' ||

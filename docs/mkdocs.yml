@@ -1,0 +1,22 @@
+# SPDX-FileCopyrightText: 2026 CommuneOS Contributors
+# SPDX-License-Identifier: Apache-2.0
+site_name: CommuneOS Developer Portal
+site_description: DX-OS Open-Core – kiến trúc, tích hợp và kiểm thử
+site_url: https://trangtho.github.io/commune-os/
+repo_url: https://github.com/trangtho/commune-os
+repo_name: trangtho/commune-os
+docs_dir: developer
+site_dir: ../data/developer-site
+theme:
+  name: mkdocs
+  locale: en
+nav:
+  - Tổng quan: index.md
+  - Bắt đầu: quickstart.md
+  - Kiến trúc và module: architecture.md
+  - Tính năng mở rộng: features.md
+  - Kiểm thử và minh chứng: verification.md
+  - English: en.md
+markdown_extensions:
+  - fenced_code
+  - tables

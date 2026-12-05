@@ -199,6 +199,7 @@ async function act(id: string, action: string, expectedStatus: string) {
 </script>
 <template>
   <section class="space-y-5">
+    <IncidentRiskPriority v-if="auth?.role === 'admin'" />
     <div class="flex flex-wrap items-center justify-between gap-2">
       <p class="text-sm text-slate-600">
         Thiết bị ảo • MQTT thực • dữ liệu cập nhật mỗi 5 giây. Ngưỡng chỉ phục vụ mô phỏng.

@@ -259,6 +259,7 @@ services:
       MODULES_DIR: /modules
       # Tác tử AI có người duyệt (core/db/init/14-tac-tu.sql): chỉ tạo đề xuất, cán bộ duyệt mới thực hiện.
       AGENTS_ENABLED: ${AGENTS_ENABLED:-true}
+      EVENT_BUS_ENABLED: ${EVENT_BUS_ENABLED:-true}
       # Ký số mốc sổ ghi nhận bằng khóa Ed25519 trong volume signing-keys (core/db/init/15-ky-so-so-ghi-nhan.sql).
       LEDGER_SIGN_EVERY_MINUTES: ${LEDGER_SIGN_EVERY_MINUTES:-60}
     volumes:
@@ -502,6 +503,8 @@ services:
   ocr:
     build:
       context: ./core/ocr
+    environment:
+      OCR_PSM: ${OCR_PSM:-3}
     restart: unless-stopped
     read_only: true
     tmpfs:
@@ -611,6 +614,27 @@ services:
       - "${PORTAL_BIND_ADDRESS:-127.0.0.1}:${CITIZEN_PORT:-3000}:3000"
 
   # Màn hình cán bộ xã (Tầng 2). Đăng nhập qua Keycloak, đọc/ghi qua cổng APISIX.
+  results-signer:
+    profiles: [signed-results]
+    build:
+      context: ./modules/xa/results
+    restart: unless-stopped
+    read_only: true
+    tmpfs: [/tmp]
+    environment:
+      DEMO_MODE: ${DEMO_MODE:-false}
+      CITIZEN_RESULTS_TOKEN: ${CITIZEN_RESULTS_TOKEN:-}
+      RESULTS_P12_PASSWORD: ${RESULTS_P12_PASSWORD:-}
+    volumes:
+      - ./data/result-signing:/keys:ro
+      - result-pdfs:/data
+    healthcheck:
+      test: ["CMD", "python", "-c", "import urllib.request; urllib.request.urlopen('http://127.0.0.1:3000/health', timeout=3)"]
+      interval: 15s
+      timeout: 5s
+      retries: 10
+      start_period: 15s
+
   commune:
     profiles: [xa]
     build:
@@ -641,6 +665,8 @@ services:
       NUXT_PUBLIC_DEMO_MODE: ${DEMO_MODE:-true}
       NUXT_KEYCLOAK_URL: http://identity:8080
       NUXT_GATEWAY_URL: http://gateway:9080
+      NUXT_RESULT_ISSUE_ENABLED: ${RESULTS_ISSUE_ENABLED:-false}
+      NUXT_PUBLIC_RESULT_ISSUE_ENABLED: ${RESULTS_ISSUE_ENABLED:-false}
     ports:
       - "${PORTAL_BIND_ADDRESS:-127.0.0.1}:${COMMUNE_PORT:-3002}:3000"
 
@@ -919,6 +945,8 @@ volumes:
   ai-models:
   antivirus-db:
   signing-keys:
+  result-pdfs:
+    labels: {communeos.backup.required: "true"}
   db-data:
   rest-keys:
   citizen-uploads:

@@ -4,7 +4,34 @@
 import { evaluateImageQuality } from '~/utils/document-quality'
 const props = defineProps<{ file: File; applicationId: string }>()
 const emit = defineEmits<{ (e: 'confirm', value: Record<string, string>): void }>()
-type Field = { key: string; label: string; value: string; confidence: number }
+type Field = {
+  key: string
+  label: string
+  value: string
+  confidence: number
+  box?: { x: number; y: number; width: number; height: number }
+}
+const imageUrl = ref('')
+const imageSize = ref({ width: 0, height: 0 })
+const selectedField = ref('')
+let generation = 0
+const box = computed(() => fields.value.find((f) => f.key === selectedField.value)?.box)
+const boxStyle = computed(() => {
+  const b = box.value,
+    w = imageSize.value.width,
+    h = imageSize.value.height
+  if (!b || !w || !h || b.x + b.width > w || b.y + b.height > h) return undefined
+  return {
+    left: `${(b.x / w) * 100}%`,
+    top: `${(b.y / h) * 100}%`,
+    width: `${(b.width / w) * 100}%`,
+    height: `${(b.height / h) * 100}%`,
+  }
+})
+onBeforeUnmount(() => {
+  generation++
+  if (imageUrl.value) URL.revokeObjectURL(imageUrl.value)
+})
 const warnings = ref<string[]>([])
 const size = ref('')
 const ocrConsent = ref(false)
@@ -15,6 +42,13 @@ const confirmed = ref(false)
 watch(
   () => props.file,
   async (file) => {
+    const current = ++generation
+    if (imageUrl.value) URL.revokeObjectURL(imageUrl.value)
+    imageUrl.value =
+      import.meta.client && ['image/png', 'image/jpeg'].includes(file.type) ? URL.createObjectURL(file) : ''
+    imageSize.value = { width: 0, height: 0 }
+    selectedField.value = ''
+    ocrBusy.value = false
     warnings.value = []
     size.value = ''
     fields.value = []
@@ -23,17 +57,23 @@ watch(
     confirmed.value = false
     try {
       const r = await evaluateImageQuality(file)
+      if (current !== generation) return
+      imageSize.value = { width: r.width, height: r.height }
       warnings.value = r.warnings
       size.value = r.width ? `${r.width} × ${r.height} px` : ''
     } catch {
-      warnings.value = ['Không đọc được cấu trúc ảnh; bạn cần tự kiểm tra rõ chữ và đủ trang.']
+      if (current === generation)
+        warnings.value = ['Không đọc được cấu trúc ảnh; bạn cần tự kiểm tra rõ chữ và đủ trang.']
     }
   },
   { immediate: true },
 )
 async function runOcr() {
   if (!ocrConsent.value || ocrBusy.value) return
+  const current = generation
   ocrBusy.value = true
+  confirmed.value = false
+  fields.value = []
   ocrStatus.value = ''
   try {
     const data = new FormData()
@@ -44,12 +84,14 @@ async function runOcr() {
       method: 'POST',
       body: data,
     })
+    if (current !== generation) return
     fields.value = result.fields || []
+    selectedField.value = fields.value[0]?.key || ''
     ocrStatus.value = result.notice
   } catch (error) {
-    ocrStatus.value = readableError(error)
+    if (current === generation) ocrStatus.value = readableError(error)
   } finally {
-    ocrBusy.value = false
+    if (current === generation) ocrBusy.value = false
   }
 }
 function confirm() {
@@ -86,10 +128,24 @@ function confirm() {
     <p v-if="ocrStatus" class="text-xs text-slate-700" role="status">{{ ocrStatus }}</p>
     <div v-if="fields.length" class="space-y-2 border-t pt-3">
       <p class="text-xs font-bold">Gợi ý chưa xác minh — kiểm tra từng trường (độ tin cậy thấp được cảnh báo)</p>
+      <div v-if="imageUrl" class="relative mx-auto max-w-lg">
+        <img :src="imageUrl" alt="Ảnh giấy tờ đang đối chiếu tại thiết bị" class="block w-full" />
+        <span
+          v-if="boxStyle"
+          :style="boxStyle"
+          class="pointer-events-none absolute border-2 border-brand-600 bg-blue-300/20"
+          aria-hidden="true"
+        />
+      </div>
       <label v-for="item in fields" :key="item.key" class="block text-xs"
         ><span class="font-bold">{{ item.label }} · {{ Math.round(item.confidence * 100) }}%</span
         ><span v-if="item.confidence < 0.8" class="text-rose-700"> · Cần xem lại</span
-        ><input v-model="item.value" class="field mt-1" maxlength="200"
+        ><input
+          v-model="item.value"
+          class="field mt-1"
+          maxlength="200"
+          @focus="selectedField = item.key"
+          @input="confirmed = false"
       /></label>
       <label class="flex items-start gap-2 text-xs"
         ><input v-model="confirmed" type="checkbox" class="mt-1" />Tôi đã đối chiếu gợi ý với giấy tờ và đồng ý lưu dữ

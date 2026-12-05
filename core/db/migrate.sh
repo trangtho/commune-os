@@ -116,6 +116,7 @@ SELECT public.workflow_registry_sync(:'m', :'manifest'::json -> 'workflows');
 SELECT public.stats_widgets_sync(:'m', :'manifest'::json -> 'stats');
 SELECT public.agents_sync(:'m', :'manifest'::json -> 'agents');
 SELECT public.catalogs_sync(:'m', :'manifest'::json -> 'catalogs');
+SELECT public.event_subscriptions_sync(:'m', :'manifest'::json -> 'eventSubscriptions');
 SQL
   # Tập dữ liệu chuyển xuống hồ dữ liệu (mục "lake", core/db/init/17-ho-du-lieu.sql).
   psql -q -v ON_ERROR_STOP=1 -v m="$m" -v manifest="$(cat "$manifest")" >/dev/null <<'SQL'
@@ -142,6 +143,7 @@ psql -q -v ON_ERROR_STOP=1 -c "DELETE FROM core_stats_widgets WHERE module NOT I
 psql -q -v ON_ERROR_STOP=1 -c "DELETE FROM core_agents WHERE module <> 'core' AND module NOT IN (${list:-''})"
 psql -q -v ON_ERROR_STOP=1 -c "DELETE FROM core_catalogs WHERE module NOT IN (${list:-''})"
 psql -q -v ON_ERROR_STOP=1 -c "DELETE FROM core_messages WHERE module <> 'core' AND module NOT IN (${list:-''})"
+psql -q -v ON_ERROR_STOP=1 -c "DELETE FROM core_event_subscriptions WHERE module NOT IN (${list:-''})"
 # Tập dữ liệu của gói đã gỡ: ngừng chuyển mới, giữ danh mục phân vùng đã chuyển để lịch sử vẫn tra được.
 psql -q -v ON_ERROR_STOP=1 -c "UPDATE core_lake_datasets SET active = false WHERE module <> 'core' AND module NOT IN (${list:-''})"
 # Đơn vị cài trước khi có loại đơn vị: lấy loại từ gói đang bật có định nghĩa loại (xã bật gói xa → loại xa).

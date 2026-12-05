@@ -46,8 +46,20 @@ system administration portal can switch to English, and the core serves translat
 | Releases with SBOM (SPDX, CycloneDX) and `SHA256SUMS` | [Releases](https://github.com/trangtho/commune-os/releases/latest) |
 | Add a new business domain on the same core | `make module-create`, see [Extending](#extending) |
 
+### Extended capabilities
+
+- [Eight extended capabilities](docs/COMPETITIVE_FEATURES.md): procedure-specific BPMN/DMN variants, demonstration PAdES PDF signing,
+  an OpenBao pilot, a transactional Event Bus, Vietnamese OCR enhancements, Citizen Portal PWA, a public procedure catalog
+  (JSON/CSV/JSON Schema), and a MkDocs Developer Portal.
+- [Six additional capabilities](docs/ADVANTAGE_FEATURES.md): module independence checks, IT/OT risk ranking, Process Mining,
+  AI agent coordination, workload simulation, and the Quality Center with test evidence.
+
+The signing and OpenBao integrations are pilots. Workload simulation and risk scores are not guarantees;
+check the documented limitations and the CI results for the relevant commit before deployment.
+
 ## Contents
 
+- [Extended capabilities](#extended-capabilities)
 - [Highlights](#highlights)
 - [Screenshots](#screenshots)
 - [Architecture](#architecture)

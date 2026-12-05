@@ -1,0 +1,15 @@
+{
+  "sha256": "c09ab32991b54e6af4eb0747bb55676a90b3acb6e27f138784af1abcb4255c39",
+  "rules": [
+    {
+      "action": "completed",
+      "role": "leader",
+      "allow": true
+    },
+    {
+      "action": "completed",
+      "role": "officer",
+      "allow": false
+    }
+  ]
+}
