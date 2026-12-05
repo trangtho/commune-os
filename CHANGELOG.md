@@ -20,6 +20,26 @@ Mọi thay đổi đáng chú ý của dự án được ghi tại đây.
 - Mô phỏng tải công việc 7 ngày theo lịch sử lượt gửi và năng lực xử lý giả định.
 - Quality Center tại `/kiem-dinh-he-thong`: giao diện song ngữ, mục điều hướng quản trị, phân tích vận hành và nhập báo cáo kiểm thử JSON.
 
+### Bổ sung khả năng mở rộng (2026-12-05)
+
+- Khai báo biến thể BPMN theo gói thủ tục và bảng quyết định DMN FIRST giới hạn; một mẫu đăng ký tạm vắng.
+- Profile `signed-results`: bộ ký PDF PAdES thử nghiệm, phát hành từ màn hình lãnh đạo, xác minh qua CA demo; không có giá trị pháp lý.
+- Pilot OpenBao KV v2/AppRole cho bí mật bộ ký, luân chuyển token có CAS và overlay riêng.
+- Event Bus giao dịch PostgreSQL với retry, chống trùng, số liệu giám sát và ví dụ sự cố IT/OT gửi thông báo.
+- OCR vùng chữ và benchmark tổng hợp tiếng Việt; Citizen PWA chỉ cache tài nguyên công khai.
+- Danh mục thủ tục công khai JSON/CSV/JSON Schema; chưa cấp giấy phép dữ liệu thay cơ quan sở hữu.
+- Developer Portal MkDocs và workflow kiểm thử bổ sung. Xem `docs/COMPETITIVE_FEATURES.md` để nghiệm thu.
+
+## [0.2.0] - 2026-12-05
+
+Bản dự thi OLP 2026 của nhóm T07_WARRIORS_3 (Học viện Kỹ thuật và Công nghệ an ninh). So với 0.1.0: lõi dùng
+chung cho nhiều gói nghiệp vụ (xã, doanh nghiệp, giám sát thiết bị) và bộ công cụ viết gói; đủ bốn nguyên lý kỹ
+thuật của đề: hồ dữ liệu Parquet (vòng đời dữ liệu), IT/OT với bản sao số, phả hệ và kiểm tra chất lượng trên báo
+cáo tổng hợp, kiểm dịch mã độc bắt buộc cùng GitOps tự cập nhật và tự phục hồi; dịch vụ dịch thuật và bản địa hóa
+của lõi, bảng quản trị song ngữ Việt - Anh; tác tử AI có người duyệt, OCR, ký số Ed25519 sổ ghi nhận, mã truy vết;
+dựng và kiểm thử trên Linux, macOS, Windows, amd64 và arm64; sao lưu, khôi phục được kiểm thử tự động. Chi tiết
+từng thay đổi bên dưới.
+
 ### Thêm (dịch thuật và bản địa hóa của lõi, 2026-12-05)
 
 - Dịch vụ bản địa hóa dùng chung ở Tầng 1 (`core/db/init/18-ban-dia-hoa.sql`): ngôn ngữ hỗ trợ (`vi` mặc định, `en`),
@@ -45,16 +65,6 @@ Mọi thay đổi đáng chú ý của dự án được ghi tại đây.
 - Khi chưa bật giám sát, trang Giám sát gửi 9 truy vấn tới máy `prometheus` không tồn tại mỗi 15 giây; mỗi lần tra tên
   treo vài giây, làm nghẽn DNS của máy chủ bảng quản trị nên các trang khác báo "Không kết nối được API lõi". Nay thử
   bằng một truy vấn, không có thì nhớ "chưa bật" trong 60 giây. Proxy API lõi ghi nguyên nhân lỗi kết nối vào log.
-
-### Bổ sung khả năng mở rộng (2026-12-05)
-
-- Khai báo biến thể BPMN theo gói thủ tục và bảng quyết định DMN FIRST giới hạn; một mẫu đăng ký tạm vắng.
-- Profile `signed-results`: bộ ký PDF PAdES thử nghiệm, phát hành từ màn hình lãnh đạo, xác minh qua CA demo; không có giá trị pháp lý.
-- Pilot OpenBao KV v2/AppRole cho bí mật bộ ký, luân chuyển token có CAS và overlay riêng.
-- Event Bus giao dịch PostgreSQL với retry, chống trùng, số liệu giám sát và ví dụ sự cố IT/OT gửi thông báo.
-- OCR vùng chữ và benchmark tổng hợp tiếng Việt; Citizen PWA chỉ cache tài nguyên công khai.
-- Danh mục thủ tục công khai JSON/CSV/JSON Schema; chưa cấp giấy phép dữ liệu thay cơ quan sở hữu.
-- Developer Portal MkDocs và workflow kiểm thử bổ sung. Xem `docs/COMPETITIVE_FEATURES.md` để nghiệm thu.
 
 ### Sửa và chuẩn hóa (đa nền tảng, 2026-12-02)
 
