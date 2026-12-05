@@ -53,7 +53,8 @@ từng thay đổi bên dưới.
   dụng; lỗi đăng nhập trả mã lỗi để giao diện dịch.
 - Kiểm thử: `make test-platform` kiểm tra bản dịch lõi trả khớp tệp của từng gói; `make test-sdk`,
   `make test-architecture` kiểm tra hợp đồng `i18n`.
-- README có mục "Điểm nổi bật" và "Giao diện" với ảnh chụp thật của ba ứng dụng (`docs/images/`).
+- README có mục "Điểm nổi bật" và "Giao diện" với ảnh chụp thật của ba ứng dụng (`docs/images/`), ghi tên nhóm dự thi
+  (T07_WARRIORS_3, Học viện Kỹ thuật và Công nghệ an ninh); thêm README tiếng Anh `README.en.md`.
 
 ### Sửa (trợ năng, 2026-12-05)
 
@@ -927,5 +928,6 @@ quản trị hệ thống. Kiểm thử: `make test` 46 kiểm tra qua cổng AP
 - Cải tiến `/api/health` để kiểm tra bảng, quyền và thủ tục đã được nạp.
 - Thêm `make repair-db`, `make doctor` và thông báo lỗi dễ xử lý trên giao diện.
 
-[Chưa phát hành]: https://github.com/trangtho/commune-os/compare/v0.1.0...HEAD
+[Chưa phát hành]: https://github.com/trangtho/commune-os/compare/v0.2.0...HEAD
+[0.2.0]: https://github.com/trangtho/commune-os/compare/v0.1.0...v0.2.0
 [0.1.0]: https://github.com/trangtho/commune-os/releases/tag/v0.1.0

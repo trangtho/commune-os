@@ -59,6 +59,7 @@ check the documented limitations and the CI results for the relevant commit befo
 
 ## Contents
 
+- [Extended capabilities](#extended-capabilities)
 - [Highlights](#highlights)
 - [Screenshots](#screenshots)
 - [Architecture](#architecture)
