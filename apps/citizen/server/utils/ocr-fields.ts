@@ -5,8 +5,9 @@
 // Dòng dạng "<nhãn>: <giá trị>" khớp nhãn trường (không phân biệt dấu, hoa thường) thì thành gợi ý cho trường đó.
 // Chỉ là gợi ý: người dân tự kiểm tra, không tự ghi vào hồ sơ.
 
-export type OcrLine = { text: string; confidence: number }
-export type OcrField = { key: string; label: string; value: string; confidence: number }
+export type OcrBox = { x: number; y: number; width: number; height: number }
+export type OcrLine = { text: string; confidence: number; box?: OcrBox }
+export type OcrField = { key: string; label: string; value: string; confidence: number; box?: OcrBox }
 
 export const normalizeLabel = (s: string) =>
   s
@@ -40,7 +41,15 @@ export function matchOcrFields(lines: OcrLine[], fields: Map<string, string>): O
     const confidence = Math.max(0, Math.min(1, Number(line.confidence) || 0))
     const old = found.get(field.key)
     if (!old || confidence > old.confidence)
-      found.set(field.key, { key: field.key, label: field.label, value, confidence })
+      found.set(field.key, {
+        key: field.key,
+        label: field.label,
+        value,
+        confidence,
+        ...(line.box && Object.values(line.box).every((n) => typeof n === 'number' && Number.isFinite(n) && n >= 0)
+          ? { box: line.box }
+          : {}),
+      })
   }
   return [...found.values()].slice(0, 25)
 }

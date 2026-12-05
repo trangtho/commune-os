@@ -299,3 +299,31 @@ build-all: check-env ## Build sạch mọi dịch vụ từ Dockerfile, không k
 
 test-backup: ## Kiểm thử SHA256SUMS đa hệ điều hành, không cần Docker
 	python3 -m unittest discover -s core/backup -p 'test_*.py' -v
+
+
+.PHONY: test-competitive event-bus-test developer-docs
+# Kiểm thử cục bộ bằng Node 22 và Python 3; PAdES thật cần requirements riêng.
+test-competitive: ## Kiểm thử các năng lực bổ sung, không cần Docker
+	node --test core/tests/competitive-features.test.mjs
+	python3 core/sdk/compile-decision.py modules/xa/packs/dang-ky-tam-vang/decision.dmn --check
+	python3 -m unittest discover -s core/ops/openbao -p 'test_*.py' -v
+	python3 -m unittest discover -s modules/xa/results -p 'test_*.py' -v
+
+event-bus-test: ## Kiểm thử SQL Event Bus trên bản demo độc lập (ROLLBACK)
+	$(COMPOSE) exec -T db sh -c 'psql -v ON_ERROR_STOP=1 -U "$$POSTGRES_USER" -d "$$POSTGRES_DB"' < core/tests/event-bus.sql
+
+developer-docs: ## Dựng cổng tài liệu (cài docs/requirements-docs.txt trước)
+	python3 -m mkdocs build --strict -f docs/mkdocs.yml
+
+.PHONY: test-advantages analysis-test quality-report
+test-advantages: ## Kiểm thử các năng lực phân tích và minh chứng module, không cần Docker
+	python3 core/analytics/module_probe.py
+	python3 -m unittest discover -s core/analytics -p 'test_*.py' -v
+	node --experimental-strip-types --test core/tests/workload.test.mjs
+
+analysis-test: ## Kiểm thử SQL phân tích trên DB demo độc lập (ROLLBACK)
+	$(COMPOSE) exec -T db sh -c 'psql -v ON_ERROR_STOP=1 -U "$$POSTGRES_USER" -d "$$POSTGRES_DB"' < core/tests/analysis.sql
+	$(COMPOSE) exec -T db sh -c 'psql -v ON_ERROR_STOP=1 -U "$$POSTGRES_USER" -d "$$POSTGRES_DB"' < modules/quan-ly-thiet-bi/tests/risk.sql
+
+quality-report: ## Thu thập kết quả kiểm thử thật, không ghi đè báo cáo đã có
+	python3 core/analytics/quality.py --output "data/quality-report-$$(date +%Y%m%d-%H%M%S).json"

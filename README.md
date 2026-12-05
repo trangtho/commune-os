@@ -42,6 +42,11 @@ Bài dự thi Phần mềm nguồn mở, Olympic Tin học Sinh viên Việt Nam
 | Bản phát hành kèm SBOM (SPDX, CycloneDX) và `SHA256SUMS` | [Releases](https://github.com/trangtho/commune-os/releases/latest) |
 | Thêm một nghiệp vụ mới trên cùng lõi | `make module-create`, xem [Mở rộng](#mở-rộng) |
 
+### Năng lực mở rộng
+
+Xem [hướng dẫn tám năng lực mở rộng](docs/COMPETITIVE_FEATURES.md) về biến thể BPMN/DMN, PAdES demo, OpenBao,
+Event Bus, OCR, PWA, dữ liệu công khai và Developer Portal. Các mục tích hợp cần được kiểm thử trên bản demo riêng.
+
 ## Mục lục
 
 - [Điểm nổi bật](#điểm-nổi-bật)

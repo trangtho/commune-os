@@ -7,7 +7,7 @@ SPDX-License-Identifier: Apache-2.0
 
 CommuneOS không đính kèm mã nguồn của dự án khác trong kho này. Mọi thành
 phần dưới đây được lấy qua ảnh container chính thức hoặc trình quản lý gói,
-có ghim phiên bản, và **không bị chỉnh sửa mã nguồn**; việc tùy biến chỉ thực
+ghim phiên bản trực tiếp khi có thể, và **không bị chỉnh sửa mã nguồn**; việc tùy biến chỉ thực
 hiện bằng tệp cấu hình.
 
 Quy tắc: thêm một dòng vào bảng trong cùng pull request đưa thành phần mới
@@ -100,6 +100,21 @@ có giấy phép mở (Apache-2.0, MIT).
 Các thư viện Python ghim chính xác trong `modules/quan-ly-thiet-bi/runtime/requirements.txt` và
 `core/lake/requirements.txt`.
 
+## Năng lực mở rộng (ký số, tài liệu và quản lý bí mật)
+
+| Thành phần | Phiên bản | Giấy phép dự án | Nguồn / vai trò |
+| --- | --- | --- | --- |
+| pyHanko | 0.25.3 | MIT | [PyPI](https://pypi.org/project/pyHanko/0.25.3/), ký và xác minh PDF PAdES thử nghiệm |
+| ReportLab | 4.4.0 | BSD ([license.txt trong gói](https://pypi.org/project/reportlab/4.4.0/)) | Tạo PDF kết quả thử nghiệm |
+| MkDocs | 1.6.1 | BSD-2-Clause | [PyPI](https://pypi.org/project/mkdocs/1.6.1/), dựng Developer Portal |
+| Python (ảnh nền bộ ký) | `python:3.12-slim` | PSF-2.0 (Python); các gói hệ điều hành theo giấy phép riêng | [Ảnh chính thức](https://hub.docker.com/_/python), Dockerfile của `modules/xa/results` |
+| OpenBao | Máy chủ ngoài, phiên bản do người triển khai chọn | MPL-2.0 | [LICENSE](https://github.com/openbao/openbao/blob/main/LICENSE), KV v2/AppRole qua HTTPS; không đóng gói hoặc tự cài máy chủ |
+
+Phiên bản thư viện trực tiếp được ghim tại `modules/xa/results/requirements.txt` và `docs/requirements-docs.txt`.
+Ảnh Python dùng thẻ `3.12-slim` (không ghim digest); các dependency bắc cầu Python và gói Debian, gồm `fonts-dejavu-core`,
+cần đối chiếu giấy phép theo môi trường dựng thực tế và SBOM. Không suy rộng giấy phép Python cho toàn bộ ảnh.
+OpenBao là dịch vụ độc lập, không sửa mã nguồn hoặc nhúng vào CommuneOS; cần kiểm tra LICENSE của phiên bản triển khai.
+
 ## Tương thích giấy phép
 
 Mã của CommuneOS phát hành theo Apache-2.0. Các thành phần dùng giấy phép copyleft được dùng theo cách không tạo ra
@@ -115,4 +130,4 @@ tác phẩm phái sinh gộp với mã của dự án, nên không ảnh hưởn
 | MPL-2.0 (một số gói npm) | MPL-2.0 | Gói không sửa đổi, cài qua npm; MPL-2.0 chỉ áp dụng ở cấp tệp của chính gói đó |
 
 Không tệp nào của các dự án trên được sao chép vào kho mã này; tất cả lấy qua ảnh container chính thức hoặc trình quản lý
-gói với phiên bản ghim như các bảng trên.
+gói theo phiên bản trong các bảng trên; OpenBao là dịch vụ ngoài do người triển khai quản lý.

@@ -5,6 +5,19 @@ import { Activity, ExternalLink, RefreshCw } from 'lucide-vue-next'
 const config = useRuntimeConfig()
 const { t, lang } = useLang()
 const locale = computed(() => (lang.value === 'en' ? 'en-GB' : 'vi-VN'))
+
+const eventStats = ref<Record<string, number> | null>(null)
+const eventStatsError = ref(false)
+const { api } = useApi()
+async function loadEventStats() {
+  try {
+    eventStats.value = await api<Record<string, number>>('/rpc/event_bus_overview')
+    eventStatsError.value = false
+  } catch {
+    eventStats.value = null
+    eventStatsError.value = true
+  }
+}
 const grafana = computed(() => {
   try {
     const u = new URL(config.public.grafanaUrl)
@@ -35,10 +48,15 @@ const tiles = computed(() => [
     .filter((key) => data.value?.values?.[key] != null)
     .map((key) => ({ label: t(`mon.tile.${key}`), value: fmt(key) })),
 ])
+async function refreshAll() {
+  await Promise.all([refresh(), loadEventStats()])
+}
+
 let timer: ReturnType<typeof setInterval> | undefined
 onMounted(() => {
+  void loadEventStats()
   timer = setInterval(() => {
-    void refresh()
+    void refreshAll()
   }, 15000)
 })
 onBeforeUnmount(() => {
@@ -47,6 +65,7 @@ onBeforeUnmount(() => {
 </script>
 <template>
   <section class="space-y-5">
+    <NuxtLink to="/kiem-dinh-he-thong" class="text-sm font-semibold text-brand-700">CommuneOS Quality Center</NuxtLink>
     <header class="flex flex-wrap items-center justify-between gap-3">
       <div>
         <h1 class="text-2xl font-bold text-brand-800">{{ t('mon.title') }}</h1>
@@ -54,10 +73,30 @@ onBeforeUnmount(() => {
           {{ t('mon.lead') }}
         </p>
       </div>
-      <button class="rounded-lg border px-3 py-2 text-sm font-semibold" :disabled="pending" @click="refresh()">
+      <button class="rounded-lg border px-3 py-2 text-sm font-semibold" :disabled="pending" @click="refreshAll()">
         <RefreshCw class="inline h-4 w-4" /> {{ t('common.refresh') }}
       </button>
     </header>
+    <section class="rounded-xl border bg-white p-4 space-y-2">
+      <h2 class="font-bold">{{ t('mon.events.title') }}</h2>
+      <p v-if="eventStatsError" class="text-sm text-slate-600">{{ t('mon.events.loadError') }}</p>
+      <dl v-else-if="eventStats" class="grid grid-cols-2 gap-3 sm:grid-cols-5">
+        <div
+          v-for="metric in [
+            { key: 'events', label: t('mon.events.events') },
+            { key: 'pending', label: t('mon.events.pending') },
+            { key: 'done', label: t('mon.events.done') },
+            { key: 'dead', label: t('mon.events.dead') },
+            { key: 'cancelled', label: t('mon.events.cancelled') },
+          ]"
+          :key="metric.key"
+        >
+          <dt class="text-sm text-slate-600">{{ metric.label }}</dt>
+          <dd class="text-xl font-bold">{{ eventStats[metric.key] ?? '—' }}</dd>
+        </div>
+      </dl>
+      <p v-else class="text-sm text-slate-600">{{ t('mon.events.loading') }}</p>
+    </section>
     <p v-if="error" role="alert" class="rounded-lg bg-red-50 p-3 text-sm text-red-700">
       {{ t('mon.loadError') }}
     </p>

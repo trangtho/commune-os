@@ -16,6 +16,7 @@
 import { existsSync, mkdirSync, readFileSync, readdirSync, writeFileSync, chmodSync, statSync } from 'node:fs'
 import { join, resolve, normalize, isAbsolute } from 'node:path'
 import { pathToFileURL } from 'node:url'
+import { loadVariants } from '../orchestrator/variants.mjs'
 
 // ---------- Quy tắc tên (cùng quy tắc với lõi) ----------
 export const MODULE_RE = /^[a-z][a-z0-9-]{1,40}$/ // tên gói (core_modules, vai trò "<gói>:<vai trò>")
@@ -50,6 +51,7 @@ const KEYS = new Set([
   'catalogs',
   'lake',
   'i18n',
+  'eventSubscriptions',
 ])
 const IDENTITY_KEYS = new Set(['_comment', 'roles', 'clients', 'userProfileAttributes', 'confidentialClients'])
 
@@ -292,6 +294,11 @@ export function validateModule(dir, name) {
       if (!NAME_RE.test(k) || typeof v !== 'string' || !NAME_RE.test(v)) err(`${where}: "variables" không hợp lệ`)
     }
     if (!ok) continue
+    try {
+      loadVariants(w, root, bpmn)
+    } catch (e) {
+      err(`${where}: ${e.message}`)
+    }
     needView(w.view, where)
     needFn(w.statusRpc, where)
     const model = bpmn.find((x) => new RegExp(`<process\\s[^>]*id="${w.processKey}"`).test(x))
@@ -308,6 +315,21 @@ export function validateModule(dir, name) {
   const names = (m.workflows || []).map((w) => w?.name)
   if (new Set(names).size !== names.length) err('"workflows": có loại đối tượng khai báo hai lần')
 
+  if (m.eventSubscriptions !== undefined) {
+    if (!Array.isArray(m.eventSubscriptions)) err('"eventSubscriptions" phải là danh sách')
+    else {
+      const seen = new Set()
+      for (const sub of m.eventSubscriptions) {
+        if (!sub || !/^[a-z][a-z0-9_.-]{1,100}$/.test(sub.topic || '') || !FN_RE.test(sub.handler || '')) {
+          err('"eventSubscriptions": khai báo không hợp lệ')
+          continue
+        }
+        const key = `${sub.topic}:${sub.handler}`
+        if (seen.has(key)) err('"eventSubscriptions": khai báo trùng')
+        seen.add(key)
+      }
+    }
+  }
   // jobs (orchestrator)
   if (m.jobs !== undefined && !Array.isArray(m.jobs)) err('"jobs" phải là danh sách')
   for (const j of m.jobs || []) {

@@ -34,6 +34,7 @@ export default defineNuxtConfig({
     // Đăng nhập qua Keycloak, đọc dữ liệu qua cổng APISIX (API lõi /rest).
     keycloakUrl: process.env.KEYCLOAK_URL || 'http://localhost:8080',
     gatewayUrl: process.env.GATEWAY_URL || 'http://localhost:9080',
-    public: { demoMode: process.env.DEMO_MODE !== 'false', systemName: 'CommuneOS' },
+    resultIssueEnabled: process.env.RESULTS_ISSUE_ENABLED || 'false',
+    public: { demoMode: process.env.DEMO_MODE !== 'false', resultIssueEnabled: false, systemName: 'CommuneOS' },
   },
 })

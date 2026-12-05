@@ -80,6 +80,7 @@ const nav = [
 const mobileExtras = [
   { to: '/tai-khoan', name: 'Tài khoản của tôi', icon: LayoutGrid },
   { to: '/huong-dan', name: 'Hướng dẫn sử dụng', icon: BookOpen },
+  { to: '/du-lieu-mo', name: 'Dữ liệu mở', icon: FileText },
   { to: '/lien-he', name: 'Liên hệ hỗ trợ', icon: Headset },
 ]
 const header = computed(
@@ -87,6 +88,7 @@ const header = computed(
     ({
       '/': 'Cổng dịch vụ hành chính công cấp xã',
       '/thu-tuc': 'Danh mục thủ tục hành chính',
+      '/du-lieu-mo': 'Cổng dữ liệu mở',
       '/ho-so': 'Hồ sơ của tôi',
       '/khong-gian-ca-nhan': 'Không gian hành chính cá nhân',
       '/lo-trinh-hanh-chinh': 'Lộ trình thủ tục theo nhu cầu',
@@ -268,6 +270,7 @@ async function logout() {
           ><component :is="item.icon" :size="16" />{{ item.name }}</NuxtLink
         >
       </nav>
+      <ClientOnly><PwaStatus /></ClientOnly>
     </header>
     <section class="hero-gradient relative z-10 isolate shrink-0 overflow-hidden text-white">
       <div class="relative mx-auto w-full max-w-[1280px] px-3 py-4 sm:px-5 sm:py-5">

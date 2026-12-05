@@ -1,0 +1,45 @@
+# SPDX-FileCopyrightText: 2026 CommuneOS Contributors
+# SPDX-License-Identifier: Apache-2.0
+name: Analytics and competitive evidence
+on:
+  pull_request:
+  push:
+    branches: [main]
+permissions:
+  contents: read
+jobs:
+  evidence:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version-file: core/ops/.nvmrc
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - run: python3 core/analytics/quality.py --output data/quality-report.json
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: communeos-quality-report
+          path: data/quality-report.json
+          if-no-files-found: error
+  postgres:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+      - name: Prepare isolated database
+        run: |
+          make secrets > /dev/null
+          sed -i 's/^COMMUNEOS_MODULES=.*/COMMUNEOS_MODULES=quan-ly-thiet-bi/' .env
+          docker compose up -d db
+          docker compose run --rm db-setup
+      - name: Run analytics and IT/OT SQL tests
+        run: |
+          docker compose exec -T db sh -c 'psql -v ON_ERROR_STOP=1 -U "$POSTGRES_USER" -d "$POSTGRES_DB"' < core/tests/analysis.sql
+          docker compose exec -T db sh -c 'psql -v ON_ERROR_STOP=1 -U "$POSTGRES_USER" -d "$POSTGRES_DB"' < modules/quan-ly-thiet-bi/tests/risk.sql
+      - name: Print migration diagnostics
+        if: failure()
+        run: docker compose logs --no-color --tail=100 db
